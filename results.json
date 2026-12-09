@@ -1,0 +1,48 @@
+{
+  "concepcion": {
+    "city": "Concepción",
+    "period": "2024-12-01/2025-03-15",
+    "reference_temperature_c": 24.01,
+    "uhi_mean_c": 4.51,
+    "uhi_p95_c": 12.23,
+    "uhi_max_c": 24.07,
+    "n_cells": 2937,
+    "n_urban_cells": 1094,
+    "uhi_urban_mean_c": 7.95,
+    "n_hotspots": 69,
+    "hotspot_area_km2": 3.97,
+    "green_frac_hotspots": 0.209,
+    "green_frac_rest_urban": 0.105,
+    "n_landsat_scenes": 11
+  },
+  "santiago": {
+    "city": "Santiago",
+    "period": "2024-12-01/2025-03-15",
+    "reference_temperature_c": 33.64,
+    "uhi_mean_c": 4.84,
+    "uhi_p95_c": 11.52,
+    "uhi_max_c": 21.82,
+    "n_cells": 17135,
+    "n_urban_cells": 10930,
+    "uhi_urban_mean_c": 5.06,
+    "n_hotspots": 1418,
+    "hotspot_area_km2": 81.68,
+    "green_frac_hotspots": 0.047,
+    "green_frac_rest_urban": 0.071,
+    "n_landsat_scenes": 10
+  },
+  "valparaiso": {
+    "city": "Valparaíso",
+    "period": "2024-12-01/2025-03-15",
+    "reference_temperature_c": 29.39,
+    "uhi_mean_c": 2.68,
+    "uhi_p95_c": 8.73,
+    "uhi_max_c": 14.52,
+    "n_cells": 3873,
+    "n_urban_cells": 1896,
+    "uhi_urban_mean_c": 3.32,
+    "n_hotspots": 205,
+    "hotspot_area_km2": 9.04,
+    "n_landsat_scenes": 15
+  }
+}
