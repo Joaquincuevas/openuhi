@@ -1,0 +1,57 @@
+import geopandas as gpd
+import numpy as np
+from shapely.geometry import LineString, box
+
+from openuhi.analysis.uhi import add_urban_metrics, getis_ord_gi_star, reference_temperature
+from openuhi.config import ReferenceConfig
+from openuhi.data.osm import UrbanLayers
+from openuhi.pipeline import analyze
+
+
+def test_reference_green(rasters):
+    lst, ndvi = rasters
+    t = reference_temperature(lst, ndvi, ReferenceConfig("green", 0.5))
+    assert 29 < t < 32
+
+
+def test_reference_fallback_percentile(rasters):
+    lst, ndvi = rasters
+    t = reference_temperature(lst, ndvi * 0, ReferenceConfig("green", 0.5, 10))
+    assert abs(t - np.nanpercentile(lst, 10)) < 1e-9
+
+
+def test_gi_star_detects_cluster():
+    a = np.zeros((10, 10)); a[4:6, 4:6] = 10
+    gi = getis_ord_gi_star(a)
+    assert gi[4, 4] > 3 and abs(gi[0, 0]) < 1
+
+
+def test_gi_star_nan():
+    a = np.ones((5, 5)); a[0, 0] = np.nan; a[2, 2] = 5
+    gi = getis_ord_gi_star(a)
+    assert np.isnan(gi[0, 0]) and np.isfinite(gi[2, 2])
+
+
+def test_analyze_end_to_end(city, rasters, tmp_path):
+    lst, ndvi = rasters
+    res = analyze(city, lst, ndvi)
+    s = res.stats
+    assert s["uhi_max_c"] > 8 and s["n_hotspots"] > 0
+    hot = res.cells[res.cells.hotspot]
+    assert hot["ndvi"].mean() < res.cells[~res.cells.hotspot]["ndvi"].mean()
+    out = res.save(tmp_path)
+    for f in ("cells.geojson", "uhi.tif", "summary.json", "map.html", "map.png"):
+        assert (out / f).stat().st_size > 0
+
+
+def test_urban_metrics():
+    cells = gpd.GeoDataFrame(geometry=[box(0, 0, 100, 100), box(100, 0, 200, 100)], crs="EPSG:32719")
+    layers = UrbanLayers(
+        buildings=gpd.GeoDataFrame(geometry=[box(0, 0, 50, 100)], crs="EPSG:32719"),
+        green=gpd.GeoDataFrame(geometry=[box(100, 0, 200, 100)], crs="EPSG:32719"),
+        roads=gpd.GeoDataFrame(geometry=[LineString([(0, 50), (200, 50)])], crs="EPSG:32719"),
+    )
+    m = add_urban_metrics(cells, layers)
+    assert m.building_frac.round(3).tolist() == [0.5, 0.0]
+    assert m.green_frac.round(3).tolist() == [0.0, 1.0]
+    assert m.road_density_km_km2.round(3).tolist() == [10.0, 10.0]

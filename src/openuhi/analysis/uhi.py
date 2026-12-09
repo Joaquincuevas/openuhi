@@ -1,0 +1,139 @@
+"""Intensidad de isla de calor superficial (SUHI) y detección de micro-islas."""
+
+from __future__ import annotations
+
+import warnings
+from typing import TYPE_CHECKING
+
+import geopandas as gpd
+import numpy as np
+import xarray as xr
+from shapely.geometry import box
+
+if TYPE_CHECKING:
+    from openuhi.config import AnalysisConfig, ReferenceConfig
+    from openuhi.data.osm import UrbanLayers
+
+MIN_REFERENCE_PIXELS = 50
+
+
+def reference_temperature(lst: xr.DataArray, ndvi: xr.DataArray | None, ref: ReferenceConfig) -> float:
+    """Temperatura de referencia 'fría' contra la que se mide la isla de calor."""
+    if ref.method == "green":
+        if ndvi is None:
+            raise ValueError("reference.method='green' requiere NDVI")
+        cool = lst.where(ndvi >= ref.ndvi_min)
+        if int(cool.count()) >= MIN_REFERENCE_PIXELS:
+            return float(cool.median(skipna=True))
+        # Ciudad árida sin suficiente vegetación densa: cae a percentil
+    return float(np.nanpercentile(lst.values, ref.percentile))
+
+
+def uhi_intensity(lst: xr.DataArray, ndvi: xr.DataArray | None, ref: ReferenceConfig) -> xr.DataArray:
+    """SUHI por píxel = LST - T_ref (°C)."""
+    t_ref = reference_temperature(lst, ndvi, ref)
+    out = lst - t_ref
+    out.name = "uhi"
+    out.attrs.update(units="degC", reference_temperature=t_ref, reference_method=ref.method)
+    return out
+
+
+def getis_ord_gi_star(values: np.ndarray) -> np.ndarray:
+    """Gi* local con vecindad reina 3x3 (pesos binarios, incluye la celda). Ignora NaN."""
+    x = np.asarray(values, dtype="float64")
+    valid = np.isfinite(x)
+    n = int(valid.sum())
+    if n < 3:
+        return np.full_like(x, np.nan)
+    mean = x[valid].mean()
+    s = np.sqrt((x[valid] ** 2).mean() - mean**2)
+    if s == 0:
+        return np.zeros_like(x)
+    xz = np.where(valid, x, 0.0)
+    w = valid.astype("float64")
+    sum_x = _window_sum(xz)
+    sum_w = _window_sum(w)
+    num = sum_x - mean * sum_w
+    den = s * np.sqrt((n * sum_w - sum_w**2) / (n - 1))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        gi = num / den
+    return np.where(valid, gi, np.nan)
+
+
+def _window_sum(a: np.ndarray) -> np.ndarray:
+    p = np.pad(a, 1)
+    h, w = a.shape
+    return sum(p[i : i + h, j : j + w] for i in range(3) for j in range(3))
+
+
+def grid_cells(lst: xr.DataArray, ndvi: xr.DataArray | None, uhi: xr.DataArray, cfg: AnalysisConfig, crs: str) -> gpd.GeoDataFrame:
+    """Agrega los rásters a celdas de ``grid_size`` m y detecta micro-islas (Gi*)."""
+    k = max(1, round(cfg.grid_size / cfg.resolution))
+    agg = {"lst": lst, "uhi": uhi}
+    if ndvi is not None:
+        agg["ndvi"] = ndvi
+    ds = xr.Dataset({name: da.drop_vars("spatial_ref", errors="ignore") for name, da in agg.items()})
+    coarse = ds.coarsen(x=k, y=k, boundary="trim").mean()
+
+    xs, ys = coarse.x.values, coarse.y.values
+    dx = abs(float(xs[1] - xs[0])) if xs.size > 1 else cfg.grid_size
+    dy = abs(float(ys[1] - ys[0])) if ys.size > 1 else cfg.grid_size
+    gi = getis_ord_gi_star(coarse["uhi"].values)
+
+    yy, xx = np.meshgrid(ys, xs, indexing="ij")
+    geoms = [box(x - dx / 2, y - dy / 2, x + dx / 2, y + dy / 2) for x, y in zip(xx.ravel(), yy.ravel())]
+    data = {name: coarse[name].values.ravel() for name in coarse.data_vars}
+    data["gi_star"] = gi.ravel()
+    gdf = gpd.GeoDataFrame(data, geometry=geoms, crs=crs)
+    gdf = gdf[np.isfinite(gdf["uhi"])].reset_index(drop=True)
+    gdf["hotspot"] = gdf["gi_star"] >= cfg.hotspot_z
+    gdf["coldspot"] = gdf["gi_star"] <= -cfg.hotspot_z
+    return gdf
+
+
+def add_urban_metrics(cells: gpd.GeoDataFrame, layers: UrbanLayers) -> gpd.GeoDataFrame:
+    """Fracción construida, fracción verde y densidad vial (km/km²) por celda."""
+    cells = cells.copy()
+    area = cells.geometry.area
+    cells["building_frac"] = _area_fraction(cells, layers.buildings) / area
+    cells["green_frac"] = _area_fraction(cells, layers.green) / area
+    cells["road_density_km_km2"] = _line_length(cells, layers.roads) / 1000 / (area / 1e6)
+    return cells
+
+
+def _area_fraction(cells: gpd.GeoDataFrame, polys: gpd.GeoDataFrame):
+    if polys.empty:
+        return 0.0 * cells.geometry.area
+    dissolved = gpd.GeoDataFrame(geometry=[polys.union_all()], crs=polys.crs)
+    with warnings.catch_warnings():  # bordes compartidos generan líneas/puntos que se descartan
+        warnings.simplefilter("ignore", UserWarning)
+        inter = gpd.overlay(cells[["geometry"]].reset_index(), dissolved, how="intersection")
+    return inter.assign(a=inter.area).groupby("index")["a"].sum().reindex(cells.index, fill_value=0.0)
+
+
+def _line_length(cells: gpd.GeoDataFrame, lines: gpd.GeoDataFrame):
+    if lines.empty:
+        return 0.0 * cells.geometry.area
+    with warnings.catch_warnings():  # puntos de contacto en bordes de celda se descartan
+        warnings.simplefilter("ignore", UserWarning)
+        inter = gpd.overlay(
+            lines[["geometry"]], cells[["geometry"]].reset_index(), how="intersection", keep_geom_type=True
+        )
+    return inter.assign(l=inter.length).groupby("index")["l"].sum().reindex(cells.index, fill_value=0.0)
+
+
+def summary(uhi: xr.DataArray, cells: gpd.GeoDataFrame) -> dict:
+    v = uhi.values[np.isfinite(uhi.values)]
+    out = {
+        "reference_temperature_c": round(float(uhi.attrs["reference_temperature"]), 2),
+        "uhi_mean_c": round(float(v.mean()), 2),
+        "uhi_p95_c": round(float(np.percentile(v, 95)), 2),
+        "uhi_max_c": round(float(v.max()), 2),
+        "n_cells": len(cells),
+        "n_hotspots": int(cells["hotspot"].sum()),
+        "hotspot_area_km2": round(float(cells.loc[cells["hotspot"]].area.sum() / 1e6), 2),
+    }
+    if "green_frac" in cells and cells["hotspot"].any():
+        out["green_frac_hotspots"] = round(float(cells.loc[cells.hotspot, "green_frac"].mean()), 3)
+        out["green_frac_rest"] = round(float(cells.loc[~cells.hotspot, "green_frac"].mean()), 3)
+    return out

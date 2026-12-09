@@ -1,0 +1,18 @@
+# Gran Valparaíso (Valparaíso + Viña del Mar)
+name: Valparaíso
+slug: valparaiso
+country: CL
+bbox: [-71.66, -33.08, -71.48, -32.94]
+crs: EPSG:32719                          # UTM 19S
+period:
+  start: 2024-12-01
+  end: 2025-03-15
+max_cloud: 20                            # costa: más nubosidad matinal
+analysis:
+  resolution: 30
+  grid_size: 200
+  hotspot_z: 1.5
+  reference:
+    method: percentile                   # poca vegetación densa en cerros
+    percentile: 10
+stations: []

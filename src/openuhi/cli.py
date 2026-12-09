@@ -1,0 +1,44 @@
+"""CLI: ``openuhi run santiago`` · ``openuhi cities`` · ``openuhi connectors``."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+
+from openuhi.config import list_cities, load_city
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="openuhi", description="Monitor abierto de micro-islas de calor")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="Procesa una o más ciudades (slug o ruta .yaml)")
+    r.add_argument("cities", nargs="+")
+    r.add_argument("-o", "--out", default="output")
+    r.add_argument("--no-osm", action="store_true", help="Omitir métricas OpenStreetMap")
+    r.add_argument("--no-stations", action="store_true")
+    sub.add_parser("cities", help="Lista ciudades incluidas")
+    sub.add_parser("connectors", help="Lista conectores de estaciones instalados")
+    a = p.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    if a.cmd == "cities":
+        print("\n".join(list_cities()))
+    elif a.cmd == "connectors":
+        from openuhi.connectors import available
+
+        for name, cls in sorted(available().items()):
+            print(f"{name:12s} {cls.description}")
+    else:
+        from openuhi.pipeline import run
+
+        for c in a.cities:
+            res = run(load_city(c), with_osm=not a.no_osm, with_stations=not a.no_stations)
+            out = res.save(a.out)
+            print(json.dumps(res.stats, indent=2, ensure_ascii=False))
+            print(f"→ {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "openuhi"
+version = "0.1.0"
+description = "Detecta, cuantifica y visualiza micro-islas de calor urbanas con satélites abiertos y OpenStreetMap."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "OpenUHI contributors" }]
+keywords = ["urban heat island", "landsat", "sentinel-2", "openstreetmap", "climate", "gis"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: GIS",
+  "Topic :: Scientific/Engineering :: Atmospheric Science",
+]
+dependencies = [
+  "numpy>=1.26",
+  "xarray>=2024.1",
+  "rioxarray>=0.15",
+  "geopandas>=1.0",
+  "shapely>=2.0",
+  "pyyaml>=6.0",
+  "pystac-client>=0.8",
+  "planetary-computer>=1.0",
+  "odc-stac>=0.3.10",
+  "osmnx>=2.0",
+  "folium>=0.17",
+  "matplotlib>=3.8",
+  "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+openuhi = "openuhi.cli:main"
+
+# Conectores de terceros se registran así (ver CONTRIBUTING.md):
+# [project.entry-points."openuhi.connectors"]
+# mi_red = "mi_paquete.modulo:MiConector"
+[project.entry-points."openuhi.connectors"]
+csv = "openuhi.connectors.csv_stations:CSVStationConnector"
+dmc = "openuhi.connectors.dmc:DMCConnector"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/openuhi"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

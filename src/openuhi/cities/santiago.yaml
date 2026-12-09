@@ -1,0 +1,22 @@
+# Santiago de Chile (Gran Santiago)
+name: Santiago
+slug: santiago
+country: CL
+bbox: [-70.82, -33.62, -70.50, -33.33]  # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32719                          # UTM 19S
+period:                                  # verano austral
+  start: 2024-12-01
+  end: 2025-03-15
+max_cloud: 15
+analysis:
+  resolution: 30
+  grid_size: 250
+  hotspot_z: 1.5
+  reference:
+    method: green
+    ndvi_min: 0.5
+stations:
+  # Requiere OPENUHI_DMC_USER y OPENUHI_DMC_TOKEN (registro gratuito en climatologia.meteochile.gob.cl)
+  - connector: dmc
+    options:
+      codes: ["330020", "330021"]       # Quinta Normal, Pudahuel

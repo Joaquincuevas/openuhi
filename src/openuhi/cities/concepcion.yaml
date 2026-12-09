@@ -1,0 +1,21 @@
+# Gran Concepción (Concepción, Talcahuano, San Pedro de la Paz)
+name: Concepción
+slug: concepcion
+country: CL
+bbox: [-73.16, -36.88, -72.98, -36.70]
+crs: EPSG:32718                          # UTM 18S
+period:
+  start: 2024-12-01
+  end: 2025-03-15
+max_cloud: 25
+analysis:
+  resolution: 30
+  grid_size: 250
+  hotspot_z: 1.5
+  reference:
+    method: green
+    ndvi_min: 0.55
+stations:
+  - connector: dmc
+    options:
+      codes: ["360019"]                 # Carriel Sur

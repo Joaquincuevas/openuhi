@@ -1,0 +1,93 @@
+"""Orquesta el flujo completo para una ciudad."""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import geopandas as gpd
+import xarray as xr
+
+from openuhi import connectors
+from openuhi.analysis import uhi as A
+from openuhi.config import CityConfig
+
+log = logging.getLogger("openuhi")
+
+
+@dataclass
+class CityResult:
+    city: CityConfig
+    lst: xr.DataArray
+    ndvi: xr.DataArray | None
+    uhi: xr.DataArray
+    cells: gpd.GeoDataFrame
+    stations: gpd.GeoDataFrame | None = None
+    stats: dict = field(default_factory=dict)
+
+    def save(self, out_dir: str | Path, html: bool = True, png: bool = True) -> Path:
+        import rioxarray  # noqa: F401
+
+        from openuhi.viz import maps
+
+        out = Path(out_dir) / self.city.slug
+        out.mkdir(parents=True, exist_ok=True)
+        self.cells.to_crs("EPSG:4326").to_file(out / "cells.geojson", driver="GeoJSON")
+        self.uhi.rio.write_crs(self.city.crs).rio.to_raster(out / "uhi.tif")
+        (out / "summary.json").write_text(json.dumps(self.stats, indent=2, ensure_ascii=False))
+        if html:
+            maps.interactive_map(self.city, self.uhi, self.cells, self.stations).save(out / "map.html")
+        if png:
+            maps.static_map(self.city, self.uhi, self.cells, out / "map.png")
+        return out
+
+
+def station_data(city: CityConfig) -> gpd.GeoDataFrame | None:
+    frames = []
+    for src in city.stations:
+        try:
+            frames.append(connectors.get(src.connector, **src.options).fetch(city.bbox, city.period.start, city.period.end))
+        except Exception as e:  # noqa: BLE001 - las estaciones son opcionales
+            log.warning("Conector %s omitido: %s", src.connector, e)
+    frames = [f for f in frames if not f.empty]
+    if not frames:
+        return None
+    import pandas as pd
+
+    obs = pd.concat(frames, ignore_index=True)
+    # Promedio del período por estación (comparación con LST)
+    agg = obs.groupby(["station_id", "name"], as_index=False).agg(air_temp_c=("air_temp_c", "mean"), geometry=("geometry", "first"))
+    return gpd.GeoDataFrame(agg, geometry="geometry", crs="EPSG:4326")
+
+
+def run(city: CityConfig, with_osm: bool = True, with_stations: bool = True) -> CityResult:
+    from openuhi.data import satellite as S
+
+    log.info("[%s] LST Landsat…", city.slug)
+    lst = S.load_lst(city)
+    log.info("[%s] NDVI Sentinel-2…", city.slug)
+    ndvi = S.align(lst, S.load_ndvi(city))
+    return analyze(city, lst, ndvi, with_osm=with_osm, with_stations=with_stations)
+
+
+def analyze(
+    city: CityConfig,
+    lst: xr.DataArray,
+    ndvi: xr.DataArray | None,
+    with_osm: bool = False,
+    with_stations: bool = False,
+) -> CityResult:
+    """Análisis puro a partir de rásters ya cargados (útil para tests y datos propios)."""
+    uhi = A.uhi_intensity(lst, ndvi, city.analysis.reference)
+    cells = A.grid_cells(lst, ndvi, uhi, city.analysis, city.crs)
+    if with_osm:
+        from openuhi.data.osm import load_urban_layers
+
+        log.info("[%s] OpenStreetMap…", city.slug)
+        cells = A.add_urban_metrics(cells, load_urban_layers(city))
+    stations = station_data(city) if with_stations and city.stations else None
+    stats = {"city": city.name, "period": city.period.stac, **A.summary(uhi, cells)}
+    stats["n_landsat_scenes"] = lst.attrs.get("n_scenes")
+    return CityResult(city, lst, ndvi, uhi, cells, stations, stats)
