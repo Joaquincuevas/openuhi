@@ -55,3 +55,22 @@ def test_urban_metrics():
     assert m.building_frac.round(3).tolist() == [0.5, 0.0]
     assert m.green_frac.round(3).tolist() == [0.0, 1.0]
     assert m.road_density_km_km2.round(3).tolist() == [10.0, 10.0]
+
+
+def test_water_masked_and_urban_only(city, rasters):
+    import xarray as xr
+
+    lst, ndvi = rasters
+    lc = xr.full_like(lst, 50, dtype="uint8")  # todo construido
+    lc[:, :15] = 80  # franja de agua fría
+    lc[:, -15:] = 60  # suelo desnudo (no urbano)
+    lst = lst.copy()
+    lst[:, :15] = 15.0
+    lst[:, -15:] = 60.0  # cerro seco muy caliente
+    from dataclasses import replace
+
+    city = replace(city, analysis=replace(city.analysis, hotspot_z=1.96))  # grilla sintética pequeña
+    res = analyze(city, lst, ndvi, lc)
+    assert res.cells.lst.min() > 20  # agua excluida
+    hot = res.cells[res.cells.hotspot]
+    assert not hot.empty and hot.urban.all()  # cerro caliente no es micro-isla

@@ -69,19 +69,27 @@ def run(city: CityConfig, with_osm: bool = True, with_stations: bool = True) -> 
     lst = S.load_lst(city)
     log.info("[%s] NDVI Sentinel-2…", city.slug)
     ndvi = S.align(lst, S.load_ndvi(city))
-    return analyze(city, lst, ndvi, with_osm=with_osm, with_stations=with_stations)
+    log.info("[%s] ESA WorldCover…", city.slug)
+    try:
+        landcover = S.align(lst, S.load_landcover(city, like=lst))
+    except Exception as e:  # noqa: BLE001 - sin cobertura se analiza toda la escena
+        log.warning("[%s] WorldCover no disponible (%s); sin máscara urbana", city.slug, e)
+        landcover = None
+    return analyze(city, lst, ndvi, landcover, with_osm=with_osm, with_stations=with_stations)
 
 
 def analyze(
     city: CityConfig,
     lst: xr.DataArray,
     ndvi: xr.DataArray | None,
+    landcover: xr.DataArray | None = None,
     with_osm: bool = False,
     with_stations: bool = False,
 ) -> CityResult:
     """Análisis puro a partir de rásters ya cargados (útil para tests y datos propios)."""
+    lst = A.mask_water(lst, ndvi, landcover)
     uhi = A.uhi_intensity(lst, ndvi, city.analysis.reference)
-    cells = A.grid_cells(lst, ndvi, uhi, city.analysis, city.crs)
+    cells = A.grid_cells(lst, ndvi, uhi, city.analysis, city.crs, landcover)
     if with_osm:
         from openuhi.data.osm import load_urban_layers
 

@@ -11,8 +11,10 @@ max_cloud: 20                            # costa: más nubosidad matinal
 analysis:
   resolution: 30
   grid_size: 200
-  hotspot_z: 1.5
+  hotspot_z: 2.58                        # Gi* p<0.01
+  urban_min: 0.25                        # fracción construida WorldCover
   reference:
-    method: percentile                   # poca vegetación densa en cerros
+    method: green                        # si hay <50 px con NDVI>=0.4 cae a percentil 10
+    ndvi_min: 0.4
     percentile: 10
 stations: []

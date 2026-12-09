@@ -11,7 +11,8 @@ max_cloud: 15
 analysis:
   resolution: 30
   grid_size: 250
-  hotspot_z: 1.5
+  hotspot_z: 2.58                        # Gi* p<0.01
+  urban_min: 0.25                        # fracción construida WorldCover
   reference:
     method: green
     ndvi_min: 0.5

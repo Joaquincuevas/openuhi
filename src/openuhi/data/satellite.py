@@ -144,6 +144,26 @@ def load_ndvi(city: CityConfig, items: list | None = None) -> xr.DataArray:
     return out
 
 
+# ESA WorldCover: 50 = construido, 80 = agua permanente
+WC_BUILT = 50
+WC_WATER = 80
+
+
+def load_landcover(city: CityConfig, like: xr.DataArray) -> xr.DataArray:
+    """Clases ESA WorldCover (10 m, versión más reciente) remuestreadas por moda a la grilla de ``like``."""
+    from odc.stac import load
+
+    items = list(_catalog().search(collections=["esa-worldcover"], bbox=city.bbox).items())
+    if not items:
+        raise RuntimeError(f"Sin ESA WorldCover para {city.slug}")
+    latest = max(i.datetime or i.properties.get("start_datetime") for i in items)
+    items = [i for i in items if (i.datetime or i.properties.get("start_datetime")) == latest]
+    ds = load(items, bands=["map"], like=like, resampling="mode", groupby="solar_day", chunks={})
+    out = ds["map"].max("time").compute()
+    out.name = "landcover"
+    return out
+
+
 def align(ref: xr.DataArray, other: xr.DataArray) -> xr.DataArray:
     """Reproyecta ``other`` a la grilla de ``ref`` si difieren."""
     if other.shape == ref.shape and np.allclose(other.x, ref.x) and np.allclose(other.y, ref.y):

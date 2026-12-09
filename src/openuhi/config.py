@@ -48,7 +48,8 @@ class ReferenceConfig:
 class AnalysisConfig:
     resolution: int = 30  # m, resolución de trabajo (Landsat TIRS remuestreado)
     grid_size: int = 250  # m, celda para micro-islas
-    hotspot_z: float = 1.5  # z-score mínimo para marcar celda como hotspot
+    hotspot_z: float = 2.58  # Gi* mínimo para micro-isla (2.58 ≈ p<0.01)
+    urban_min: float = 0.25  # fracción construida mínima (WorldCover) para celda urbana
     reference: ReferenceConfig = field(default_factory=ReferenceConfig)
 
 

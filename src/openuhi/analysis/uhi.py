@@ -15,6 +15,16 @@ if TYPE_CHECKING:
     from openuhi.data.osm import UrbanLayers
 
 MIN_REFERENCE_PIXELS = 50
+WC_BUILT, WC_WATER = 50, 80
+
+
+def mask_water(lst: xr.DataArray, ndvi: xr.DataArray | None, landcover: xr.DataArray | None) -> xr.DataArray:
+    """Excluye agua (WorldCover clase 80, o NDVI < 0 si no hay cobertura)."""
+    if landcover is not None:
+        lst = lst.where(landcover != WC_WATER)
+    if ndvi is not None:
+        lst = lst.where(ndvi >= 0)
+    return lst
 
 
 def reference_temperature(lst: xr.DataArray, ndvi: xr.DataArray | None, ref: ReferenceConfig) -> float:
@@ -66,24 +76,42 @@ def _window_sum(a: np.ndarray) -> np.ndarray:
     return sum(p[i : i + h, j : j + w] for i in range(3) for j in range(3))
 
 
-def grid_cells(lst: xr.DataArray, ndvi: xr.DataArray | None, uhi: xr.DataArray, cfg: AnalysisConfig, crs: str) -> gpd.GeoDataFrame:
-    """Agrega los rásters a celdas de ``grid_size`` m y detecta micro-islas (Gi*)."""
+def grid_cells(
+    lst: xr.DataArray,
+    ndvi: xr.DataArray | None,
+    uhi: xr.DataArray,
+    cfg: AnalysisConfig,
+    crs: str,
+    landcover: xr.DataArray | None = None,
+) -> gpd.GeoDataFrame:
+    """Agrega los rásters a celdas de ``grid_size`` m y detecta micro-islas (Gi*).
+
+    Con ``landcover`` el Gi* se calcula solo entre celdas urbanas (fracción construida >= ``urban_min``):
+    las micro-islas son zonas de la ciudad más calientes que el resto de la ciudad, no cerros secos.
+    """
     k = max(1, round(cfg.grid_size / cfg.resolution))
     agg = {"lst": lst, "uhi": uhi}
     if ndvi is not None:
         agg["ndvi"] = ndvi
+    if landcover is not None:
+        agg["built_frac"] = (landcover == WC_BUILT).astype("float32")
     ds = xr.Dataset({name: da.drop_vars("spatial_ref", errors="ignore") for name, da in agg.items()})
     coarse = ds.coarsen(x=k, y=k, boundary="trim").mean()
 
     xs, ys = coarse.x.values, coarse.y.values
     dx = abs(float(xs[1] - xs[0])) if xs.size > 1 else cfg.grid_size
     dy = abs(float(ys[1] - ys[0])) if ys.size > 1 else cfg.grid_size
-    gi = getis_ord_gi_star(coarse["uhi"].values)
+    if "built_frac" in coarse:
+        urban = (coarse["built_frac"] >= cfg.urban_min).values
+    else:
+        urban = np.ones(coarse["uhi"].shape, dtype=bool)
+    gi = getis_ord_gi_star(np.where(urban, coarse["uhi"].values, np.nan))
 
     yy, xx = np.meshgrid(ys, xs, indexing="ij")
     geoms = [box(x - dx / 2, y - dy / 2, x + dx / 2, y + dy / 2) for x, y in zip(xx.ravel(), yy.ravel())]
     data = {name: coarse[name].values.ravel() for name in coarse.data_vars}
     data["gi_star"] = gi.ravel()
+    data["urban"] = urban.ravel()
     gdf = gpd.GeoDataFrame(data, geometry=geoms, crs=crs)
     gdf = gdf[np.isfinite(gdf["uhi"])].reset_index(drop=True)
     gdf["hotspot"] = gdf["gi_star"] >= cfg.hotspot_z
@@ -135,5 +163,6 @@ def summary(uhi: xr.DataArray, cells: gpd.GeoDataFrame) -> dict:
     }
     if "green_frac" in cells and cells["hotspot"].any():
         out["green_frac_hotspots"] = round(float(cells.loc[cells.hotspot, "green_frac"].mean()), 3)
-        out["green_frac_rest"] = round(float(cells.loc[~cells.hotspot, "green_frac"].mean()), 3)
+        rest = cells.urban & ~cells.hotspot
+        out["green_frac_rest_urban"] = round(float(cells.loc[rest, "green_frac"].mean()), 3)
     return out

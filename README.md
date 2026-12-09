@@ -29,17 +29,20 @@ Satélites abiertos + OpenStreetMap → mapas de dónde (y por qué) tu ciudad s
 
 1. **Temperatura de superficie (LST)** — Landsat 8/9 Collection 2 L2, banda térmica, nubes enmascaradas con `QA_PIXEL`, mediana del período.
 2. **Vegetación (NDVI)** — Sentinel-2 L2A en la misma grilla, enmascarado con `SCL`.
-3. **Intensidad de isla de calor (SUHI)** — `LST − T_ref`, donde `T_ref` es la LST mediana de la vegetación densa (o un percentil, configurable).
-4. **Micro-islas** — agregación a celdas de ~250 m y detección de clusters calientes con **Getis-Ord Gi\***.
-5. **Contexto urbano (OSM)** — fracción construida, fracción verde y densidad vial por celda.
-6. **Estaciones locales** — plugins para comparar con temperatura del aire (DMC, CSV, …).
-7. **Mapas** — `folium` interactivo + PNG + GeoJSON + GeoTIFF.
+3. **Cobertura (ESA WorldCover)** — enmascara agua y define el tejido urbano (fracción construida).
+4. **Intensidad de isla de calor (SUHI)** — `LST − T_ref`, donde `T_ref` es la LST mediana de la vegetación densa (o un percentil, configurable).
+5. **Micro-islas** — celdas de ~250 m; clusters calientes **dentro de la zona urbana** con **Getis-Ord Gi\*** (p<0.01). Los cerros secos no cuentan como isla de calor.
+6. **Contexto urbano (OSM)** — fracción construida, fracción verde y densidad vial por celda.
+7. **Estaciones locales** — plugins para comparar con temperatura del aire (DMC, CSV, …).
+8. **Mapas** — `folium` interactivo + PNG + GeoJSON + GeoTIFF.
 
 ```mermaid
 flowchart LR
   Y[ciudad.yaml] --> L[Landsat 8/9 LST]
   Y --> S[Sentinel-2 NDVI]
   Y --> O[OpenStreetMap]
+  Y --> W[ESA WorldCover]
+  W --> U
   Y --> E[Conectores estaciones]
   L & S --> U[SUHI = LST − T_ref]
   U --> G[Grilla 250 m + Gi*]
@@ -112,6 +115,7 @@ O publícalo como paquete independiente con un entry point `openuhi.connectors`.
 
 - LST ≠ temperatura del aire: mide la superficie (techos, pavimento). Por eso los conectores de estaciones.
 - Landsat pasa ~10:30 hora local; captura el calor diurno, no la isla nocturna.
+- En verano el suelo desnudo periurbano suele estar más caliente que la ciudad; por eso las micro-islas se buscan solo en celdas urbanas.
 - `T_ref` por vegetación densa es robusto en ciudades verdes; en ciudades áridas usar `percentile`.
 
 ## Licencia
