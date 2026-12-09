@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Si usas OpenUHI en tu investigación, cítalo así. / If you use OpenUHI, please cite it."
+title: "OpenUHI: an open monitor of urban heat micro-islands"
+abstract: >-
+  Python library that detects, quantifies and maps urban heat micro-islands from Landsat 8/9 land
+  surface temperature, Sentinel-2 NDVI, ESA WorldCover and OpenStreetMap, using Getis-Ord Gi*.
+type: software
+authors:
+  - family-names: Cuevas
+    given-names: Joaquin
+repository-code: "https://github.com/Joaquincuevas/openuhi"
+url: "https://joaquincuevas.github.io/openuhi/"
+license: MIT
+version: 0.1.0
+keywords:
+  - urban heat island
+  - remote sensing
+  - Landsat
+  - Sentinel-2
+  - OpenStreetMap
+  - climate
+  - GIS
