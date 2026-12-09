@@ -1,0 +1,20 @@
+{
+  "projectName": "openuhi",
+  "projectOwner": "Joaquincuevas",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": ["README.md"],
+  "imageSize": 80,
+  "contributorsPerLine": 7,
+  "commit": false,
+  "commitConvention": "none",
+  "contributors": [
+    {
+      "login": "Joaquincuevas",
+      "name": "Joaquin Cuevas M.",
+      "avatar_url": "https://avatars.githubusercontent.com/u/104908303?v=4",
+      "profile": "https://github.com/Joaquincuevas",
+      "contributions": ["code", "doc", "maintenance"]
+    }
+  ]
+}

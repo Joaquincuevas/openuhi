@@ -1,0 +1,28 @@
+# Saluda a quien abre su primer issue o PR. pull_request_target solo comenta: no ejecuta código del PR.
+name: Welcome
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/first-interaction@v3
+        with:
+          issue_message: |
+            ¡Gracias por tu primer issue! 🌡️ Si quieres resolverlo tú, dilo aquí y te lo asignamos.
+            Guía: [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md).
+
+            *Thanks for your first issue! English is welcome.*
+          pr_message: |
+            ¡Gracias por tu primer PR! 🎉 Revisa que `ruff check src tests && pytest -q` pase.
+            Si agregas una ciudad, adjunta el `map.png`.
+
+            *Thanks for your first pull request! We will review it soon.*

@@ -1,0 +1,28 @@
+name-template: "v$RESOLVED_VERSION"
+tag-template: "v$RESOLVED_VERSION"
+categories:
+  - title: "🏙️ Ciudades / Cities"
+    when:
+      label: ciudad
+  - title: "📡 Conectores / Connectors"
+    when:
+      label: conector
+  - title: "🚀 Mejoras / Features"
+    semver-increment: minor
+    when:
+      label: enhancement
+  - title: "🐛 Correcciones / Fixes"
+    when:
+      label: bug
+  - title: "🧰 Mantenimiento / Maintenance"
+    when:
+      labels: [documentation, infra, tests, dependencies]
+  - type: version-resolver
+    semver-increment: patch
+change-template: "- $TITLE (#$NUMBER) @$AUTHOR"
+template: |
+  ## Cambios / Changes
+
+  $CHANGES
+
+  ¡Gracias / Thanks! $CONTRIBUTORS
