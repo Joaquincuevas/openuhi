@@ -36,7 +36,7 @@ def test_analyze_end_to_end(city, rasters, tmp_path):
     lst, ndvi = rasters
     res = analyze(city, lst, ndvi)
     s = res.stats
-    assert s["uhi_max_c"] > 8 and s["n_hotspots"] > 0
+    assert s["uhi_max_c"] > 8 and s["n_hotspots"] > 0 and s["n_urban_cells"] == s["n_cells"]
     hot = res.cells[res.cells.hotspot]
     assert hot["ndvi"].mean() < res.cells[~res.cells.hotspot]["ndvi"].mean()
     out = res.save(tmp_path)
@@ -74,3 +74,13 @@ def test_water_masked_and_urban_only(city, rasters):
     assert res.cells.lst.min() > 20  # agua excluida
     hot = res.cells[res.cells.hotspot]
     assert not hot.empty and hot.urban.all()  # cerro caliente no es micro-isla
+
+
+def test_ndvi_gap_keeps_lst(city, rasters):
+    import numpy as np
+
+    lst, ndvi = rasters
+    ndvi = ndvi.copy()
+    ndvi[:30, :30] = np.nan
+    res = analyze(city, lst, ndvi)
+    assert np.isfinite(res.uhi.values[:30, :30]).all()

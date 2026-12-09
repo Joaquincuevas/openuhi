@@ -23,7 +23,7 @@ def mask_water(lst: xr.DataArray, ndvi: xr.DataArray | None, landcover: xr.DataA
     if landcover is not None:
         lst = lst.where(landcover != WC_WATER)
     if ndvi is not None:
-        lst = lst.where(ndvi >= 0)
+        lst = lst.where(~(ndvi < 0))  # NDVI sin dato (nubes S2) no borra la LST
     return lst
 
 
@@ -158,6 +158,8 @@ def summary(uhi: xr.DataArray, cells: gpd.GeoDataFrame) -> dict:
         "uhi_p95_c": round(float(np.percentile(v, 95)), 2),
         "uhi_max_c": round(float(v.max()), 2),
         "n_cells": len(cells),
+        "n_urban_cells": int(cells["urban"].sum()),
+        "uhi_urban_mean_c": round(float(cells.loc[cells.urban, "uhi"].mean()), 2) if cells["urban"].any() else None,
         "n_hotspots": int(cells["hotspot"].sum()),
         "hotspot_area_km2": round(float(cells.loc[cells["hotspot"]].area.sum() / 1e6), 2),
     }
