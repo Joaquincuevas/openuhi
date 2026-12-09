@@ -1,5 +1,13 @@
 # Contribuir a OpenUHI
 
+¡Gracias! 🌡️ Toda ayuda suma: una ciudad, una traducción, un test o una idea.
+
+1. Elige un issue: [good first issue](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue) · [help wanted](https://github.com/Joaquincuevas/openuhi/labels/help%20wanted) · [hoja de ruta](https://github.com/Joaquincuevas/openuhi/issues/33).
+2. Comenta en el issue para que te lo asignemos.
+3. Fork → rama → PR con `Closes #N`.
+
+Dudas → [Discussions](https://github.com/Joaquincuevas/openuhi/discussions).
+
 ## Nueva ciudad
 1. Copia `src/openuhi/cities/santiago.yaml` → `<slug>.yaml`.
 2. Ajusta `bbox` (lon/lat WGS84), `crs` (zona UTM: `EPSG:326xx` norte, `EPSG:327xx` sur) y `period` (verano local).

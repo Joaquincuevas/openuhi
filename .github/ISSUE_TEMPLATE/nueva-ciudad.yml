@@ -1,0 +1,26 @@
+name: 🏙️ Nueva ciudad
+description: Propón una ciudad para monitorear (solo requiere un YAML)
+title: "Nueva ciudad: <Ciudad> (<país>)"
+labels: [ciudad, good first issue]
+body:
+  - type: input
+    id: city
+    attributes: {label: Ciudad y país, placeholder: "Lima, PE"}
+    validations: {required: true}
+  - type: input
+    id: bbox
+    attributes:
+      label: bbox aproximado
+      description: lon_min, lat_min, lon_max, lat_max (https://boundingbox.klokantech.com, formato CSV)
+  - type: input
+    id: period
+    attributes: {label: Meses más cálidos, placeholder: "ene–mar"}
+  - type: textarea
+    id: stations
+    attributes: {label: Estaciones meteorológicas abiertas conocidas}
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: ¿Quieres hacer el PR tú?
+      options:
+        - label: Sí, asígnamelo

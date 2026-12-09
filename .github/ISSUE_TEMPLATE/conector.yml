@@ -1,0 +1,14 @@
+name: 📡 Nuevo conector de estaciones
+description: Propón una red de estaciones meteorológicas
+labels: [conector, help wanted]
+body:
+  - type: input
+    id: net
+    attributes: {label: Red / institución y país}
+    validations: {required: true}
+  - type: input
+    id: url
+    attributes: {label: URL de datos o API}
+  - type: textarea
+    id: access
+    attributes: {label: Acceso, description: ¿Abierto, con registro, con token? Formato (CSV/JSON)?}
