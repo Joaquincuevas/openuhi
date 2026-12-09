@@ -1,0 +1,107 @@
+"""Offline tests for OSM geometry filtering and coordinate transformations."""
+
+from unittest.mock import Mock, call
+
+import geopandas as gpd
+import osmnx as ox
+import pytest
+from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
+from shapely.testing import assert_geometries_equal
+
+from openuhi import load_city
+from openuhi.data.osm import BUILDING_TAGS, GREEN_TAGS, ROAD_TAGS, UrbanLayers, load_urban_layers
+
+
+@pytest.fixture
+def source():
+    polygon = Polygon([(-70.7, -33.5), (-70.69, -33.5), (-70.69, -33.49)])
+    line = LineString([(-70.7, -33.5), (-70.69, -33.49)])
+    return gpd.GeoDataFrame(
+        {"name": ["polygon", "line", "point", "multipolygon", "multiline"]},
+        geometry=[
+            polygon,
+            line,
+            Point(-70.7, -33.5),
+            MultiPolygon([polygon]),
+            MultiLineString([line]),
+        ],
+        index=[10, 20, 30, 40, 50],
+        crs="EPSG:4326",
+    )
+
+
+def test_load_urban_layers_filters_and_projects(monkeypatch, source):
+    city = load_city("santiago")
+    original = source.copy(deep=True)
+    fetch = Mock(return_value=source)
+    monkeypatch.setattr(ox.features, "features_from_bbox", fetch)
+
+    layers = load_urban_layers(city)
+
+    assert fetch.call_args_list == [
+        call(bbox=city.bbox, tags=BUILDING_TAGS),
+        call(bbox=city.bbox, tags=GREEN_TAGS),
+        call(bbox=city.bbox, tags=ROAD_TAGS),
+    ]
+    for frame, positions in (
+        (layers.buildings, [0, 3]),
+        (layers.green, [0, 3]),
+        (layers.roads, [1, 4]),
+    ):
+        assert list(frame.columns) == ["geometry"]
+        assert list(frame.index) == [0, 1]
+        assert frame.crs.to_string() == city.crs
+        expected = original.iloc[positions].to_crs(city.crs)
+        assert_geometries_equal(frame.geometry.array, expected.geometry.array)
+    assert source.equals(original)
+
+
+def test_load_urban_layers_empty_response_and_filtered_empty(monkeypatch, source):
+    city = load_city("santiago")
+    fetch = Mock(
+        side_effect=[
+            ox._errors.InsufficientResponseError("no matching buildings"),
+            source.iloc[[2]],
+            source.iloc[[1]],
+        ]
+    )
+    monkeypatch.setattr(ox.features, "features_from_bbox", fetch)
+
+    layers = load_urban_layers(city)
+
+    for frame in (layers.buildings, layers.green):
+        assert frame.empty
+        assert list(frame.columns) == ["geometry"]
+        assert frame.crs.to_string() == city.crs
+    assert len(layers.roads) == 1
+    assert layers.roads.crs.to_string() == city.crs
+    assert fetch.call_count == 3
+
+
+def test_load_urban_layers_propagates_unexpected_errors(monkeypatch):
+    fetch = Mock(side_effect=RuntimeError("unexpected error"))
+    monkeypatch.setattr(ox.features, "features_from_bbox", fetch)
+    with pytest.raises(RuntimeError, match="unexpected error"):
+        load_urban_layers(load_city("santiago"))
+
+
+def test_urban_layers_to_crs_does_not_mutate_inputs(source):
+    buildings = source.iloc[[0, 3]].copy()
+    green = source.iloc[0:0].copy()
+    roads = source.iloc[[1, 4]].copy()
+    layers = UrbanLayers(buildings, green, roads)
+
+    projected = layers.to_crs("EPSG:32719")
+
+    assert projected is not layers
+    for original, result in (
+        (buildings, projected.buildings),
+        (green, projected.green),
+        (roads, projected.roads),
+    ):
+        assert result is not original
+        assert original.crs.to_epsg() == 4326
+        assert result.crs.to_epsg() == 32719
+        assert list(result.index) == list(original.index)
+        assert list(result["name"]) == list(original["name"])
+        assert_geometries_equal(result.geometry.array, original.to_crs("EPSG:32719").geometry.array)
