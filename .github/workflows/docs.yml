@@ -1,0 +1,44 @@
+# Construye el sitio en cada PR y lo publica en la rama gh-pages desde main.
+name: Docs
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # La Gallery commitea con [skip ci]: sin esto los mapas nuevos no se publicarían.
+  workflow_run:
+    workflows: [Gallery]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: requirements-docs.txt }
+      - run: pip install -r requirements-docs.txt
+      - run: mkdocs build --strict
+
+  deploy:
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    concurrency: { group: pages, cancel-in-progress: false }
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0 }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: requirements-docs.txt }
+      - run: pip install -r requirements-docs.txt
+      - run: |
+          git config user.name "openuhi-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - run: mkdocs gh-deploy

@@ -1,0 +1,65 @@
+site_name: OpenUHI
+site_description: Open monitor of urban heat micro-islands (Landsat, Sentinel-2, OpenStreetMap)
+site_url: https://joaquincuevas.github.io/openuhi/
+repo_url: https://github.com/Joaquincuevas/openuhi
+repo_name: Joaquincuevas/openuhi
+edit_uri: edit/main/docs/
+strict: true
+
+theme:
+  name: material
+  features: [navigation.sections, navigation.top, content.code.copy, content.action.edit]
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep orange
+      accent: deep orange
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep orange
+      accent: deep orange
+      toggle: { icon: material/weather-sunny, name: Light mode }
+
+extra_css: [stylesheets/maps.css]
+
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - City maps: gallery.md
+  - Add your city: add-city.md
+  - Station connectors: connectors.md
+  - Methodology: methodology.md
+  - API reference: api.md
+
+not_in_nav: |
+  /releases/
+
+hooks:
+  - scripts/mkdocs_hooks.py
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_root_heading: true
+            show_source: false
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - pymdownx.arithmatex: { generic: true }
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
