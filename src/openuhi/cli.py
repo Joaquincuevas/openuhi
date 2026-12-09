@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
             res = run(load_city(c), with_osm=not a.no_osm, with_stations=not a.no_stations)
             out = res.save(a.out)
             print(json.dumps(res.stats, indent=2, ensure_ascii=False))
-            print(f"→ {out}")
+            print(f"Resultados en {out}")
     return 0
 
 
