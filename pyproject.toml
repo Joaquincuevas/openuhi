@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "openuhi"
 version = "0.1.0"
-description = "Detecta, cuantifica y visualiza micro-islas de calor urbanas con satélites abiertos y OpenStreetMap."
+description = "Detect, quantify and map urban heat micro-islands from open satellite data and OpenStreetMap."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
