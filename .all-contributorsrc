@@ -3,7 +3,9 @@
   "projectOwner": "Joaquincuevas",
   "repoType": "github",
   "repoHost": "https://github.com",
-  "files": ["README.md"],
+  "files": [
+    "README.md"
+  ],
   "imageSize": 80,
   "contributorsPerLine": 7,
   "commit": false,
@@ -14,7 +16,29 @@
       "name": "Joaquin Cuevas M.",
       "avatar_url": "https://avatars.githubusercontent.com/u/104908303?v=4",
       "profile": "https://github.com/Joaquincuevas",
-      "contributions": ["code", "doc", "maintenance"]
+      "contributions": [
+        "code",
+        "doc",
+        "maintenance"
+      ]
+    },
+    {
+      "login": "Alberto7131",
+      "name": "Alberto7131",
+      "avatar_url": "https://avatars.githubusercontent.com/u/175469031?v=4",
+      "profile": "https://github.com/Alberto7131",
+      "contributions": [
+        "test"
+      ]
+    },
+    {
+      "login": "SamDevlab",
+      "name": "SamDevlab",
+      "avatar_url": "https://avatars.githubusercontent.com/u/186682077?v=4",
+      "profile": "https://github.com/SamDevlab",
+      "contributions": [
+        "test"
+      ]
     }
   ]
 }
