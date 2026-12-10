@@ -10,6 +10,8 @@ Satélites abiertos + OpenStreetMap → mapas de dónde (y por qué) tu ciudad s
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Ciudades](https://img.shields.io/badge/ciudades-3-orange)
+[![good first issues](https://img.shields.io/github/issues/Joaquincuevas/openuhi/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue)
+[![Discussions](https://img.shields.io/badge/discussions-únete-blue)](https://github.com/Joaquincuevas/openuhi/discussions)
 
 </div>
 
@@ -110,6 +112,16 @@ O publícalo como paquete independiente con un entry point `openuhi.connectors`.
 - [x] **Fase 1 — Chile:** Santiago, Valparaíso, Concepción
 - [ ] **Fase 2 — Latinoamérica:** ciudades vía PR de `.yaml`; conectores SINCA, SMN (AR), SENAMHI (PE)
 - [ ] **Fase 3 — Global:** monitoreo periódico con GitHub Actions y GitHub Pages
+
+## 🤝 Contribuye
+
+¿Tu ciudad no está en el mapa? **Agregarla es un archivo YAML.**
+
+- 🟢 [Good first issues](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue): ciudades, traducciones, tests.
+- 📡 [Conectores de estaciones](https://github.com/Joaquincuevas/openuhi/labels/conector): SINCA, SMN, SENAMHI, INMET.
+- 🗺️ [Hoja de ruta completa](https://github.com/Joaquincuevas/openuhi/issues/33) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions)
+
+Si OpenUHI te sirve, ⭐ ayuda a que más ciudades lo encuentren.
 
 ## Método y limitaciones
 
