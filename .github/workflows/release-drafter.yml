@@ -1,0 +1,26 @@
+name: Release Drafter
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      # Antes del primer release publicado no se toca nada, para no pisar el borrador de v0.1.0.
+      - id: first
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/releases/latest" >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.first.outputs.published == 'true'
+        uses: release-drafter/release-drafter@v7

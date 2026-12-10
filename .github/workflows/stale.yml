@@ -1,0 +1,31 @@
+# Conservador a propósito: la hoja de ruta (issues con estas etiquetas o con milestone) nunca caduca.
+name: Stale
+on:
+  schedule:
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v11
+        with:
+          days-before-issue-stale: 120
+          days-before-issue-close: 30
+          days-before-pr-stale: 45
+          days-before-pr-close: 30
+          stale-issue-label: stale
+          stale-pr-label: stale
+          exempt-issue-labels: "good first issue,help wanted,enhancement,bug,documentation,ciudad,conector,ciencia,infra,tests,fase-2-latam,fase-3-global"
+          exempt-pr-labels: "help wanted"
+          exempt-all-milestones: true
+          exempt-all-assignees: false
+          stale-issue-message: >
+            Este issue lleva 120 días sin actividad. Comenta si sigue vigente; si no, se cerrará en 30 días.
+          stale-pr-message: >
+            Este PR lleva 45 días sin actividad. ¿Necesitas ayuda para terminarlo? Se cerrará en 30 días sin respuesta.
