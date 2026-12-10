@@ -2,134 +2,174 @@
 
 # 🌡️ OpenUHI
 
-**Monitor abierto de micro-islas de calor urbanas.**
-Satélites abiertos + OpenStreetMap → mapas de dónde (y por qué) tu ciudad se calienta más.
+**Find your city's urban heat micro-islands.**
+Open satellite data + OpenStreetMap → maps of where your city runs hotter, and what is around it.
 
 [![CI](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml/badge.svg)](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml)
-[![Gallery](https://github.com/Joaquincuevas/openuhi/actions/workflows/gallery.yml/badge.svg)](https://github.com/Joaquincuevas/openuhi/actions/workflows/gallery.yml)
+[![PyPI](https://img.shields.io/pypi/v/openuhi)](https://pypi.org/project/openuhi/)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Ciudades](https://img.shields.io/badge/ciudades-3-orange)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Joaquincuevas/openuhi/blob/main/LICENSE)
+[![Stars](https://img.shields.io/github/stars/Joaquincuevas/openuhi?style=flat)](https://github.com/Joaquincuevas/openuhi/stargazers)
+[![Docs](https://img.shields.io/badge/docs-online-orange)](https://joaquincuevas.github.io/openuhi/)
 [![good first issues](https://img.shields.io/github/issues/Joaquincuevas/openuhi/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue)
-[![Discussions](https://img.shields.io/badge/discussions-únete-blue)](https://github.com/Joaquincuevas/openuhi/discussions)
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
+[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
+
+**English** · [Español](https://github.com/Joaquincuevas/openuhi/blob/main/README.es.md)
+
+<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="620" alt="Surface urban heat island maps of Santiago, Valparaíso and Concepción"/></a>
+
+**[Explore the interactive maps →](https://joaquincuevas.github.io/openuhi/gallery/)**
 
 </div>
 
-<table>
-<tr>
-<td align="center"><a href="docs/maps/santiago.html"><img src="docs/img/santiago.png" width="280"/></a><br/><b>Santiago</b></td>
-<td align="center"><a href="docs/maps/valparaiso.html"><img src="docs/img/valparaiso.png" width="280"/></a><br/><b>Valparaíso</b></td>
-<td align="center"><a href="docs/maps/concepcion.html"><img src="docs/img/concepcion.png" width="280"/></a><br/><b>Concepción</b></td>
-</tr>
-</table>
-
-<sub>Mapas generados automáticamente por GitHub Actions (verano austral, Landsat 8/9). Rojo = más caliente que la referencia vegetada; contornos = micro-islas estadísticamente significativas (Getis-Ord Gi*). Métricas en <a href="docs/results.json"><code>docs/results.json</code></a>.</sub>
-
----
-
-## ¿Qué hace?
-
-1. **Temperatura de superficie (LST)** — Landsat 8/9 Collection 2 L2, banda térmica, nubes enmascaradas con `QA_PIXEL`, mediana del período.
-2. **Vegetación (NDVI)** — Sentinel-2 L2A en la misma grilla, enmascarado con `SCL`.
-3. **Cobertura (ESA WorldCover)** — enmascara agua y define el tejido urbano (fracción construida).
-4. **Intensidad de isla de calor (SUHI)** — `LST − T_ref`, donde `T_ref` es la LST mediana de la vegetación densa (o un percentil, configurable).
-5. **Micro-islas** — celdas de ~250 m; clusters calientes **dentro de la zona urbana** con **Getis-Ord Gi\*** (p<0.01). Los cerros secos no cuentan como isla de calor.
-6. **Contexto urbano (OSM)** — fracción construida, fracción verde y densidad vial por celda.
-7. **Estaciones locales** — plugins para comparar con temperatura del aire (DMC, CSV, …).
-8. **Mapas** — `folium` interactivo + PNG + GeoJSON + GeoTIFF.
-
-```mermaid
-flowchart LR
-  Y[ciudad.yaml] --> L[Landsat 8/9 LST]
-  Y --> S[Sentinel-2 NDVI]
-  Y --> O[OpenStreetMap]
-  Y --> W[ESA WorldCover]
-  W --> U
-  Y --> E[Conectores estaciones]
-  L & S --> U[SUHI = LST − T_ref]
-  U --> G[Grilla 250 m + Gi*]
-  O --> G
-  G --> M[Mapa folium / PNG / GeoJSON]
-  E --> M
-```
-
-Sin credenciales: los datos satelitales vienen de [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/) (STAC abierto).
-
-## Inicio rápido
+## Quickstart
 
 ```bash
-pip install git+https://github.com/Joaquincuevas/openuhi
-openuhi cities                 # santiago, valparaiso, concepcion
-openuhi run santiago -o output # → output/santiago/{map.html,map.png,cells.geojson,uhi.tif,summary.json}
+pip install openuhi
+openuhi cities                      # concepcion, santiago, valparaiso
+openuhi run valparaiso -o output    # → output/valparaiso/map.html
 ```
+
+No accounts or API keys: imagery comes from
+[Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/). Add `--no-osm` for a faster
+first run without OpenStreetMap.
 
 ```python
 from openuhi import load_city
 from openuhi.pipeline import run
 
 res = run(load_city("valparaiso"))
-print(res.stats)                       # SUHI medio, p95, máx., n° de micro-islas, área km²
-res.cells.query("hotspot").head()      # celdas calientes con NDVI, % verde, % construido
-res.save("output")
+print(res.stats)                    # mean, p95 and max SUHI, hotspot count and area
+res.cells.query("hotspot").head()   # hot cells with NDVI, green and built fractions
+res.save("output")                  # map.html, map.png, cells.geojson, uhi.tif, summary.json
 ```
 
-## Agrega tu ciudad (sin tocar código)
+## Cities
 
-Crea `src/openuhi/cities/<tu_ciudad>.yaml` y abre un Pull Request:
+| City | Country | Mean urban SUHI | Hotspot area | Map | Config |
+|---|---|---:|---:|---|---|
+| Concepción | 🇨🇱 | 7.95 °C | 3.97 km² | [open](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
+| Santiago | 🇨🇱 | 5.06 °C | 81.68 km² | [open](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
+| Valparaíso | 🇨🇱 | 3.32 °C | 9.04 km² | [open](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
+| **Your city** | 🌎 | | | [add it](#add-your-city-in-5-minutes) | |
+
+<sub>Summer 2024–25, Landsat 8/9. Reference temperature and grid settings differ per city, so
+cross-city comparisons are indicative only. Source:
+[`docs/results.json`](https://github.com/Joaquincuevas/openuhi/blob/main/docs/results.json).</sub>
+
+## Add your city in 5 minutes
+
+No Python required: a city is one YAML file.
+
+**1.** Create `src/openuhi/cities/<your_city>.yaml`:
 
 ```yaml
 name: Lima
-slug: lima
+slug: lima                               # same as the file name
 country: PE
-bbox: [-77.15, -12.20, -76.90, -11.95]  # lon_min, lat_min, lon_max, lat_max
-crs: EPSG:32718                          # UTM local
-period: {start: 2025-01-01, end: 2025-03-31}  # verano local
+bbox: [-77.15, -12.20, -76.90, -11.95]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32718                          # local UTM zone
+period: {start: 2025-01-01, end: 2025-03-31}   # local summer
 max_cloud: 20
 analysis:
   grid_size: 250
-  reference: {method: percentile, percentile: 10}  # ciudades áridas
+  reference: {method: percentile, percentile: 10}   # arid cities
 ```
 
-Prueba local: `openuhi run ruta/a/lima.yaml`. Detalles en [CONTRIBUTING.md](CONTRIBUTING.md).
+**2.** Try it (optional, needs a local clone): `openuhi run src/openuhi/cities/lima.yaml --no-osm`
 
-## Conecta estaciones locales (plugins)
+**3.** Open a pull request. Full guide:
+[Add your city](https://joaquincuevas.github.io/openuhi/add-city/). Open city issues:
+[good first issues](https://github.com/Joaquincuevas/openuhi/labels/ciudad).
+
+## How it works
+
+```mermaid
+flowchart LR
+  Y[city.yaml] --> L[Landsat 8/9 LST]
+  Y --> S[Sentinel-2 NDVI]
+  Y --> O[OpenStreetMap]
+  Y --> W[ESA WorldCover]
+  Y --> E[Station connectors]
+  L & S & W --> U[SUHI = LST − T_ref]
+  U --> G[Grid + Gi*]
+  O --> G
+  G --> M[folium map / PNG / GeoJSON / GeoTIFF]
+  E --> M
+```
+
+1. **Land surface temperature** from Landsat 8/9 Collection 2 L2, clouds masked, period median.
+2. **Vegetation (NDVI)** from Sentinel-2 L2A on the same grid.
+3. **Land cover** from ESA WorldCover removes water and defines the urban fabric.
+4. **Intensity**: `SUHI = LST − T_ref`, with `T_ref` from dense vegetation or a percentile.
+5. **Micro-islands**: ~250 m cells with significant hot clusters (Getis-Ord Gi\*), urban cells only.
+6. **Urban context** from OpenStreetMap: building and green fractions, road density.
+
+Details in [Methodology](https://joaquincuevas.github.io/openuhi/methodology/).
+
+## Local weather stations
+
+Connectors add air temperature from local networks. Included: `csv` and `dmc` (Chile). Write your own
+as a plugin:
 
 ```python
 from openuhi.connectors import StationConnector, register
 
-@register("mi_red")
-class MiRed(StationConnector):
-    description = "Red municipal de sensores"
+@register("my_network")
+class MyNetwork(StationConnector):
     def fetch(self, bbox, start, end):
-        df = ...  # columnas: station_id, lat, lon, time, air_temp_c
+        df = ...  # columns: station_id, lat, lon, time, air_temp_c
         return self.to_standard(df)
 ```
 
-O publícalo como paquete independiente con un entry point `openuhi.connectors`. Incluidos: `csv`, `dmc` (Dirección Meteorológica de Chile; requiere `OPENUHI_DMC_USER` y `OPENUHI_DMC_TOKEN`).
+## Limitations
 
-## Hoja de ruta
+- Surface temperature is **not** air temperature: it measures roofs and pavement.
+- Landsat passes around 10:30 local time, so the night-time heat island is not observed.
+- Results have not yet been validated against station measurements
+  ([#29](https://github.com/Joaquincuevas/openuhi/issues/29)).
 
-- [x] **Fase 1 — Chile:** Santiago, Valparaíso, Concepción
-- [ ] **Fase 2 — Latinoamérica:** ciudades vía PR de `.yaml`; conectores SINCA, SMN (AR), SENAMHI (PE)
-- [ ] **Fase 3 — Global:** monitoreo periódico con GitHub Actions y GitHub Pages
+## Roadmap
 
-## 🤝 Contribuye
+- [x] **Phase 1, Chile:** Santiago, Valparaíso, Concepción
+- [ ] **Phase 2, Latin America:** more cities; SINCA, SMN, SENAMHI and INMET connectors
+- [ ] **Phase 3, global:** periodic monitoring
 
-¿Tu ciudad no está en el mapa? **Agregarla es un archivo YAML.**
+## Contributing
 
-- 🟢 [Good first issues](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue): ciudades, traducciones, tests.
-- 📡 [Conectores de estaciones](https://github.com/Joaquincuevas/openuhi/labels/conector): SINCA, SMN, SENAMHI, INMET.
-- 🗺️ [Hoja de ruta completa](https://github.com/Joaquincuevas/openuhi/issues/33) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions)
+Your city is not on the map? **Adding it takes one YAML file.**
 
-Si OpenUHI te sirve, ⭐ ayuda a que más ciudades lo encuentren.
+- 🟢 [Good first issues](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue): cities, translations, tests.
+- 📡 [Station connectors](https://github.com/Joaquincuevas/openuhi/labels/conector).
+- 🗺️ [Full roadmap](https://github.com/Joaquincuevas/openuhi/issues/33) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) · 📖 [Contributing guide](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md)
 
-## Método y limitaciones
+If OpenUHI is useful to you, a ⭐ helps more cities find it.
 
-- LST ≠ temperatura del aire: mide la superficie (techos, pavimento). Por eso los conectores de estaciones.
-- Landsat pasa ~10:30 hora local; captura el calor diurno, no la isla nocturna.
-- En verano el suelo desnudo periurbano suele estar más caliente que la ciudad; por eso las micro-islas se buscan solo en celdas urbanas.
-- `T_ref` por vegetación densa es robusto en ciudades verdes; en ciudades áridas usar `percentile`.
+## Contributors
 
-## Licencia
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Joaquincuevas"><img src="https://avatars.githubusercontent.com/u/104908303?v=4?s=80" width="80px;" alt="Joaquin Cuevas M."/><br /><sub><b>Joaquin Cuevas M.</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Joaquincuevas" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Joaquincuevas" title="Documentation">📖</a> <a href="#maintenance-Joaquincuevas" title="Maintenance">🚧</a></td>
+    </tr>
+  </tbody>
+</table>
 
-MIT. Datos: USGS/NASA Landsat, ESA Copernicus Sentinel-2, © colaboradores de OpenStreetMap (ODbL).
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
+## Citation
+
+Use *Cite this repository* on GitHub, or see
+[`CITATION.cff`](https://github.com/Joaquincuevas/openuhi/blob/main/CITATION.cff).
+
+## License
+
+MIT. Data: USGS/NASA Landsat, ESA Copernicus Sentinel-2 and WorldCover, © OpenStreetMap contributors
+(ODbL).
