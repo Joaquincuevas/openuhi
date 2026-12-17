@@ -141,9 +141,12 @@ class MyNetwork(StationConnector):
 
 Your city is not on the map? **Adding it takes one YAML file.**
 
+- 🐣 [First-timers-only](https://github.com/Joaquincuevas/openuhi/labels/first-timers-only): your very first open source PR.
 - 🟢 [Good first issues](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue): cities, translations, tests.
 - 📡 [Station connectors](https://github.com/Joaquincuevas/openuhi/labels/conector).
-- 🗺️ [Full roadmap](https://github.com/Joaquincuevas/openuhi/issues/33) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) · 📖 [Contributing guide](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md)
+- 🗺️ [Roadmap](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) · 📖 [Contributing guide](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md)
+
+Comment on an issue and wait to be assigned before you start (claim-first).
 
 If OpenUHI is useful to you, a ⭐ helps more cities find it.
 

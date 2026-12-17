@@ -17,12 +17,12 @@ jobs:
       - uses: actions/first-interaction@v3
         with:
           issue_message: |
-            ¡Gracias por tu primer issue! 🌡️ Si quieres resolverlo tú, dilo aquí y te lo asignamos.
+            ¡Gracias por tu primer issue! 🌡️ Si quieres resolverlo tú, dilo aquí y espera a que te lo asignemos (claim-first).
             Guía: [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md).
 
-            *Thanks for your first issue! English is welcome.*
+            *Thanks for your first issue! English is welcome. Want to fix it yourself? Say so and wait to be assigned.*
           pr_message: |
             ¡Gracias por tu primer PR! 🎉 Revisa que `ruff check src tests && pytest -q` pase.
             Si agregas una ciudad, adjunta el `map.png`.
 
-            *Thanks for your first pull request! We will review it soon.*
+            *Thanks for your first pull request! We will review it soon. Once it's merged, we'll suggest a next issue.*

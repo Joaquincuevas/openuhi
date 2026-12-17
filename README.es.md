@@ -141,9 +141,12 @@ class MiRed(StationConnector):
 
 ¿Tu ciudad no está en el mapa? **Agregarla es un archivo YAML.**
 
+- 🐣 [First-timers-only](https://github.com/Joaquincuevas/openuhi/labels/first-timers-only): tu primer PR open source.
 - 🟢 [Good first issues](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue): ciudades, traducciones, tests.
 - 📡 [Conectores de estaciones](https://github.com/Joaquincuevas/openuhi/labels/conector).
-- 🗺️ [Hoja de ruta completa](https://github.com/Joaquincuevas/openuhi/issues/33) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) · 📖 [Guía de contribución](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md)
+- 🗺️ [Hoja de ruta](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) · 📖 [Guía de contribución](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md)
+
+Comenta en un issue y espera a que te lo asignemos antes de empezar (claim-first).
 
 Si OpenUHI te sirve, ⭐ ayuda a que más ciudades lo encuentren.
 
