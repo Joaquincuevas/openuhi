@@ -1,0 +1,66 @@
+# Bienvenida a primeros PRs y agradecimiento + siguiente issue tras cada merge.
+# Corre por horario (no con pull_request_target): nunca ejecuta código de un PR.
+name: Community
+on:
+  schedule:
+    - cron: "17 * * * *"   # cada hora
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const WELCOME = '<!-- openuhi:welcome -->';
+            const THANKS = '<!-- openuhi:thanks -->';
+            const isHuman = (u) => u && u.type !== 'Bot' && u.login !== owner;
+
+            const hasMarker = async (number, marker) => {
+              const comments = await github.paginate(github.rest.issues.listComments,
+                {owner, repo, issue_number: number, per_page: 100});
+              return comments.some(c => (c.body || '').includes(marker));
+            };
+
+            // 1. Bienvenida a primeros PRs abiertos
+            const open = await github.paginate(github.rest.pulls.list,
+              {owner, repo, state: 'open', per_page: 100});
+            for (const pr of open) {
+              if (!isHuman(pr.user)) continue;
+              if (!['FIRST_TIME_CONTRIBUTOR', 'FIRST_TIMER'].includes(pr.author_association)) continue;
+              if (await hasMarker(pr.number, WELCOME)) continue;
+              await github.rest.issues.createComment({owner, repo, issue_number: pr.number, body:
+                `${WELCOME}\n¡Gracias por tu primer PR, @${pr.user.login}! 🎉 Lo revisamos pronto. ` +
+                `Revisa que \`ruff check src tests && pytest -q\` pase; si agregas una ciudad, adjunta el \`map.png\`.\n\n` +
+                `*Thanks for your first pull request! We'll review it soon.*`});
+              core.info(`welcome #${pr.number}`);
+            }
+
+            // 2. Agradecimiento y siguiente issue tras un merge (últimos 7 días)
+            const since = Date.now() - 7 * 24 * 3600 * 1000;
+            const closed = (await github.rest.pulls.list(
+              {owner, repo, state: 'closed', sort: 'updated', direction: 'desc', per_page: 50})).data;
+            const merged = closed.filter(pr => pr.merged_at && Date.parse(pr.merged_at) > since && isHuman(pr.user));
+            if (!merged.length) return;
+
+            const issues = await github.paginate(github.rest.issues.listForRepo,
+              {owner, repo, state: 'open', per_page: 100});
+            const free = issues.filter(i => !i.pull_request && !i.assignees.length &&
+              !i.labels.some(l => l.name === 'first-timers-only') &&
+              i.labels.some(l => ['good first issue', 'help wanted'].includes(l.name)));
+
+            for (const pr of merged) {
+              if (await hasMarker(pr.number, THANKS)) continue;
+              const picks = free.slice(0, 3).map(i => `- #${i.number} ${i.title}`).join('\n');
+              await github.rest.issues.createComment({owner, repo, issue_number: pr.number, body:
+                `${THANKS}\n¡Mergeado! Gracias, @${pr.user.login} 🌡️ Tu aporte ya está en \`main\`.\n\n` +
+                (picks ? `¿Te animas con otro? Estos están libres (comenta para que te lo asignemos):\n${picks}\n\n` : '') +
+                `*Merged, thank you! Want another one? Comment on an issue above to be assigned.*`});
+              core.info(`thanks #${pr.number}`);
+            }
