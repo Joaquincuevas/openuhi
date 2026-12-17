@@ -16,13 +16,20 @@ Open satellite data + OpenStreetMap → maps of where your city runs hotter, and
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
 [![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
 
-**English** · [Español](https://github.com/Joaquincuevas/openuhi/blob/main/README.es.md)
+**English** · [Español](https://github.com/Joaquincuevas/openuhi/blob/main/README.es.md) · [Português](https://github.com/Joaquincuevas/openuhi/blob/main/README.pt-BR.md)
 
 <a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="620" alt="Surface urban heat island maps of Santiago, Valparaíso and Concepción"/></a>
 
 **[Explore the interactive maps →](https://joaquincuevas.github.io/openuhi/gallery/)**
 
 </div>
+
+## Why it matters
+
+Heat killed about 489,000 people a year worldwide between 2000 and 2019, and its effects are worse in
+cities because of the urban heat island effect ([WHO](https://www.who.int/health-topics/heatwaves)). Daytime temperatures in urban areas run
+about 1–7 °F (roughly 0.5–4 °C) above those of surrounding areas ([US EPA](https://www.epa.gov/heatislands/learn-about-heat-island-effects)). OpenUHI shows
+*which blocks* run hottest, so trees, shade and cool roofs can go where they help most.
 
 ## Quickstart
 
@@ -31,6 +38,8 @@ pip install openuhi
 openuhi cities                      # concepcion, santiago, valparaiso
 openuhi run valparaiso -o output    # → output/valparaiso/map.html
 ```
+
+Not on PyPI yet? Install from GitHub: `pip install git+https://github.com/Joaquincuevas/openuhi`.
 
 No accounts or API keys: imagery comes from
 [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/). Add `--no-osm` for a faster
@@ -136,6 +145,8 @@ class MyNetwork(StationConnector):
 - [x] **Phase 1, Chile:** Santiago, Valparaíso, Concepción
 - [ ] **Phase 2, Latin America:** more cities; SINCA, SMN, SENAMHI and INMET connectors
 - [ ] **Phase 3, global:** periodic monitoring
+
+Issues by pillar and milestone: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md).
 
 ## Contributing
 

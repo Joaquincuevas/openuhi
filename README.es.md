@@ -16,13 +16,20 @@ Satélites abiertos + OpenStreetMap → mapas de dónde tu ciudad se calienta m�
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
 [![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
 
-[English](https://github.com/Joaquincuevas/openuhi/blob/main/README.md) · **Español**
+[English](https://github.com/Joaquincuevas/openuhi/blob/main/README.md) · **Español** · [Português](https://github.com/Joaquincuevas/openuhi/blob/main/README.pt-BR.md)
 
 <a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="620" alt="Mapas de isla de calor superficial de Santiago, Valparaíso y Concepción"/></a>
 
 **[Explora los mapas interactivos →](https://joaquincuevas.github.io/openuhi/gallery/)**
 
 </div>
+
+## Por qué importa
+
+Entre 2000 y 2019 el calor causó cerca de 489.000 muertes al año en el mundo, y sus efectos son peores
+en las ciudades por la isla de calor urbana ([OMS](https://www.who.int/health-topics/heatwaves)). De día, las zonas urbanas están entre
+1 y 7 °F (aprox. 0,5–4 °C) más calientes que su entorno ([EPA de EE. UU.](https://www.epa.gov/heatislands/learn-about-heat-island-effects)). OpenUHI muestra
+*qué manzanas* se calientan más, para que árboles, sombra y techos fríos vayan donde más ayudan.
 
 ## Inicio rápido
 
@@ -31,6 +38,8 @@ pip install openuhi
 openuhi cities                      # concepcion, santiago, valparaiso
 openuhi run valparaiso -o output    # → output/valparaiso/map.html
 ```
+
+¿Aún no está en PyPI? Instálalo desde GitHub: `pip install git+https://github.com/Joaquincuevas/openuhi`.
 
 Sin cuentas ni claves: las imágenes vienen de
 [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/). Con `--no-osm` la primera
@@ -136,6 +145,8 @@ class MiRed(StationConnector):
 - [x] **Fase 1, Chile:** Santiago, Valparaíso, Concepción
 - [ ] **Fase 2, Latinoamérica:** más ciudades; conectores SINCA, SMN, SENAMHI e INMET
 - [ ] **Fase 3, global:** monitoreo periódico
+
+Issues por pilar y hito: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md).
 
 ## Contribuye
 
