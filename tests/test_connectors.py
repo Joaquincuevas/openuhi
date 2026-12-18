@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from openuhi import connectors
-from openuhi.connectors.base import COLUMNS, StationConnector, register
+from openuhi.connectors.base import COLUMNS, StationConnector, clip_bbox, register
 from openuhi.connectors.dmc import _months, parse_payload, parse_temp
 
 BBOX = (-71.0, -34.0, -70.0, -33.0)
@@ -23,6 +23,19 @@ def test_custom_plugin():
 
     g = connectors.get("fake").fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 31))
     assert list(g.columns) == COLUMNS and g.crs.to_epsg() == 4326
+
+
+def test_clip_bbox():
+    g = StationConnector.to_standard(pd.DataFrame({
+        "station_id": ["scl", "iqb"],
+        "lat": [-33.4, -20.0],
+        "lon": [-70.6, -70.1],
+        "time": ["2025-01-05", "2025-01-05"],
+        "air_temp_c": [31.0, 25.0]}))
+
+    clipped = clip_bbox(g, BBOX)
+
+    assert clipped.station_id.tolist() == ["scl"]
 
 
 def test_unknown():
