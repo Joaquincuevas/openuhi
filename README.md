@@ -27,7 +27,7 @@ Open satellite data + OpenStreetMap → maps of where your city runs hotter, and
 ## Your first contribution in 3 steps
 
 1. **Pick an issue.** Choose an unassigned
-   [`first-timers-only` issue](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3Afirst-timers-only%20no%3Aassignee), comment *"I'd like to work on this"* and wait to be assigned.
+   [`first-timers-only` issue](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3Afirst-timers-only%20no%3Aassignee), comment *"I'd like to work on this"* (or `/take`) and a bot assigns it to you right away.
 2. **Set up.** Fork and clone the repo, then run the three commands in
    [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md#preparar-el-entorno), or open a ready-made
    [Codespace](https://codespaces.new/Joaquincuevas/openuhi). No accounts or API keys.
@@ -169,7 +169,7 @@ Your city is not on the map? **Adding it takes one YAML file.**
 - 📡 [Station connectors](https://github.com/Joaquincuevas/openuhi/labels/conector).
 - 🗺️ [Roadmap](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) · 📖 [Contributing guide](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md)
 
-Comment on an issue and wait to be assigned before you start (claim-first).
+Comment on an issue (`/take` works) and a bot assigns it to you right away if it's free (claim-first).
 
 If OpenUHI is useful to you, a ⭐ helps more cities find it.
 

@@ -8,20 +8,22 @@
 [write a connector](https://joaquincuevas.github.io/openuhi/connectors/).*
 
 1. Elige un issue: [first-timers-only](https://github.com/Joaquincuevas/openuhi/labels/first-timers-only) · [good first issue](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue) · [help wanted](https://github.com/Joaquincuevas/openuhi/labels/help%20wanted) · [hoja de ruta](ROADMAP.md).
-2. Comenta en el issue (*"I'd like to work on this"* basta) y **espera a que te lo asignemos**.
+2. Comenta en el issue (*"I'd like to work on this"* o `/take` basta): un bot te lo **asigna al instante** si está libre.
 3. Fork → rama → PR con `Closes #N`.
 
 ## Reglas para tomar un issue
 
 - **Claim-first.** Comenta y espera la asignación antes de abrir un PR. Así dos personas no hacen el
-  mismo trabajo. Respondemos en menos de 48 h; si no, menciona a @Joaquincuevas.
+  mismo trabajo. En `good first issue` y `help wanted` (salvo `dificultad: alta`) el bot asigna al
+  instante; en el resto respondemos en menos de 48 h; si no, menciona a @Joaquincuevas.
 - **Un issue a la vez** hasta que tu primer PR esté mergeado.
 - **`first-timers-only`** es solo para quien **nunca** ha contribuido a OpenUHI. Si ya tienes un PR
   mergeado aquí, elige un `good first issue` o `help wanted`: deja los fáciles para quien llega.
-- Si no hay avance en **7 días** desde la asignación, el issue vuelve a estar libre (te avisamos antes).
+- Si no hay avance en **7 días** desde la asignación, el issue vuelve a estar libre (te avisamos el día 5).
+  Cuenta como avance un comentario tuyo en el issue o un PR abierto que lo mencione.
 - PRs sin issue asignado pueden cerrarse; los arreglos de typos de una línea no necesitan issue.
 
-> **English:** comment on the issue and wait to be assigned before opening a PR (claim-first).
+> **English:** comment on the issue (`/take` works) and a bot assigns it to you right away if it's free (claim-first).
 > `first-timers-only` issues are reserved for people who have never contributed to OpenUHI.
 > One issue at a time until your first PR is merged. Assignments are released after 7 days
 > without activity.
