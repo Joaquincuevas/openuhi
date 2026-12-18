@@ -1,7 +1,8 @@
 {
   "name": "OpenUHI",
   "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
-  "postCreateCommand": "pip install -e '.[dev]' pre-commit && pre-commit install",
+  "postCreateCommand": "python -m pip install -e '.[dev]' pre-commit && pre-commit install",
+  "postAttachCommand": "python -m pytest -q",
   "customizations": {
     "vscode": {
       "extensions": ["ms-python.python", "charliermarsh.ruff", "ms-toolsai.jupyter", "redhat.vscode-yaml"]

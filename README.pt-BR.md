@@ -24,6 +24,20 @@ Satélites abertos + OpenStreetMap → mapas de onde sua cidade esquenta mais e 
 
 </div>
 
+## Sua primeira contribuição em 3 passos
+
+1. **Escolha uma issue.** Pegue uma
+   [issue `first-timers-only`](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3Afirst-timers-only%20no%3Aassignee) sem responsável, comente *"I'd like to work on this"* e espere
+   ser atribuído.
+2. **Prepare o ambiente.** Faça fork e clone o repositório, e rode os três comandos do
+   [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md#preparar-el-entorno) (em espanhol), ou abra um
+   [Codespace](https://codespaces.new/Joaquincuevas/openuhi) já configurado. Sem contas nem chaves de API.
+3. **Envie.** Faça a mudança, rode `python -m pytest -q` (os testes rodam sem rede) e abra um pull
+   request com `Closes #N`.
+
+Não conhece o código? [Arquitetura](https://github.com/Joaquincuevas/openuhi/blob/main/docs/ARCHITECTURE.md) (em inglês) mostra os módulos e o fluxo de dados em uma
+página.
+
 ## Por que importa
 
 Entre 2000 e 2019, o calor causou cerca de 489 mil mortes por ano no mundo, e seus efeitos são piores
@@ -34,12 +48,12 @@ nas cidades por causa da ilha de calor urbana ([OMS](https://www.who.int/health-
 ## Início rápido
 
 ```bash
-pip install openuhi
+pip install git+https://github.com/Joaquincuevas/openuhi
 openuhi cities                      # concepcion, santiago, valparaiso
 openuhi run valparaiso -o output    # → output/valparaiso/map.html
 ```
 
-Ainda não está no PyPI? Instale pelo GitHub: `pip install git+https://github.com/Joaquincuevas/openuhi`.
+O OpenUHI ainda não está no PyPI: instale pelo GitHub (requer Python 3.11+ e git).
 
 Sem contas nem chaves de API: as imagens vêm do
 [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/). Use `--no-osm` para um

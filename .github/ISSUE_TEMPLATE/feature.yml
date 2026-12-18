@@ -1,0 +1,32 @@
+name: ✨ Idea o mejora · Feature request
+description: Propón una mejora · Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qué problema resuelve · What problem does it solve
+      description: ¿Quién lo necesita y para qué? Si aplica, cuenta cómo ayuda a una ciudad concreta. · Who needs it and why? If it applies, say how it helps a specific city.
+    validations: {required: true}
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta · Proposal
+      description: Cómo debería funcionar; un ejemplo de comando o de código ayuda. · How it should work; an example command or snippet helps.
+    validations: {required: true}
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas · Alternatives considered
+  - type: textarea
+    id: done
+    attributes:
+      label: Listo cuando · Done when
+      description: Cómo sabremos que está terminado (algo que se pueda comprobar). · How we will know it is finished (something that can be checked).
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: ¿Quieres hacer el PR? · Would you like to send the PR?
+      description: Si marcas la casilla, comenta en el issue y espera la asignación (claim-first). · If you tick the box, comment on the issue and wait to be assigned (claim-first).
+      options:
+        - label: Sí, quiero hacerlo · Yes, I would like to

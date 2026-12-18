@@ -1,16 +1,12 @@
 # Quickstart
 
-Requires Python 3.11 or newer.
+Requires Python 3.11 or newer and git. OpenUHI is not on PyPI yet, so install it from GitHub:
 
 ```bash
-pip install openuhi
+pip install git+https://github.com/Joaquincuevas/openuhi
 openuhi cities                 # list bundled cities
 openuhi run valparaiso         # writes output/valparaiso/
 ```
-
-!!! note
-    Until the first release is on PyPI, or to get the development version:
-    `pip install git+https://github.com/Joaquincuevas/openuhi`
 
 A full run downloads imagery from Microsoft Planetary Computer and building and road data from
 OpenStreetMap. How long it takes depends on the city size and your connection. Add `--no-osm` to skip

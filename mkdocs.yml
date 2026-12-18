@@ -30,6 +30,7 @@ nav:
   - Add your city: add-city.md
   - Station connectors: connectors.md
   - Methodology: methodology.md
+  - Architecture: ARCHITECTURE.md
   - API reference: api.md
 
 not_in_nav: |

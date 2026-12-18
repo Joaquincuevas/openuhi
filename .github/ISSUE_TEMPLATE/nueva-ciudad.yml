@@ -1,26 +1,51 @@
-name: 🏙️ Nueva ciudad
-description: Propón una ciudad para monitorear (solo requiere un YAML)
-title: "Nueva ciudad: <Ciudad> (<país>)"
+name: 🏙️ Nueva ciudad · New city
+description: Propón una ciudad (solo requiere un YAML) · Propose a city (it only takes one YAML file)
+title: "Nueva ciudad: <Ciudad> (<país>) · New city"
 labels: [ciudad, good first issue]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Guía · Guide: [Add your city](https://joaquincuevas.github.io/openuhi/add-city/).
+        Antes de crear el issue, revisa que la ciudad no esté ya en la [lista](https://github.com/Joaquincuevas/openuhi/labels/ciudad). · Before opening, check the city is not already on the list.
   - type: input
     id: city
-    attributes: {label: Ciudad y país, placeholder: "Lima, PE"}
+    attributes: {label: Ciudad y país · City and country, placeholder: "Lima, PE"}
     validations: {required: true}
+  - type: textarea
+    id: why
+    attributes:
+      label: Por qué importa · Why it matters
+      description: ¿Quién usaría el mapa en esa ciudad? · Who would use the map in that city?
   - type: input
     id: bbox
     attributes:
-      label: bbox aproximado
-      description: lon_min, lat_min, lon_max, lat_max (https://boundingbox.klokantech.com, formato CSV)
+      label: bbox aproximado · Approximate bbox
+      description: lon_min, lat_min, lon_max, lat_max (https://boundingbox.klokantech.com, formato CSV · CSV format)
+      placeholder: "-77.15, -12.20, -76.90, -11.95"
+    validations: {required: true}
   - type: input
     id: period
-    attributes: {label: Meses más cálidos, placeholder: "ene–mar"}
+    attributes:
+      label: Meses más cálidos · Warmest months
+      description: En el trópico, la estación seca. · In the tropics, the dry season.
+      placeholder: "ene–mar · Jan–Mar"
+    validations: {required: true}
+  - type: dropdown
+    id: reference
+    attributes:
+      label: Referencia · Reference
+      description: "`green` si la ciudad tiene vegetación densa; `percentile` si es árida. · `green` if the city has dense vegetation; `percentile` if it is arid."
+      options: [green, percentile, No sé · Not sure]
   - type: textarea
     id: stations
-    attributes: {label: Estaciones meteorológicas abiertas conocidas}
+    attributes:
+      label: Estaciones meteorológicas abiertas conocidas · Known open weather stations
+      description: Opcional, con enlace. · Optional, with a link.
   - type: checkboxes
     id: pr
     attributes:
-      label: ¿Quieres hacer el PR tú?
+      label: ¿Quieres hacer el PR? · Would you like to send the PR?
+      description: Si marcas la casilla, espera a que te asignemos el issue antes de abrir el PR (claim-first). · If you tick the box, wait to be assigned before opening the PR (claim-first).
       options:
-        - label: Sí, asígnamelo
+        - label: Sí, quiero hacerlo · Yes, I would like to

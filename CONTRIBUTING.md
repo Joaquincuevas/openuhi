@@ -33,14 +33,58 @@ Dudas → [Discussions](https://github.com/Joaquincuevas/openuhi/discussions). A
 **Sin instalar nada:** *Code → Codespaces → Create codespace* en GitHub. El contenedor ya trae las
 dependencias y los hooks. También funciona con *Dev Containers* en VS Code.
 
-**En tu máquina** (Python 3.11+):
+**En tu máquina** necesitas Python 3.11 o superior y git. No hacen falta cuentas, tokens ni
+credenciales (ni Earth Engine ni ninguna API). Haz fork, clona tu fork y entra a la carpeta:
 
 ```bash
-git clone https://github.com/<tu-usuario>/openuhi && cd openuhi
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]" pre-commit
-pre-commit install
+git clone https://github.com/<tu-usuario>/openuhi
+cd openuhi
 ```
+
+Luego son **tres comandos**. Solo el segundo cambia según tu sistema:
+
+```bash
+python -m venv .venv
+```
+
+| Sistema | Activar el entorno |
+|---|---|
+| Linux / macOS | `source .venv/bin/activate` |
+| Windows (PowerShell) | `.venv\Scripts\Activate.ps1` |
+| Windows (cmd) | `.venv\Scripts\activate.bat` |
+
+```bash
+python -m pip install -e ".[dev]" pre-commit
+```
+
+Si `python` no existe en tu sistema, usa `python3` (Linux/macOS) o `py` (Windows) en el primer
+comando; con el entorno activado, `python` ya funciona.
+
+Comprueba que todo quedó bien (sin red, tarda unos segundos):
+
+```bash
+python -m pytest -q
+```
+
+Opcional: `pre-commit install` hace que los chequeos corran solos en cada commit.
+
+## Tests sin red
+
+Toda la suite corre **offline**: usa rásters y respuestas sintéticas (`tests/conftest.py`), no descarga
+imágenes y no lee credenciales.
+
+```bash
+python -m pytest -q                          # toda la suite
+python -m pytest -q tests/test_config.py     # un solo archivo
+python -m pytest -q -k dmc                   # los tests cuyo nombre contiene "dmc"
+ruff check src tests                         # estilo, lo mismo que corre CI
+```
+
+Solo `openuhi run <ciudad>` necesita internet (descarga imágenes de Microsoft Planetary Computer, sin
+cuenta). `openuhi cities` y `openuhi connectors` funcionan sin red.
+
+¿Quieres entender el código antes de tocarlo? Lee [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): mapa
+de módulos y flujo de datos en una página.
 
 ## Agregar una ciudad (solo un YAML)
 
@@ -71,11 +115,16 @@ analysis:
 | `reference` | `green` (defecto, `ndvi_min: 0.5`) o `percentile` para ciudades desérticas |
 | `stations` | Opcional. `dmc` solo cubre Chile; `csv` sirve para cualquier fuente |
 
-Pruébalo y adjunta la imagen al PR:
+Comprueba sin red que el archivo carga (cambia `lima` por tu slug):
 
 ```bash
-openuhi run src/openuhi/cities/<slug>.yaml
-# → output/<slug>/map.png
+python -c "from openuhi import load_city; print(load_city('lima').name)"
+```
+
+Si tienes internet, genera el mapa (no pide cuentas ni claves) y adjunta `output/lima/map.png` al PR:
+
+```bash
+openuhi run lima --no-osm
 ```
 
 Si no puedes correrlo, dilo en el PR y lo probamos nosotros. Los mapas públicos se regeneran con el
@@ -91,8 +140,11 @@ workflow Gallery **después** del merge.
 
 ## Calidad
 
+Antes de abrir el PR, corre lo mismo que CI:
+
 ```bash
-ruff check src tests && pytest -q
+ruff check src tests
+python -m pytest -q
 ```
 
 Los hooks de `pre-commit` corren `ruff` y chequeos básicos en cada commit. Los tests no usan red.
@@ -100,7 +152,7 @@ Los hooks de `pre-commit` corren `ruff` y chequeos básicos en cada commit. Los 
 ## Documentación
 
 ```bash
-pip install -r requirements-docs.txt
+python -m pip install -r requirements-docs.txt
 mkdocs serve
 ```
 

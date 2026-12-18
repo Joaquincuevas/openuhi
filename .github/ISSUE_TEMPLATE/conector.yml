@@ -1,14 +1,31 @@
-name: 📡 Nuevo conector de estaciones
-description: Propón una red de estaciones meteorológicas
+name: 📡 Nuevo conector de estaciones · New station connector
+description: Propón una red de estaciones meteorológicas · Propose a weather station network
 labels: [conector, help wanted]
 body:
   - type: input
     id: net
-    attributes: {label: Red / institución y país}
+    attributes:
+      label: Red / institución y país · Network / institution and country
     validations: {required: true}
   - type: input
     id: url
-    attributes: {label: URL de datos o API}
+    attributes:
+      label: URL de datos o API · Data or API URL
+    validations: {required: true}
   - type: textarea
     id: access
-    attributes: {label: Acceso, description: ¿Abierto, con registro, con token? Formato (CSV/JSON)?}
+    attributes:
+      label: Acceso · Access
+      description: "¿Abierto, con registro o con token? ¿Qué formato (CSV/JSON) y qué licencia? · Open, registration or token? Which format (CSV/JSON) and licence?"
+  - type: input
+    id: cities
+    attributes:
+      label: Ciudades que cubre · Cities it covers
+      placeholder: "Lima, Arequipa"
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: ¿Quieres hacer el PR? · Would you like to send the PR?
+      description: Si marcas la casilla, espera a que te asignemos el issue antes de abrir el PR (claim-first). · If you tick the box, wait to be assigned before opening the PR (claim-first).
+      options:
+        - label: Sí, quiero hacerlo · Yes, I would like to

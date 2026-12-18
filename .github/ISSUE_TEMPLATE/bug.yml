@@ -1,11 +1,47 @@
 name: 🐛 Bug
-description: Algo no funciona
+description: Algo no funciona · Something is not working
 labels: [bug]
 body:
   - type: textarea
     id: what
-    attributes: {label: Qué pasó, description: Comando o código y error completo}
+    attributes:
+      label: Qué pasó · What happened
+      description: Una o dos frases. · One or two sentences.
+    validations: {required: true}
+  - type: textarea
+    id: repro
+    attributes:
+      label: Cómo reproducirlo · Steps to reproduce
+      description: El comando o código exacto que ejecutaste. · The exact command or code you ran.
+      render: bash
+      placeholder: openuhi run valparaiso --no-osm
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qué esperabas · What you expected
+    validations: {required: true}
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error completo · Full error output
+      description: Pega la salida completa de la terminal. · Paste the full terminal output.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Versión de OpenUHI · OpenUHI version
+      description: python -c "import openuhi; print(openuhi.__version__)"
+      placeholder: "0.1.0"
     validations: {required: true}
   - type: input
     id: env
-    attributes: {label: Entorno, placeholder: "OS, Python 3.12, openuhi 0.1.0"}
+    attributes:
+      label: Sistema y Python · OS and Python
+      placeholder: "Windows 11, Python 3.12"
+    validations: {required: true}
+  - type: input
+    id: city
+    attributes:
+      label: Ciudad o YAML · City or YAML
+      description: Si el error ocurre con una ciudad, indica el slug o pega el YAML. · If it happens with a city, give the slug or paste the YAML.
