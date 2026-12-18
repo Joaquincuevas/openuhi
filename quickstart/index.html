@@ -495,6 +495,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/" class="md-nav__link">
         
   
@@ -589,16 +616,11 @@
 
 
 <h1 id="quickstart">Quickstart</h1>
-<p>Requires Python 3.11 or newer.</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>openuhi
+<p>Requires Python 3.11 or newer and git. OpenUHI is not on PyPI yet, so install it from GitHub:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>git+https://github.com/Joaquincuevas/openuhi
 openuhi<span class="w"> </span>cities<span class="w">                 </span><span class="c1"># list bundled cities</span>
 openuhi<span class="w"> </span>run<span class="w"> </span>valparaiso<span class="w">         </span><span class="c1"># writes output/valparaiso/</span>
 </code></pre></div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Until the first release is on PyPI, or to get the development version:
-<code>pip install git+https://github.com/Joaquincuevas/openuhi</code></p>
-</div>
 <p>A full run downloads imagery from Microsoft Planetary Computer and building and road data from
 OpenStreetMap. How long it takes depends on the city size and your connection. Add <code>--no-osm</code> to skip
 OpenStreetMap, which is usually the slowest step.</p>
