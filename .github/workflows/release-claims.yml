@@ -1,0 +1,56 @@
+# Libera issues asignados sin avance (CONTRIBUTING: 7 días). Aviso al día 5, liberación al día 7.
+# Cuenta como avance: un comentario de la persona asignada o un PR suyo abierto que mencione el issue.
+name: Release claims
+on:
+  schedule:
+    - cron: "41 12 * * *"   # diario
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const WARN = '<!-- openuhi:claim-warning -->';
+            const DAY = 24 * 3600 * 1000;
+            const now = Date.now();
+            const issues = await github.paginate(github.rest.issues.listForRepo, {owner, repo, state: 'open', per_page: 100});
+            const prs = await github.paginate(github.rest.pulls.list, {owner, repo, state: 'open', per_page: 100});
+
+            for (const i of issues) {
+              if (i.pull_request || !i.assignees.length) continue;
+              if (!i.labels.some(l => ['good first issue', 'help wanted'].includes(l.name))) continue;
+              for (const a of i.assignees) {
+                if (a.login === owner) continue;
+                const hasPr = prs.some(p => p.user.login === a.login &&
+                  new RegExp(`#${i.number}\\b`).test(`${p.title} ${p.body || ''}`));
+                if (hasPr) continue;
+                const events = await github.paginate(github.rest.issues.listEvents, {owner, repo, issue_number: i.number, per_page: 100});
+                const assigned = events.filter(e => e.event === 'assigned' && e.assignee && e.assignee.login === a.login).pop();
+                if (!assigned) continue;
+                const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number: i.number, per_page: 100});
+                const last = Math.max(Date.parse(assigned.created_at),
+                  ...comments.filter(c => c.user.login === a.login).map(c => Date.parse(c.created_at)));
+                const idle = (now - last) / DAY;
+                const warned = comments.some(c => (c.body || '').includes(WARN) && Date.parse(c.created_at) > last);
+                if (idle >= 7 && warned) {
+                  await github.rest.issues.removeAssignees({owner, repo, issue_number: i.number, assignees: [a.login]});
+                  await github.rest.issues.createComment({owner, repo, issue_number: i.number, body:
+                    `Liberamos este issue para que otra persona pueda tomarlo. @${a.login}, si sigues en ello comenta y te lo reasignamos 🙌\n\n` +
+                    `*Released after 7 days without activity. Comment if you're still on it.*`});
+                  core.info(`released #${i.number} from ${a.login}`);
+                } else if (idle >= 5 && !warned) {
+                  await github.rest.issues.createComment({owner, repo, issue_number: i.number, body:
+                    `${WARN}\n@${a.login} ¿cómo vas? Si necesitas ayuda, pregunta aquí o abre un PR en borrador. ` +
+                    `Sin actividad en 2 días lo liberamos para otra persona.\n\n` +
+                    `*How is it going? Ask here or open a draft PR. Without activity in 2 days we'll free it for someone else.*`});
+                  core.info(`warned #${i.number} ${a.login}`);
+                }
+              }
+            }

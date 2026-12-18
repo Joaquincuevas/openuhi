@@ -171,7 +171,7 @@ Issues por pilar y hito: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/b
 - 📡 [Conectores de estaciones](https://github.com/Joaquincuevas/openuhi/labels/conector).
 - 🗺️ [Hoja de ruta](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) · 📖 [Guía de contribución](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md)
 
-Comenta en un issue y espera a que te lo asignemos antes de empezar (claim-first).
+Comenta en un issue (`/take` basta) y un bot te lo asigna al instante si está libre (claim-first).
 
 Si OpenUHI te sirve, ⭐ ayuda a que más ciudades lo encuentren.
 

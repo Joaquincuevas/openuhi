@@ -1,0 +1,74 @@
+# Asigna al instante a quien pide un issue (claim-first sin esperar al mantenedor).
+# Solo lee comentarios y metadatos: nunca ejecuta código de terceros.
+name: Claim
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: claim-${{ github.event.issue.number }}
+
+jobs:
+  claim:
+    if: >-
+      !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.type != 'Bot' &&
+      github.event.comment.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const issue = context.payload.issue;
+            const login = context.payload.comment.user.login;
+            const body = (context.payload.comment.body || '').toLowerCase();
+
+            const CLAIM = /(^|\s)\/(take|claim)\b|work on (this|it)|(like to|let me|i can|i will|i'll|could i|can i|may i) take (this|it)|pick (this|it) up|assign (this|it)? ?to me|can i (take|work)|could i (take|work)|trabajar en (este|esto)|me lo asign|quiero tomar|puedo tomar/;
+            if (!CLAIM.test(body)) return;
+
+            const labels = issue.labels.map(l => l.name);
+            if (!labels.some(l => ['good first issue', 'help wanted'].includes(l))) return;
+            if (labels.includes('dificultad: alta')) return; // estos los asigna el mantenedor
+
+            const say = (text) => github.rest.issues.createComment({owner, repo, issue_number: issue.number, body: text});
+            const open = await github.paginate(github.rest.issues.listForRepo, {owner, repo, state: 'open', per_page: 100});
+            const isFto = (i) => i.labels.some(l => (l.name || l) === 'first-timers-only');
+            const free = (fto) => open.filter(i => !i.pull_request && !i.assignees.length && i.number !== issue.number &&
+              i.labels.some(l => l.name === 'good first issue') && isFto(i) === fto)
+              .slice(0, 3).map(i => `- #${i.number} ${i.title}`).join('\n');
+
+            if (issue.assignees.length) {
+              if (issue.assignees.some(a => a.login === login)) return;
+              await say(`@${login} este issue ya está asignado. Estos están libres:\n${free(isFto(issue))}\n\n` +
+                `*This one is taken already. The issues above are free: comment on one to get it.*`);
+              return;
+            }
+
+            const merged = (await github.rest.search.issuesAndPullRequests(
+              {q: `repo:${owner}/${repo} is:pr is:merged author:${login}`, per_page: 1})).data.total_count;
+            const mine = open.filter(i => !i.pull_request && i.assignees.some(a => a.login === login));
+            const limit = merged ? 2 : 1; // CONTRIBUTING: un issue a la vez hasta el primer PR mergeado
+            if (mine.length >= limit) {
+              await say(`@${login} ya tienes ${mine.length} issues asignados (${mine.map(i => '#' + i.number).join(', ')}). ` +
+                `Termina primero y vuelve a pedir este 🙌\n\n*You already hold ${mine.length} issue(s). Finish first, then claim this.*`);
+              return;
+            }
+
+            if (isFto(issue)) {
+              if (merged > 0) {
+                await say(`@${login} ¡gracias por volver! Los \`first-timers-only\` son para quien aún no tiene PRs en OpenUHI. ` +
+                  `Estos son para ti:\n${free(false)}\n\n*first-timers-only issues are for people with no merged PR here yet; the ones above are yours to take.*`);
+                return;
+              }
+            }
+
+            await github.rest.issues.addAssignees({owner, repo, issue_number: issue.number, assignees: [login]});
+            await say(`¡Listo, @${login}! Es tuyo 🌡️ Guía: [CONTRIBUTING](https://github.com/${owner}/${repo}/blob/main/CONTRIBUTING.md). ` +
+              `Abre un PR en borrador cuando quieras feedback y escribe \`Closes #${issue.number}\` en la descripción. ` +
+              `Si en 7 días no hay avance lo liberamos para otra persona.\n\n` +
+              `*It's yours! Open a draft PR whenever you want feedback. If there's no activity in 7 days we'll free it for someone else.*`);
