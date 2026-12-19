@@ -15,6 +15,14 @@ if TYPE_CHECKING:
     from openuhi.config import CityConfig
 
 CMAP = "RdYlBu_r"
+LABELS = {
+    "uhi": "Isla de calor (°C)",
+    "lst": "Temp. superficie (°C)",
+    "ndvi": "Vegetación (NDVI)",
+    "gi_star": "Gi* (z)",
+    "green_frac": "Fracción verde",
+    "building_frac": "Fracción edificada",
+}
 
 
 def _to_wgs84(da: xr.DataArray, crs: str) -> xr.DataArray:
@@ -59,12 +67,12 @@ def interactive_map(
 
     hot = cells.loc[cells["hotspot"]].to_crs("EPSG:4326")
     if not hot.empty:
-        fields = [c for c in ("uhi", "lst", "ndvi", "gi_star", "green_frac", "building_frac") if c in hot]
+        fields = [field for field in LABELS if field in hot]
         folium.GeoJson(
             hot[fields + ["geometry"]].round(2),
             name="Micro-islas de calor (Gi*)",
             style_function=lambda _: {"color": "#7f0000", "weight": 1.5, "fillOpacity": 0},
-            tooltip=folium.GeoJsonTooltip(fields=fields),
+            tooltip=folium.GeoJsonTooltip(fields=fields, aliases=[LABELS[field] for field in fields]),
         ).add_to(m)
 
     if stations is not None and not stations.empty:

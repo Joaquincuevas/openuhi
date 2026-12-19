@@ -45,6 +45,29 @@ def test_interactive_map_renders_layers_and_stations(city, rasters):
     assert "Centro: 28.4" in html
 
 
+def test_interactive_map_uses_hotspot_tooltip_aliases(city, rasters):
+    lst, ndvi = rasters
+    res = analyze(city, lst, ndvi)
+    cells = res.cells.iloc[:1].assign(hotspot=True, green_frac=0.35, building_frac=0.45)
+    expected_labels = {
+        "uhi": "Isla de calor (°C)",
+        "lst": "Temp. superficie (°C)",
+        "ndvi": "Vegetación (NDVI)",
+        "gi_star": "Gi* (z)",
+        "green_frac": "Fracción verde",
+        "building_frac": "Fracción edificada",
+    }
+
+    m = interactive_map(city, res.uhi, cells)
+    hotspots = next(layer for layer in m._children.values() if isinstance(layer, folium.GeoJson))
+    tooltip = next(
+        child for child in hotspots._children.values() if isinstance(child, folium.GeoJsonTooltip)
+    )
+
+    assert tooltip.fields == list(expected_labels)
+    assert tooltip.aliases == list(expected_labels.values())
+
+
 def test_interactive_map_handles_no_hotspots_and_no_stations(city, rasters):
     lst, ndvi = rasters
     res = analyze(city, lst, ndvi)
