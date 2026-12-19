@@ -23,7 +23,11 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     if a.cmd == "cities":
-        print("\n".join(list_cities()))
+        slugs = list_cities()
+        width = max(map(len, slugs), default=0)
+        for slug in slugs:
+            city = load_city(slug)
+            print(f"{city.slug:{width}s}  {city.country}  {city.name}")
     elif a.cmd == "connectors":
         from openuhi.connectors import available
 
