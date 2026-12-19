@@ -3,40 +3,40 @@
 # 🌡️ OpenUHI
 
 **Encontre as micro-ilhas de calor urbanas da sua cidade.**
-Satélites abertos + OpenStreetMap → mapas de onde sua cidade esquenta mais e do que há ao redor.
+
+Satélites abertos + OpenStreetMap → mapas de quais quarteirões esquentam mais e do que há ao redor.
 
 [![CI](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml/badge.svg)](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/openuhi)](https://pypi.org/project/openuhi/)
+[![Docs](https://img.shields.io/badge/docs-online-orange)](https://joaquincuevas.github.io/openuhi/)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Joaquincuevas/openuhi/blob/main/LICENSE)
-[![Stars](https://img.shields.io/github/stars/Joaquincuevas/openuhi?style=flat)](https://github.com/Joaquincuevas/openuhi/stargazers)
-[![Docs](https://img.shields.io/badge/docs-online-orange)](https://joaquincuevas.github.io/openuhi/)
 [![good first issues](https://img.shields.io/github/issues/Joaquincuevas/openuhi/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue)
-
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
 
 [English](https://github.com/Joaquincuevas/openuhi/blob/main/README.md) · [Español](https://github.com/Joaquincuevas/openuhi/blob/main/README.es.md) · **Português**
 
-<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="620" alt="Mapas de ilha de calor de superfície de Santiago, Valparaíso e Concepción"/></a>
+<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="680" alt="Mapas de ilha de calor de superfície de Santiago, Valparaíso e Concepción"/></a>
 
 **[Explore os mapas interativos →](https://joaquincuevas.github.io/openuhi/gallery/)**
 
+[Início rápido](#início-rápido) · [Cidades](#cidades) · [Adicione sua cidade](#adicione-sua-cidade-em-5-minutos) · [Como funciona](#como-funciona) · [Roteiro](#roteiro) · [Contribua](#contribua)
+
 </div>
 
-## Sua primeira contribuição em 3 passos
+## O que é o OpenUHI?
 
-1. **Escolha uma issue.** Pegue uma
-   [issue `first-timers-only`](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3Afirst-timers-only%20no%3Aassignee) sem responsável, comente *"I'd like to work on this"* e espere
-   ser atribuído.
-2. **Prepare o ambiente.** Faça fork e clone o repositório, e rode os três comandos do
-   [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md#preparar-el-entorno) (em espanhol), ou abra um
-   [Codespace](https://codespaces.new/Joaquincuevas/openuhi) já configurado. Sem contas nem chaves de API.
-3. **Envie.** Faça a mudança, rode `python -m pytest -q` (os testes rodam sem rede) e abra um pull
-   request com `Closes #N`.
+O OpenUHI é uma biblioteca e CLI em Python que transforma uma cidade, descrita em um arquivo YAML, em
+um mapa da sua ilha de calor urbana de superfície. Combina temperatura de superfície do Landsat 8/9,
+vegetação do Sentinel-2, cobertura do solo do ESA WorldCover e OpenStreetMap, e marca as células de
+~250 m que formam aglomerados quentes estatisticamente significativos. Todos os dados são abertos: sem
+contas nem chaves de API.
 
-Não conhece o código? [Arquitetura](https://github.com/Joaquincuevas/openuhi/blob/main/docs/ARCHITECTURE.md) (em inglês) mostra os módulos e o fluxo de dados em uma
-página.
+Para cada cidade você recebe:
+
+- `map.html`: mapa interativo de intensidade de calor e hotspots.
+- `map.png`: mapa estático para relatórios.
+- `cells.geojson`: células com intensidade de calor, marcação de hotspot, NDVI e frações de verde e edificação.
+- `uhi.tif`: raster de intensidade de calor.
+- `summary.json`: intensidade média, p95 e máxima, número e área de hotspots.
 
 ## Por que importa
 
@@ -49,14 +49,12 @@ nas cidades por causa da ilha de calor urbana ([OMS](https://www.who.int/health-
 
 ```bash
 pip install git+https://github.com/Joaquincuevas/openuhi
-openuhi cities                      # concepcion, santiago, valparaiso
+openuhi cities                      # cidades incluídas: slug, país, nome
 openuhi run valparaiso -o output    # → output/valparaiso/map.html
 ```
 
-O OpenUHI ainda não está no PyPI: instale pelo GitHub (requer Python 3.11+ e git).
-
-Sem contas nem chaves de API: as imagens vêm do
-[Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/). Use `--no-osm` para um
+Requer Python 3.11+ e git. O OpenUHI ainda não está no PyPI. As imagens vêm do
+[Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/); use `--no-osm` para um
 primeiro teste mais rápido, sem OpenStreetMap.
 
 ```python
@@ -64,18 +62,22 @@ from openuhi import load_city
 from openuhi.pipeline import run
 
 res = run(load_city("valparaiso"))
-print(res.stats)                    # mean, p95 and max SUHI, hotspot count and area
-res.cells.query("hotspot").head()   # hot cells with NDVI, green and built fractions
+print(res.stats)                    # SUHI média, p95 e máxima, número e área de hotspots
+res.cells.query("hotspot").head()   # células quentes com NDVI e frações de verde e edificação
 res.save("output")                  # map.html, map.png, cells.geojson, uhi.tif, summary.json
 ```
+
+Sem instalar nada? Teste no navegador:
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
+[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
 
 ## Cidades
 
 | Cidade | País | SUHI urbano médio | Área de hotspots | Mapa | Config |
 |---|---|---:|---:|---|---|
-| Concepción | 🇨🇱 | 7.95 °C | 3.97 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
-| Santiago | 🇨🇱 | 5.06 °C | 81.68 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
-| Valparaíso | 🇨🇱 | 3.32 °C | 9.04 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
+| Concepción | 🇨🇱 Chile | 7,95 °C | 3,97 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
+| Santiago | 🇨🇱 Chile | 5,06 °C | 81,68 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
+| Valparaíso | 🇨🇱 Chile | 3,32 °C | 9,04 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
 | **Sua cidade** | 🌎 | | | [adicione](#adicione-sua-cidade-em-5-minutos) | |
 
 <sub>Verão 2024–25, Landsat 8/9. A temperatura de referência e a grade variam por cidade, então as
@@ -103,9 +105,8 @@ analysis:
 
 **2.** Teste (opcional, precisa de um clone local): `openuhi run src/openuhi/cities/sao_paulo.yaml --no-osm`
 
-**3.** Abra um pull request. Guia completo:
-[Add your city](https://joaquincuevas.github.io/openuhi/add-city/). Issues de cidades abertas:
-[cidades](https://github.com/Joaquincuevas/openuhi/labels/ciudad).
+**3.** Abra um pull request. Guia completo: [Add your city](https://joaquincuevas.github.io/openuhi/add-city/).
+Cidades esperando alguém: [issues `ciudad`](https://github.com/Joaquincuevas/openuhi/labels/ciudad).
 
 ## Como funciona
 
@@ -115,11 +116,11 @@ flowchart LR
   Y --> S[Sentinel-2 NDVI]
   Y --> O[OpenStreetMap]
   Y --> W[ESA WorldCover]
-  Y --> E[Station connectors]
+  Y --> E[Conectores de estações]
   L & S & W --> U[SUHI = LST − T_ref]
-  U --> G[Grid + Gi*]
+  U --> G[Grade + Gi*]
   O --> G
-  G --> M[folium map / PNG / GeoJSON / GeoTIFF]
+  G --> M[mapa folium / PNG / GeoJSON / GeoTIFF]
   E --> M
 ```
 
@@ -130,9 +131,10 @@ flowchart LR
 5. **Micro-ilhas**: células de ~250 m com aglomerados quentes significativos (Getis-Ord Gi\*), só urbanas.
 6. **Contexto urbano** do OpenStreetMap: frações de edificação e de verde, densidade viária.
 
-Detalhes em [Methodology](https://joaquincuevas.github.io/openuhi/methodology/).
+Detalhes em [Methodology](https://joaquincuevas.github.io/openuhi/methodology/) e
+[Arquitetura](https://github.com/Joaquincuevas/openuhi/blob/main/docs/ARCHITECTURE.md) (em inglês).
 
-## Estações meteorológicas locais
+### Estações meteorológicas locais
 
 Os conectores adicionam temperatura do ar de redes locais. Incluídos: `csv` e `dmc` (Chile). Escreva o
 seu como plugin:
@@ -140,10 +142,10 @@ seu como plugin:
 ```python
 from openuhi.connectors import StationConnector, register
 
-@register("my_network")
-class MyNetwork(StationConnector):
+@register("minha_rede")
+class MinhaRede(StationConnector):
     def fetch(self, bbox, start, end):
-        df = ...  # columns: station_id, lat, lon, time, air_temp_c
+        df = ...  # colunas: station_id, lat, lon, time, air_temp_c
         return self.to_standard(df)
 ```
 
@@ -156,22 +158,60 @@ class MyNetwork(StationConnector):
 
 ## Roteiro
 
-Issues por pilar e marco: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md).
+| Marco | O que inclui |
+|---|---|
+| ✅ Fase 1, Chile | Santiago, Valparaíso, Concepción |
+| 🚧 [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | Publicar no PyPI, CLI mais amigável, mais testes |
+| 🚧 [Fase 2, América Latina](https://github.com/Joaquincuevas/openuhi/milestone/1) | Mais cidades; conectores SINCA, SMN, SENAMHI, INMET e outros |
+| 🔭 [Fase 3, global](https://github.com/Joaquincuevas/openuhi/milestone/2) | Monitoramento periódico, galeria automática, novas fontes |
+
+Issues por pilar: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md).
 
 ## Contribua
 
-Sua cidade não está no mapa? **Adicioná-la é um arquivo YAML.** Issues e PRs em português são bem-vindos.
+Sua cidade não está no mapa? **Adicioná-la é um arquivo YAML.** Os testes rodam sem rede, sem contas
+nem chaves de API. Issues e PRs em português são bem-vindos.
 
-- 🐣 [First-timers-only](https://github.com/Joaquincuevas/openuhi/labels/first-timers-only): seu primeiro PR open source.
-- 🟢 [Good first issues](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue): cidades, traduções, testes.
-- 📡 [Conectores de estações](https://github.com/Joaquincuevas/openuhi/labels/conector) · 🇧🇷 [INMET](https://github.com/Joaquincuevas/openuhi/issues/15)
-- 📖 [Guia de contribuição](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions)
+1. **Escolha uma issue.** Comente *"I'd like to work on this"* (ou `/take`) em uma
+   [`good first issue`](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue) livre e um
+   bot a atribui a você (claim-first). Primeiro PR open source? Comece por
+   [`first-timers-only`](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3Afirst-timers-only%20no%3Aassignee).
+2. **Prepare o ambiente.** Faça fork e clone, e rode os três comandos do
+   [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md#preparar-el-entorno) (em espanhol),
+   ou abra um [Codespace](https://codespaces.new/Joaquincuevas/openuhi) já configurado.
+3. **Envie.** Rode `python -m pytest -q` e abra um pull request com `Closes #N`.
 
-Comente em uma issue e espere ser atribuído antes de começar (claim-first).
+Outras formas de ajudar: 📡 [conectores de estações](https://github.com/Joaquincuevas/openuhi/labels/conector) ·
+🇧🇷 [INMET](https://github.com/Joaquincuevas/openuhi/issues/15) ·
+💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) ·
+📖 [Guia de contribuição](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md)
 
 Se o OpenUHI for útil para você, uma ⭐ ajuda mais cidades a encontrá-lo.
 
-Contribuidores: veja a [tabela no README](https://github.com/Joaquincuevas/openuhi/blob/main/README.md#contributors).
+## Contribuidores
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Joaquincuevas"><img src="https://avatars.githubusercontent.com/u/104908303?v=4?s=80" width="80px;" alt="Joaquin Cuevas M."/><br /><sub><b>Joaquin Cuevas M.</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Joaquincuevas" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Joaquincuevas" title="Documentation">📖</a> <a href="#maintenance-Joaquincuevas" title="Maintenance">🚧</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Alberto7131"><img src="https://avatars.githubusercontent.com/u/175469031?v=4?s=80" width="80px;" alt="Alberto7131"/><br /><sub><b>Alberto7131</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Alberto7131" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/SamDevlab"><img src="https://avatars.githubusercontent.com/u/186682077?v=4?s=80" width="80px;" alt="SamDevlab"/><br /><sub><b>SamDevlab</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=SamDevlab" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/h55n"><img src="https://avatars.githubusercontent.com/u/144530465?v=4?s=80" width="80px;" alt="h55n"/><br /><sub><b>h55n</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=h55n" title="Tests">⚠️</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
+## Como citar
+
+Use *Cite this repository* no GitHub, ou veja
+[`CITATION.cff`](https://github.com/Joaquincuevas/openuhi/blob/main/CITATION.cff).
 
 ## Licença
 
