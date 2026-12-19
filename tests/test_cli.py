@@ -12,6 +12,14 @@ class _FakeResult:
         return out
 
 
+def test_cities_shows_country_and_name(capsys):
+    assert cli.main(["cities"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[0] for line in lines] == cli.list_cities()
+    assert ["valparaiso", "CL", "Valparaíso"] in [line.split(maxsplit=2) for line in lines]
+    assert len({line.index(line.split()[1]) for line in lines}) == 1
+
+
 def test_run_on_cp1252_console(monkeypatch):
     """La consola por defecto de Windows no puede codificar caracteres como '→'."""
     buf = io.BytesIO()
