@@ -17,13 +17,14 @@ be assigned.*
 
 Una ciudad nueva es un archivo YAML. Guía: [Add your city](https://joaquincuevas.github.io/openuhi/add-city/).
 
-- 🇵🇪 #1 Lima · 🇦🇷 #2 Buenos Aires · #55 Rosario · #56 Córdoba
-- 🇲🇽 #3 Ciudad de México · #10 Guadalajara · #59 Monterrey
-- 🇨🇴 #4 Bogotá · #7 Medellín · #54 Cali
-- 🇧🇷 #5 São Paulo · #57 Rio de Janeiro · #58 Belo Horizonte
-- 🇺🇾 #6 Montevideo · 🇵🇾 #60 Asunción · 🇵🇦 #61 Ciudad de Panamá
-- 🇪🇨 #52 Quito · #53 Guayaquil
-- 🇨🇱 #8 Antofagasta · #9 Temuco
+Las ciudades que faltan están en cuatro seguimientos por región. Comenta en uno con el nombre de
+la ciudad y el bot te la asigna. *Missing cities live in four regional trackers: comment with the
+city's name and the bot assigns it to you.*
+
+- #108 Cono Sur · Southern Cone: 🇦🇷 Buenos Aires, Rosario, Córdoba, Mendoza · 🇨🇱 Antofagasta, Temuco, La Serena–Coquimbo, Talca · 🇺🇾 Montevideo · 🇵🇾 Asunción
+- #109 Brasil · Brazil: 🇧🇷 São Paulo, Rio de Janeiro, Belo Horizonte, Recife, Porto Alegre
+- #110 Andes: 🇵🇪 Lima · 🇨🇴 Bogotá, Medellín, Cali, Barranquilla · 🇪🇨 Quito, Guayaquil · 🇧🇴 Santa Cruz de la Sierra
+- #111 México, Centroamérica y Caribe: 🇲🇽 Ciudad de México, Guadalajara, Monterrey · 🇵🇦 Ciudad de Panamá · 🇨🇷 San José · 🇩🇴 Santo Domingo
 - Herramientas: #20 validar YAML en CI · #21 `openuhi new-city`
 
 ¿Tu ciudad no está? Abre un issue con la plantilla **Nueva ciudad**.
