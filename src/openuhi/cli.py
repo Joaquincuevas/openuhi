@@ -1,10 +1,11 @@
-"""CLI: ``openuhi run santiago`` · ``openuhi cities`` · ``openuhi connectors``."""
+"""CLI: ``openuhi run santiago``, ``openuhi info santiago``, ``cities``, ``connectors``."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import logging
+import sys
 from importlib.metadata import version
 
 from openuhi.config import list_cities, load_city
@@ -20,6 +21,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--no-osm", action="store_true", help="Omitir métricas OpenStreetMap")
     r.add_argument("--no-stations", action="store_true")
     sub.add_parser("cities", help="Lista ciudades incluidas")
+    info = sub.add_parser("info", help="Muestra la configuración de una ciudad")
+    info.add_argument("city", help="Slug de una ciudad incluida o ruta a un archivo YAML")
     sub.add_parser("connectors", help="Lista conectores de estaciones instalados")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -30,6 +33,19 @@ def main(argv: list[str] | None = None) -> int:
         for slug in slugs:
             city = load_city(slug)
             print(f"{city.slug:{width}s}  {city.country}  {city.name}")
+    elif a.cmd == "info":
+        try:
+            city = load_city(a.city)
+        except FileNotFoundError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+
+        print(f"Ciudad: {city.name}")
+        print(f"País: {city.country}")
+        print(f"BBox: {city.bbox}")
+        print(f"CRS: {city.crs}")
+        print(f"Período de análisis: {city.period.start} a {city.period.end}")
+        print(f"Cobertura máxima de nubes: {city.max_cloud}%")
     elif a.cmd == "connectors":
         from openuhi.connectors import available
 
