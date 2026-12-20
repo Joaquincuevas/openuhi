@@ -14,6 +14,8 @@ jobs:
     steps:
       - uses: actions/first-interaction@v3
         with:
+          # v3 exige pr_message aunque este workflow solo corra con issues; sin él fallaba siempre.
+          pr_message: "¡Gracias por tu primer PR! / Thanks for your first pull request!"
           issue_message: |
             ¡Gracias por tu primer issue! 🌡️ Si quieres resolverlo tú, comenta `/take` (claim-first).
             Guía: [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md).
