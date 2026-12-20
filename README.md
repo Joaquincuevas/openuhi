@@ -71,6 +71,10 @@ No install? Try it in the browser:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
 [![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
 
+### Examples
+
+- [Compare cities](examples/compare_cities.ipynb) using the published OpenUHI results offline.
+
 ## Cities
 
 | City | Country | Mean urban SUHI | Hotspot area | Map | Config |
