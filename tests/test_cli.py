@@ -23,6 +23,58 @@ def test_cities_shows_country_and_name(capsys):
     assert len({line.index(line.split()[1]) for line in lines}) == 1
 
 
+def test_info_santiago(capsys):
+    assert cli.main(["info", "santiago"]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.out.splitlines() == [
+        "Ciudad: Santiago",
+        "País: CL",
+        "BBox: (-70.82, -33.62, -70.5, -33.33)",
+        "CRS: EPSG:32719",
+        "Período de análisis: 2024-12-01 a 2025-03-15",
+        "Cobertura máxima de nubes: 15%",
+    ]
+    assert captured.err == ""
+
+
+def test_info_yaml_path(tmp_path, capsys):
+    path = tmp_path / "custom city.yaml"
+    path.write_text(
+        "name: Ciudad de prueba\n"
+        "slug: custom\n"
+        "country: AR\n"
+        "bbox: [-58.5, -34.7, -58.3, -34.5]\n"
+        "crs: EPSG:32721\n"
+        "period: {start: 2025-01-01, end: 2025-02-01}\n"
+        "max_cloud: 12.5\n",
+        encoding="utf-8",
+    )
+
+    assert cli.main(["info", str(path)]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.out.splitlines() == [
+        "Ciudad: Ciudad de prueba",
+        "País: AR",
+        "BBox: (-58.5, -34.7, -58.3, -34.5)",
+        "CRS: EPSG:32721",
+        "Período de análisis: 2025-01-01 a 2025-02-01",
+        "Cobertura máxima de nubes: 12.5%",
+    ]
+    assert captured.err == ""
+
+
+def test_info_unknown_city(capsys):
+    assert cli.main(["info", "atlantis"]) != 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Ciudad 'atlantis' no encontrada." in captured.err
+    assert "Disponibles:" in captured.err
+    assert "santiago" in captured.err
+
+
 def test_run_on_cp1252_console(monkeypatch):
     """La consola por defecto de Windows no puede codificar caracteres como '→'."""
     buf = io.BytesIO()
