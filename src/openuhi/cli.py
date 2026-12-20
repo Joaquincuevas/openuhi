@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+from importlib.metadata import version
 
 from openuhi.config import list_cities, load_city
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="openuhi", description="Monitor abierto de micro-islas de calor")
+    p.add_argument("--version", action="version", version=f"openuhi {version('openuhi')}")
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="Procesa una o más ciudades (slug o ruta .yaml)")
     r.add_argument("cities", nargs="+")
