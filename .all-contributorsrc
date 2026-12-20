@@ -50,6 +50,54 @@
       "contributions": [
         "test"
       ]
+    },
+    {
+      "login": "SUP-18",
+      "name": "SUP-18",
+      "avatar_url": "https://avatars.githubusercontent.com/u/276301088?v=4",
+      "profile": "https://github.com/SUP-18",
+      "contributions": [
+        "infra"
+      ]
+    },
+    {
+      "login": "bhumika-231206",
+      "name": "bhumika-231206",
+      "avatar_url": "https://avatars.githubusercontent.com/u/351443745?v=4",
+      "profile": "https://github.com/bhumika-231206",
+      "contributions": [
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "Terru03",
+      "name": "Terru03",
+      "avatar_url": "https://avatars.githubusercontent.com/u/40764258?v=4",
+      "profile": "https://github.com/Terru03",
+      "contributions": [
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "exitliqllm",
+      "name": "exitliqllm",
+      "avatar_url": "https://avatars.githubusercontent.com/u/350709677?v=4",
+      "profile": "https://github.com/exitliqllm",
+      "contributions": [
+        "test"
+      ]
+    },
+    {
+      "login": "viswasdumpala98-sketch",
+      "name": "viswasdumpala98-sketch",
+      "avatar_url": "https://avatars.githubusercontent.com/u/227645599?v=4",
+      "profile": "https://github.com/viswasdumpala98-sketch",
+      "contributions": [
+        "code",
+        "test"
+      ]
     }
   ]
 }
