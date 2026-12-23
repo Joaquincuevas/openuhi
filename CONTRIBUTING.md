@@ -70,6 +70,33 @@ python -m pytest -q
 
 Opcional: `pre-commit install` hace que los chequeos corran solos en cada commit.
 
+## Correr con Docker · Run with Docker
+
+Con Docker instalado, desde la raíz del repositorio:
+
+```bash
+docker build -t openuhi .
+docker run --rm --network none openuhi cities
+docker run --rm -v "$PWD/output:/output" openuhi run valparaiso --no-osm -o /output
+```
+
+El último comando necesita internet para descargar las imágenes de satélite y deja
+`output/valparaiso/map.html` y los otros archivos en tu máquina. No requiere cuentas ni
+credenciales. La imagen usa una base Python slim con GDAL; su entrypoint es `openuhi`.
+Por defecto Docker ejecuta la imagen como root para permitir escribir en un volumen recién
+creado. En Linux, para evitar archivos de salida de root, crea el directorio y
+ejecuta con tu UID/GID: añade `--user "$(id -u):$(id -g)"` antes de `-v`.
+
+La imagen de ejecución no incluye las dependencias de desarrollo. El objetivo opcional
+`test` extiende esa misma imagen y permite ejecutar la suite sin red:
+
+```bash
+docker build --target test -t openuhi:test .
+docker run --rm --network none --entrypoint pytest openuhi:test -q
+```
+
+El `.devcontainer` sigue disponible y no cambia.
+
 ## Tests sin red
 
 Toda la suite corre **offline**: usa rásters y respuestas sintéticas (`tests/conftest.py`), no descarga

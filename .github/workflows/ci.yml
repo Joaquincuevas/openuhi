@@ -14,3 +14,29 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check src tests
       - run: pytest -q
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build CLI image
+        run: docker build -t openuhi .
+      - name: Smoke test CLI offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none openuhi cities | grep -E '^valparaiso[[:space:]]+CL[[:space:]]+'
+          docker run --rm --network none openuhi run --help
+          docker run --rm --network none --entrypoint gdalinfo openuhi --version
+      - name: Run tests in the image without network
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --target test -t openuhi:test .
+          mkdir -p "$RUNNER_TEMP/openuhi-output"
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$RUNNER_TEMP/openuhi-output:/output" \
+            --entrypoint pytest openuhi:test -q -o cache_dir=/tmp/pytest-cache --basetemp=/output/pytest
+          find "$RUNNER_TEMP/openuhi-output" -name map.html -size +0c | grep .
