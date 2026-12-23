@@ -23,6 +23,20 @@ def test_cities_shows_country_and_name(capsys):
     assert len({line.index(line.split()[1]) for line in lines}) == 1
 
 
+def test_cities_lists_bundled(capsys):
+    assert cli.main(["cities"]) == 0
+    out = capsys.readouterr().out
+    for slug in ("santiago", "valparaiso", "concepcion"):
+        assert slug in out
+
+
+def test_connectors_lists_builtin(capsys):
+    assert cli.main(["connectors"]) == 0
+    out = capsys.readouterr().out
+    for name in ("csv", "dmc"):
+        assert name in out
+
+
 def test_info_santiago(capsys):
     assert cli.main(["info", "santiago"]) == 0
 
