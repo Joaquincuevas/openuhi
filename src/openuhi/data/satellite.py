@@ -37,6 +37,9 @@ def _catalog():
 
 
 def search_landsat(city: CityConfig) -> list:
+    """Devuelve las escenas Landsat 8/9 C2 L2 que coinciden con la zona, el período
+    y el límite de nubosidad (%) de la ciudad.
+    """
     items = _catalog().search(
         collections=["landsat-c2-l2"],
         bbox=city.bbox,
@@ -50,6 +53,9 @@ def search_landsat(city: CityConfig) -> list:
 
 
 def search_sentinel2(city: CityConfig) -> list:
+    """Devuelve las escenas Sentinel-2 L2A que coinciden con la zona, el período
+    y el límite de nubosidad (%) de la ciudad.
+    """
     items = _catalog().search(
         collections=["sentinel-2-l2a"],
         bbox=city.bbox,
@@ -99,6 +105,9 @@ def load_lst(city: CityConfig, items: list | None = None) -> xr.DataArray:
 
 
 def ndvi_from_bands(red: xr.DataArray, nir: xr.DataArray, offset: float = 0.0) -> xr.DataArray:
+    """Calcula el NDVI adimensional entre -1 y 1 a partir de las bandas roja e
+    infrarroja cercana, restando el offset en DN a ambas bandas.
+    """
     red = red.astype("float32") - offset
     nir = nir.astype("float32") - offset
     den = nir + red
@@ -108,6 +117,9 @@ def ndvi_from_bands(red: xr.DataArray, nir: xr.DataArray, offset: float = 0.0) -
 
 
 def _s2_offset(item) -> float:
+    """Devuelve el offset en DN de una escena Sentinel-2: 1000 para baseline
+    >= 4.0 y 0 en otro caso o si el valor es inválido.
+    """
     baseline = str(item.properties.get("s2:processing_baseline", "0"))
     try:
         return _S2_BOA_OFFSET if float(baseline) >= 4.0 else 0.0
