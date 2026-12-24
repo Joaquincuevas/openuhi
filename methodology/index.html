@@ -772,6 +772,11 @@ analysed.</p>
 neighbourhood (binary weights, including the cell itself) <strong>over urban cells only</strong>. A cell is a
 hotspot when <code>Gi* ≥ hotspot_z</code> (2.58, about p &lt; 0.01). Restricting the test to urban cells keeps dry
 hills and bare soil around the city from counting as urban heat.</p>
+<p>WorldCover counts pavement as built, so runways, cargo yards and empty lots pass the urban mask. With
+OpenStreetMap data, a hot area with few buildings (<code>building_frac &lt; building_min</code>, 0.05) <strong>and</strong> few streets
+(<code>road_density_km_km2 &lt; road_min</code>, 10) is drawn apart as open land, with a dashed outline. Few buildings alone
+are not enough: in many neighbourhoods nobody has mapped the houses yet, but the streets are there. When in
+doubt a cell stays a micro-island. <code>summary.json</code> reports the total and how many are open land.</p>
 <p>The threshold is applied cell by cell, with no correction for multiple comparisons.</p>
 <h2 id="6-urban-context">6. Urban context</h2>
 <p>From OpenStreetMap, per cell: building fraction, green fraction and road density (km/km²).</p>

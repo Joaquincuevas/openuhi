@@ -677,6 +677,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.split_hotspots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        split_hotspots
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#openuhi.analysis.uhi.uhi_intensity" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -936,6 +947,17 @@
     <span class="md-ellipsis">
       
         reference_temperature
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.split_hotspots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        split_hotspots
       
     </span>
   </a>
@@ -1324,6 +1346,28 @@ las micro-islas son zonas de la ciudad más calientes que el resto de la ciudad,
     <div class="doc doc-contents ">
 
         <p>Temperatura de referencia 'fría' contra la que se mide la isla de calor.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="openuhi.analysis.uhi.split_hotspots" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">split_hotspots</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span> <span class="n">cfg</span><span class="p">)</span></code>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Separa las micro-islas de las zonas calientes en terreno abierto (pistas, patios de carga, sitios eriazos).</p>
+<p>WorldCover cuenta el pavimento como construido, así que la máscara urbana no las distingue. Pocos edificios en
+OpenStreetMap no bastan para decidirlo: en muchos barrios nadie ha dibujado las casas, pero sí las calles. Por
+eso una zona es terreno abierto solo si tiene pocos edificios <strong>y</strong> pocas calles; ante la duda, queda como
+micro-isla. Devuelve <code>None</code> si no hay datos de OpenStreetMap con que decidir.</p>
 
 
     </div>
