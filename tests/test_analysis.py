@@ -2,8 +2,13 @@ import geopandas as gpd
 import numpy as np
 from shapely.geometry import LineString, box
 
-from openuhi.analysis.uhi import add_urban_metrics, getis_ord_gi_star, reference_temperature
-from openuhi.config import ReferenceConfig
+from openuhi.analysis.uhi import (
+    add_urban_metrics,
+    getis_ord_gi_star,
+    reference_temperature,
+    split_hotspots,
+)
+from openuhi.config import AnalysisConfig, ReferenceConfig
 from openuhi.data.osm import UrbanLayers
 from openuhi.pipeline import analyze
 
@@ -84,3 +89,49 @@ def test_ndvi_gap_keeps_lst(city, rasters):
     ndvi[:30, :30] = np.nan
     res = analyze(city, lst, ndvi)
     assert np.isfinite(res.uhi.values[:30, :30]).all()
+
+
+def test_osm_covers_every_cell(city, rasters, monkeypatch):
+    from openuhi.data import osm
+
+    empty = gpd.GeoDataFrame(geometry=[], crs=city.crs)
+    seen = []
+    monkeypatch.setattr(osm, "load_urban_layers", lambda c, bbox: seen.append(bbox) or UrbanLayers(empty, empty, empty))
+    res = analyze(city, *rasters, with_osm=True)
+    assert np.allclose(seen[0], res.cells.to_crs("EPSG:4326").total_bounds)
+
+
+def test_split_hotspots_open_land_needs_few_buildings_and_few_streets():
+    import pandas as pd
+
+    cells = pd.DataFrame(
+        {
+            "hotspot": [True, True, True, False],
+            "building_frac": [0.4, 0.0, 0.0, 0.0],
+            "road_density_km_km2": [2.0, 1.0, 22.0, 0.0],  # industria, pista, barrio sin casas mapeadas, no caliente
+        }
+    )
+    urban, open_land = split_hotspots(cells, AnalysisConfig())
+    assert urban.tolist() == [True, False, True, False]
+    assert open_land.tolist() == [False, True, False, False]
+
+
+def test_split_hotspots_unknown_without_osm():
+    import pandas as pd
+
+    empty = pd.DataFrame({"hotspot": [True], "building_frac": [0.0], "road_density_km_km2": [0.0]})
+    assert split_hotspots(empty, AnalysisConfig()) is None
+    assert split_hotspots(empty[["hotspot"]], AnalysisConfig()) is None
+
+
+def test_summary_counts_hotspots_on_open_land(city, rasters):
+    from openuhi.analysis.uhi import summary
+
+    lst, ndvi = rasters
+    res = analyze(city, lst, ndvi)
+    assert "n_hotspots_open_land" not in res.stats  # sin OSM no se inventa el dato
+    frac, roads = np.full(len(res.cells), 0.3), np.full(len(res.cells), 15.0)
+    first = np.flatnonzero(res.cells["hotspot"])[0]
+    frac[first] = roads[first] = 0.0
+    s = summary(res.uhi, res.cells.assign(building_frac=frac, road_density_km_km2=roads), city.analysis)
+    assert s["n_hotspots_open_land"] == 1 and s["n_hotspots"] == res.stats["n_hotspots"]

@@ -50,6 +50,8 @@ class AnalysisConfig:
     grid_size: int = 250  # m, celda para micro-islas
     hotspot_z: float = 2.58  # Gi* mínimo para micro-isla (2.58 ≈ p<0.01)
     urban_min: float = 0.25  # fracción construida mínima (WorldCover) para celda urbana
+    building_min: float = 0.05  # bajo esta fracción edificada (OSM) una zona caliente puede ser terreno abierto…
+    road_min: float = 10.0  # …si además tiene menos calles que esto (km/km²): hay barrios sin casas mapeadas
     reference: ReferenceConfig = field(default_factory=ReferenceConfig)
 
 

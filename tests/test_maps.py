@@ -68,6 +68,17 @@ def test_interactive_map_uses_hotspot_tooltip_aliases(city, rasters):
     assert tooltip.aliases == list(expected_labels.values())
 
 
+def test_interactive_map_separates_hotspots_on_open_land(city, rasters):
+    lst, ndvi = rasters
+    res = analyze(city, lst, ndvi)
+    cells = res.cells.iloc[:2].assign(hotspot=True, building_frac=[0.4, 0.0], road_density_km_km2=[15.0, 0.0])
+    layers = [x for x in interactive_map(city, res.uhi, cells)._children.values() if isinstance(x, folium.GeoJson)]
+    assert [(x.layer_name, len(x.data["features"])) for x in layers] == [
+        ("Micro-islas de calor (Gi*)", 1),
+        ("Zonas calientes en terreno abierto", 1),
+    ]
+
+
 def test_interactive_map_handles_no_hotspots_and_no_stations(city, rasters):
     lst, ndvi = rasters
     res = analyze(city, lst, ndvi)

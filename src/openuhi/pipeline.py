@@ -94,8 +94,10 @@ def analyze(
         from openuhi.data.osm import load_urban_layers
 
         log.info("[%s] OpenStreetMap…", city.slug)
-        cells = A.add_urban_metrics(cells, load_urban_layers(city))
+        # La grilla en UTM sobresale un poco del bbox: sin esto, las celdas del borde parecen vacías.
+        extent = tuple(float(v) for v in cells.to_crs("EPSG:4326").total_bounds)
+        cells = A.add_urban_metrics(cells, load_urban_layers(city, extent))
     stations = station_data(city) if with_stations and city.stations else None
-    stats = {"city": city.name, "period": city.period.stac, **A.summary(uhi, cells)}
+    stats = {"city": city.name, "period": city.period.stac, **A.summary(uhi, cells, city.analysis)}
     stats["n_landsat_scenes"] = lst.attrs.get("n_scenes")
     return CityResult(city, lst, ndvi, uhi, cells, stations, stats)

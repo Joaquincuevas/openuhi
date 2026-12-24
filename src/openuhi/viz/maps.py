@@ -11,8 +11,9 @@ import xarray as xr
 if TYPE_CHECKING:
     import folium
     import geopandas as gpd
+    import pandas as pd
 
-    from openuhi.config import CityConfig
+    from openuhi.config import AnalysisConfig, CityConfig
 
 CMAP = "RdYlBu_r"
 LABELS = {
@@ -42,6 +43,21 @@ def _rgba(values: np.ndarray, vmin: float, vmax: float, cmap: str = CMAP) -> np.
     return (rgba * 255).astype("uint8")
 
 
+def _hotspot_layers(cells: gpd.GeoDataFrame, cfg: AnalysisConfig) -> list[tuple[str, pd.Series, dict]]:
+    """Capas de micro-islas: una sola, o dos si OpenStreetMap permite separar el terreno abierto."""
+    from openuhi.analysis.uhi import split_hotspots
+
+    red = {"color": "#7f0000", "weight": 1.5}
+    split = split_hotspots(cells, cfg)
+    if split is None:
+        return [("Micro-islas de calor (Gi*)", cells["hotspot"], red)]
+    urban, open_land = split
+    return [
+        ("Micro-islas de calor (Gi*)", urban, red),
+        ("Zonas calientes en terreno abierto", open_land, {"color": "#555555", "weight": 1, "dashArray": "3 3"}),
+    ]
+
+
 def interactive_map(
     city: CityConfig,
     uhi: xr.DataArray,
@@ -65,13 +81,15 @@ def interactive_map(
         caption="Intensidad de isla de calor superficial (°C sobre referencia)",
     ).add_to(m)
 
-    hot = cells.loc[cells["hotspot"]].to_crs("EPSG:4326")
-    if not hot.empty:
+    for name, selected, style in _hotspot_layers(cells, city.analysis):
+        hot = cells.loc[selected].to_crs("EPSG:4326")
+        if hot.empty:
+            continue
         fields = [field for field in LABELS if field in hot]
         folium.GeoJson(
             hot[fields + ["geometry"]].round(2),
-            name="Micro-islas de calor (Gi*)",
-            style_function=lambda _: {"color": "#7f0000", "weight": 1.5, "fillOpacity": 0},
+            name=name,
+            style_function=lambda _, style=style: {"fillOpacity": 0, **style},
             tooltip=folium.GeoJsonTooltip(fields=fields, aliases=[LABELS[field] for field in fields]),
         ).add_to(m)
 
@@ -99,9 +117,13 @@ def static_map(city: CityConfig, uhi: xr.DataArray, cells: gpd.GeoDataFrame, pat
     vmax = float(np.nanpercentile(uhi.values, 98))
     uhi.plot.imshow(ax=ax, cmap=CMAP, vmin=min(0, float(np.nanpercentile(uhi.values, 2))), vmax=vmax,
                     cbar_kwargs={"label": "UHI (°C)", "shrink": 0.7})
-    hot = cells.loc[cells["hotspot"]]
-    if not hot.empty:
-        hot.boundary.plot(ax=ax, color="black", linewidth=0.4)
+    for _, selected, style in _hotspot_layers(cells, city.analysis):
+        hot = cells.loc[selected]
+        if not hot.empty:
+            dashed = "dashArray" in style
+            hot.boundary.plot(
+                ax=ax, color="0.45" if dashed else "black", linewidth=0.4, linestyle=":" if dashed else "-"
+            )
     ax.set_title(f"{city.name} · islas de calor superficial\n{city.period.start} → {city.period.end}")
     ax.set_axis_off()
     path = Path(path)
