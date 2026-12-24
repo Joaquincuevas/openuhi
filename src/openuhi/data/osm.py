@@ -45,11 +45,13 @@ def _features(bbox: tuple[float, float, float, float], tags: dict, geom_types: s
     return gdf[["geometry"]].reset_index(drop=True)
 
 
-def load_urban_layers(city: CityConfig) -> UrbanLayers:
+def load_urban_layers(city: CityConfig, bbox: tuple[float, float, float, float] | None = None) -> UrbanLayers:
+    """Edificios, áreas verdes y calles en ``bbox`` (lon/lat); por defecto, el de la ciudad."""
+    bbox = bbox or city.bbox
     poly = {"Polygon", "MultiPolygon"}
     lines = {"LineString", "MultiLineString"}
     return UrbanLayers(
-        buildings=_features(city.bbox, BUILDING_TAGS, poly),
-        green=_features(city.bbox, GREEN_TAGS, poly),
-        roads=_features(city.bbox, ROAD_TAGS, lines),
+        buildings=_features(bbox, BUILDING_TAGS, poly),
+        green=_features(bbox, GREEN_TAGS, poly),
+        roads=_features(bbox, ROAD_TAGS, lines),
     ).to_crs(city.crs)

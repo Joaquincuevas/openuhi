@@ -11,6 +11,8 @@ import xarray as xr
 from shapely.geometry import box
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from openuhi.config import AnalysisConfig, ReferenceConfig
     from openuhi.data.osm import UrbanLayers
 
@@ -129,6 +131,21 @@ def add_urban_metrics(cells: gpd.GeoDataFrame, layers: UrbanLayers) -> gpd.GeoDa
     return cells
 
 
+def split_hotspots(cells: pd.DataFrame, cfg: AnalysisConfig) -> tuple[pd.Series, pd.Series] | None:
+    """Separa las micro-islas de las zonas calientes en terreno abierto (pistas, patios de carga, sitios eriazos).
+
+    WorldCover cuenta el pavimento como construido, así que la máscara urbana no las distingue. Pocos edificios en
+    OpenStreetMap no bastan para decidirlo: en muchos barrios nadie ha dibujado las casas, pero sí las calles. Por
+    eso una zona es terreno abierto solo si tiene pocos edificios **y** pocas calles; ante la duda, queda como
+    micro-isla. Devuelve ``None`` si no hay datos de OpenStreetMap con que decidir.
+    """
+    needed = ("building_frac", "road_density_km_km2")
+    if any(name not in cells or not (cells[name] > 0).any() for name in needed):
+        return None
+    open_land = (cells["building_frac"] < cfg.building_min) & (cells["road_density_km_km2"] < cfg.road_min)
+    return cells["hotspot"] & ~open_land, cells["hotspot"] & open_land
+
+
 def _area_fraction(cells: gpd.GeoDataFrame, polys: gpd.GeoDataFrame):
     if polys.empty:
         return 0.0 * cells.geometry.area
@@ -150,7 +167,7 @@ def _line_length(cells: gpd.GeoDataFrame, lines: gpd.GeoDataFrame):
     return inter.assign(l=inter.length).groupby("index")["l"].sum().reindex(cells.index, fill_value=0.0)
 
 
-def summary(uhi: xr.DataArray, cells: gpd.GeoDataFrame) -> dict:
+def summary(uhi: xr.DataArray, cells: gpd.GeoDataFrame, cfg: AnalysisConfig | None = None) -> dict:
     v = uhi.values[np.isfinite(uhi.values)]
     out = {
         "reference_temperature_c": round(float(uhi.attrs["reference_temperature"]), 2),
@@ -163,6 +180,11 @@ def summary(uhi: xr.DataArray, cells: gpd.GeoDataFrame) -> dict:
         "n_hotspots": int(cells["hotspot"].sum()),
         "hotspot_area_km2": round(float(cells.loc[cells["hotspot"]].area.sum() / 1e6), 2),
     }
+    split = split_hotspots(cells, cfg) if cfg is not None else None
+    if split is not None:
+        _, open_land = split
+        out["n_hotspots_open_land"] = int(open_land.sum())
+        out["hotspot_area_open_land_km2"] = round(float(cells.loc[open_land].area.sum() / 1e6), 2)
     if "green_frac" in cells and cells["hotspot"].any():
         out["green_frac_hotspots"] = round(float(cells.loc[cells.hotspot, "green_frac"].mean()), 3)
         rest = cells.urban & ~cells.hotspot

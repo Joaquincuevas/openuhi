@@ -17,12 +17,13 @@ def _gallery() -> str:
     results = json.loads((ROOT / "docs" / "results.json").read_text(encoding="utf-8"))
     ranked = sorted(results.items(), key=lambda kv: -(kv[1].get("uhi_urban_mean_c") or 0))
     lines = [
-        "| City | Mean urban SUHI (°C) | Hotspot cells | Hotspot area (km²) | Config |",
-        "|---|---:|---:|---:|---|",
+        "| City | Mean urban SUHI (°C) | Hotspot cells | On open land | Hotspot area (km²) | Config |",
+        "|---|---:|---:|---:|---:|---|",
     ]
     for slug, s in ranked:
         lines.append(
             f"| [{s['city']}](#{slug}) | {s.get('uhi_urban_mean_c', '–')} | {s['n_hotspots']} "
+            f"| {s.get('n_hotspots_open_land', '–')} "
             f"| {s['hotspot_area_km2']} | [YAML]({REPO}/src/openuhi/cities/{slug}.yaml) |"
         )
     for slug, s in ranked:

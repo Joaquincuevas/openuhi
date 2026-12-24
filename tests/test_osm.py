@@ -56,6 +56,14 @@ def test_load_urban_layers_filters_and_projects(monkeypatch, source):
     assert source.equals(original)
 
 
+def test_load_urban_layers_uses_the_given_extent(monkeypatch, source):
+    fetch = Mock(return_value=source)
+    monkeypatch.setattr(ox.features, "features_from_bbox", fetch)
+    extent = (-70.83, -33.63, -70.49, -33.32)
+    load_urban_layers(load_city("santiago"), extent)
+    assert [c.kwargs["bbox"] for c in fetch.call_args_list] == [extent] * 3
+
+
 def test_load_urban_layers_empty_response_and_filtered_empty(monkeypatch, source):
     city = load_city("santiago")
     fetch = Mock(
