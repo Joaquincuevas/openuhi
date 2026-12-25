@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -17,13 +18,16 @@ if TYPE_CHECKING:
 
 CMAP = "RdYlBu_r"
 LABELS = {
-    "uhi": "Isla de calor (°C)",
-    "lst": "Temp. superficie (°C)",
-    "ndvi": "Vegetación (NDVI)",
+    "uhi": "Surface heat island (°C)",
+    "lst": "Surface temp. (°C)",
+    "ndvi": "Vegetation (NDVI)",
     "gi_star": "Gi* (z)",
-    "green_frac": "Fracción verde",
-    "building_frac": "Fracción edificada",
+    "green_frac": "Green fraction",
+    "building_frac": "Built fraction",
 }
+# Buscador de direcciones del mapa. Política de uso: https://operations.osmfoundation.org/policies/nominatim/
+# (sin autocompletar, 1 consulta por segundo, con atribución). ``None`` lo quita del mapa.
+SEARCH_URL: str | None = "https://nominatim.openstreetmap.org/search"
 
 
 def _to_wgs84(da: xr.DataArray, crs: str) -> xr.DataArray:
@@ -50,11 +54,11 @@ def _hotspot_layers(cells: gpd.GeoDataFrame, cfg: AnalysisConfig) -> list[tuple[
     red = {"color": "#7f0000", "weight": 1.5}
     split = split_hotspots(cells, cfg)
     if split is None:
-        return [("Micro-islas de calor (Gi*)", cells["hotspot"], red)]
+        return [("Heat micro-islands (Gi*)", cells["hotspot"], red)]
     urban, open_land = split
     return [
-        ("Micro-islas de calor (Gi*)", urban, red),
-        ("Zonas calientes en terreno abierto", open_land, {"color": "#555555", "weight": 1, "dashArray": "3 3"}),
+        ("Heat micro-islands (Gi*)", urban, red),
+        ("Hot areas on open land", open_land, {"color": "#555555", "weight": 1, "dashArray": "3 3"}),
     ]
 
 
@@ -64,7 +68,6 @@ def interactive_map(
     cells: gpd.GeoDataFrame,
     stations: gpd.GeoDataFrame | None = None,
 ) -> folium.Map:
-    import branca.colormap as bcm
     import folium
 
     m = folium.Map(location=city.center, zoom_start=12, tiles="OpenStreetMap", control_scale=True)
@@ -74,11 +77,7 @@ def interactive_map(
     bounds = [[float(w.y.min()), float(w.x.min())], [float(w.y.max()), float(w.x.max())]]
     img = w.values if w.y[0] > w.y[-1] else w.values[::-1]
     folium.raster_layers.ImageOverlay(
-        image=_rgba(img, vmin, vmax), bounds=bounds, name="Intensidad UHI (°C)", mercator_project=True
-    ).add_to(m)
-    bcm.LinearColormap(
-        ["#313695", "#74add1", "#ffffbf", "#f46d43", "#a50026"], vmin=vmin, vmax=vmax,
-        caption="Intensidad de isla de calor superficial (°C sobre referencia)",
+        image=_rgba(img, vmin, vmax), bounds=bounds, name="Surface heat island (°C)", mercator_project=True
     ).add_to(m)
 
     for name, selected, style in _hotspot_layers(cells, city.analysis):
@@ -94,7 +93,7 @@ def interactive_map(
         ).add_to(m)
 
     if stations is not None and not stations.empty:
-        fg = folium.FeatureGroup(name="Estaciones")
+        fg = folium.FeatureGroup(name="Stations (air temperature)")
         for _, r in stations.to_crs("EPSG:4326").iterrows():
             folium.CircleMarker(
                 [r.geometry.y, r.geometry.x], radius=6, color="#111", fill=True,
@@ -102,8 +101,55 @@ def interactive_map(
             ).add_to(fg)
         fg.add_to(m)
 
-    folium.LayerControl(collapsed=False).add_to(m)
+    layers = folium.LayerControl(collapsed=False).add_to(m)
+    _add_map_tools(m, layers, city, cells, vmin, vmax)
     return m
+
+
+def _cell_grid(cells: gpd.GeoDataFrame) -> dict:
+    """Temperatura superficial por celda, compacta: ``[lat, lon, lst, …]`` en enteros (1e-5° y 0,1 °C)."""
+    centers = cells.geometry.centroid.to_crs("EPSG:4326")
+    lat, lon = centers.y.to_numpy(), centers.x.to_numpy()
+    lat0, lon0 = round(float(lat.min()), 5), round(float(lon.min()), 5)
+    flat = np.column_stack([(lat - lat0) * 1e5, (lon - lon0) * 1e5, cells["lst"].to_numpy() * 10])
+    size = float(np.sqrt(cells.geometry.iloc[0].area))
+    return {"lat0": lat0, "lon0": lon0, "size_m": round(size, 1), "cells": np.rint(flat).astype(int).ravel().tolist()}
+
+
+def _add_map_tools(
+    m: folium.Map, layers: folium.LayerControl, city: CityConfig, cells: gpd.GeoDataFrame, vmin: float, vmax: float
+) -> None:
+    """Leyenda, buscador de direcciones y enlace para compartir (``map_tools.js``)."""
+    import matplotlib
+    from branca.element import MacroElement
+    from jinja2 import Template
+
+    config = {
+        "city": city.name,
+        "bbox": city.bbox,
+        "period": f"{city.period.start} to {city.period.end}",
+        "search_url": SEARCH_URL,
+        "reference_c": round(float((cells["lst"] - cells["uhi"]).median()), 1),
+        "scale": {
+            "vmin": round(vmin, 2),
+            "vmax": round(vmax, 2),
+            "colors": [matplotlib.colors.to_hex(matplotlib.colormaps[CMAP](i / 10)) for i in range(11)],
+        },
+        "grid": _cell_grid(cells),
+    }
+    here = Path(__file__).parent
+    tools = MacroElement()
+    tools.css = (here / "map_tools.css").read_text(encoding="utf-8")
+    tools.js = (here / "map_tools.js").read_text(encoding="utf-8")
+    # "<" escapado: ningún nombre de ciudad puede cerrar el <script>.
+    data = json.dumps(config, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    tools.call = f"addMapTools({m.get_name()}, {layers.get_name()}, {data});"
+    tools._template = Template(
+        "{% macro header(this, kwargs) %}<style>{{ this.css }}</style>{% endmacro %}"
+        "{% macro script(this, kwargs) %}{{ this.js }}\n{{ this.call }}{% endmacro %}"
+    )
+    m.add_child(tools)
+    m.get_root().title = f"{city.name} surface heat map · OpenUHI"
 
 
 def static_map(city: CityConfig, uhi: xr.DataArray, cells: gpd.GeoDataFrame, path: str | Path) -> Path:

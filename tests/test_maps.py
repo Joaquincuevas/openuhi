@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
 import folium
 import geopandas as gpd
 import numpy as np
+import pytest
 from shapely.geometry import Point
 
 from openuhi.pipeline import analyze
+from openuhi.viz import maps
 from openuhi.viz.maps import _rgba, _to_wgs84, interactive_map, static_map
 
 
@@ -40,8 +48,8 @@ def test_interactive_map_renders_layers_and_stations(city, rasters):
     m = interactive_map(city, res.uhi, res.cells, stations=stations)
     assert isinstance(m, folium.Map)
     html = m.get_root().render()
-    assert "Intensidad UHI" in html
-    assert "Estaciones" in html
+    assert "Surface heat island" in html
+    assert "Stations (air temperature)" in html
     assert "Centro: 28.4" in html
 
 
@@ -50,12 +58,12 @@ def test_interactive_map_uses_hotspot_tooltip_aliases(city, rasters):
     res = analyze(city, lst, ndvi)
     cells = res.cells.iloc[:1].assign(hotspot=True, green_frac=0.35, building_frac=0.45)
     expected_labels = {
-        "uhi": "Isla de calor (°C)",
-        "lst": "Temp. superficie (°C)",
-        "ndvi": "Vegetación (NDVI)",
+        "uhi": "Surface heat island (°C)",
+        "lst": "Surface temp. (°C)",
+        "ndvi": "Vegetation (NDVI)",
         "gi_star": "Gi* (z)",
-        "green_frac": "Fracción verde",
-        "building_frac": "Fracción edificada",
+        "green_frac": "Green fraction",
+        "building_frac": "Built fraction",
     }
 
     m = interactive_map(city, res.uhi, cells)
@@ -74,8 +82,8 @@ def test_interactive_map_separates_hotspots_on_open_land(city, rasters):
     cells = res.cells.iloc[:2].assign(hotspot=True, building_frac=[0.4, 0.0], road_density_km_km2=[15.0, 0.0])
     layers = [x for x in interactive_map(city, res.uhi, cells)._children.values() if isinstance(x, folium.GeoJson)]
     assert [(x.layer_name, len(x.data["features"])) for x in layers] == [
-        ("Micro-islas de calor (Gi*)", 1),
-        ("Zonas calientes en terreno abierto", 1),
+        ("Heat micro-islands (Gi*)", 1),
+        ("Hot areas on open land", 1),
     ]
 
 
@@ -86,6 +94,76 @@ def test_interactive_map_handles_no_hotspots_and_no_stations(city, rasters):
     cells_no_hot["hotspot"] = False
     m = interactive_map(city, res.uhi, cells_no_hot, stations=None)
     assert isinstance(m, folium.Map)
+
+
+def _tools_config(html: str) -> dict:
+    """Los datos que recibe ``addMapTools`` en el HTML publicado."""
+    start = re.search(r"addMapTools\(map_\w+, layer_control_\w+, ", html).end()
+    return json.JSONDecoder().raw_decode(html[start:])[0]
+
+
+def test_map_tools_carry_surface_temperature_of_every_cell(city, rasters):
+    res = analyze(city, *rasters)
+    html = interactive_map(city, res.uhi, res.cells).get_root().render()
+    cfg = _tools_config(html)
+    lst = cfg["grid"]["cells"][2::3]
+    assert np.allclose(np.array(lst) / 10, res.cells["lst"], atol=0.051)
+    assert cfg["reference_c"] == pytest.approx(res.stats["reference_temperature_c"], abs=0.06)
+    assert cfg["grid"]["size_m"] == 240  # 8 píxeles de 30 m
+    assert cfg["bbox"] == list(city.bbox)
+    # Se usan después de crear el mapa y el control de capas.
+    assert html.index("L.control.layers(") < html.index("addMapTools(map_")
+
+
+def test_map_says_surface_and_not_air_temperature(city, rasters):
+    res = analyze(city, *rasters)
+    html = interactive_map(city, res.uhi, res.cells).get_root().render()
+    assert "<title>Test surface heat map" in html
+    assert "Roofs and ground, not air" in html
+    assert "Isla de calor" not in html
+
+
+def test_map_search_can_be_switched_off(city, rasters, monkeypatch):
+    res = analyze(city, *rasters)
+    assert "nominatim.openstreetmap.org/search" in interactive_map(city, res.uhi, res.cells).get_root().render()
+    monkeypatch.setattr(maps, "SEARCH_URL", None)
+    assert _tools_config(interactive_map(city, res.uhi, res.cells).get_root().render())["search_url"] is None
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="necesita Node.js")
+def test_map_tools_javascript():
+    """Lectura del enlace, celda bajo un punto, texto y consulta al buscador."""
+    script = """
+    const assert = require("node:assert/strict");
+    const t = require(process.argv[1]);
+    assert.deepEqual(t.parseLatLon(" -33.45, -70.66 "), [-33.45, -70.66]);
+    for (const bad of ["Alameda 1000", "91, 0", "0, 181", "12", ""]) assert.equal(t.parseLatLon(bad), null);
+
+    const link = t.formatHash(16, [-33.437249, -70.650641]);
+    assert.equal(link, "#16/-33.4372/-70.6506");
+    assert.deepEqual(t.parseHash(link), { zoom: 16, at: [-33.4372, -70.6506] });
+    for (const bad of ["", "#santiago", "#16/x/y", "#16/-91/0", "#16/1.2.3/4"]) assert.equal(t.parseHash(bad), null);
+
+    // Dos celdas de 240 m: una en el origen (38,7 °C) y otra 0,00258° al este (31,2 °C).
+    const grid = { lat0: -33.45, lon0: -70.66, size_m: 240, cells: [0, 0, 387, 0, 258, 312] };
+    assert.equal(t.surfaceAt(grid, [-33.4501, -70.6601]), 38.7);
+    assert.equal(t.surfaceAt(grid, [-33.4501, -70.6575]), 31.2);
+    assert.equal(t.surfaceAt(grid, [-33.46, -70.66]), null);
+
+    const cfg = { reference_c: 33.6, bbox: [-70.8, -33.6, -70.5, -33.3], search_url: "https://example.org/search" };
+    assert.match(t.describe(cfg, 38.7).title, /^Surface: 38.7 °C$/);
+    assert.match(t.describe(cfg, 38.7).detail, /^5.1 °C hotter than the cool reference/);
+    assert.match(t.describe(cfg, 31.2).detail, /^2.4 °C cooler than/);
+    assert.match(t.describe(cfg, 33.6).detail, /^Same as the cool reference/);
+    assert.equal(t.describe(cfg, null).title, "No data here");
+
+    const url = new URL(t.searchUrl(cfg, "Ñuñoa & 5"));
+    assert.deepEqual(Object.fromEntries(url.searchParams),
+      { q: "Ñuñoa & 5", format: "jsonv2", limit: "5", viewbox: "-70.8,-33.6,-70.5,-33.3", bounded: "1" });
+    """
+    tools = Path(maps.__file__).with_name("map_tools.js")
+    done = subprocess.run(["node", "-e", script, str(tools)], check=False, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
 
 
 def test_static_map_writes_valid_png(city, rasters, tmp_path):

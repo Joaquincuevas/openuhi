@@ -5,6 +5,10 @@ from Landsat 8/9 summer imagery. Red is hotter than the reference; outlines mark
 significant hotspots (Getis-Ord Gi\*). A dashed outline is a hot area on open
 land, such as a runway or a cargo yard.
 
+Click a map, or search an address, to read the surface temperature there and share a link to that place. It is the
+temperature of roofs and ground, not of the air. The search sends the text you type to
+[OpenStreetMap's Nominatim](https://nominatim.org/), only when you press Search.
+
 Each city uses its own reference and grid settings, so compare the figures between cities with care.
 
 <!-- gallery -->
