@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{# Solo las páginas de ciudad (ver scripts/mkdocs_hooks.py): tarjetas sociales, hreflang y JSON-LD. #}
+{% block extrahead %}
+  {{ super() }}
+  {% set city = page.meta.city_page if page and page.meta else none %}
+  {% if city %}
+    {% set title = page.meta.title %}
+    {% set description = page.meta.description %}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config.site_name }}">
+    <meta property="og:locale" content="{{ city.locale }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ config.site_url ~ city.url }}">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    {% if city.image %}
+      <meta property="og:image" content="{{ config.site_url ~ city.image }}">
+      <meta property="og:image:alt" content="{{ city.image_alt }}">
+      <meta name="twitter:card" content="summary_large_image">
+      <meta name="twitter:image" content="{{ config.site_url ~ city.image }}">
+      <meta name="twitter:image:alt" content="{{ city.image_alt }}">
+    {% else %}
+      <meta name="twitter:card" content="summary">
+    {% endif %}
+    {% for lang, url in city.alternates.items() %}
+      <link rel="alternate" hreflang="{{ lang }}" href="{{ config.site_url ~ url }}">
+    {% endfor %}
+    <link rel="alternate" hreflang="x-default" href="{{ config.site_url ~ city.alternates[city.default_lang] }}">
+    <script type="application/ld+json">{{ city.dataset | tojson }}</script>
+  {% endif %}
+{% endblock %}
