@@ -8,6 +8,7 @@ strict: true
 
 theme:
   name: material
+  custom_dir: overrides
   features: [navigation.sections, navigation.top, content.code.copy, content.action.edit]
   palette:
     - media: "(prefers-color-scheme: light)"
@@ -36,6 +37,8 @@ nav:
 
 not_in_nav: |
   /releases/
+  /cities/
+  /es/ciudades/
 
 hooks:
   - scripts/mkdocs_hooks.py
