@@ -1,1 +1,1 @@
-.
+openuhi @ git+https://github.com/Joaquincuevas/openuhi
