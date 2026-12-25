@@ -176,6 +176,11 @@ Issues por pilar: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/mai
 Sua cidade não está no mapa? **Adicioná-la é um arquivo YAML.** Os testes rodam sem rede, sem contas
 nem chaves de API. Issues e PRs em português são bem-vindos.
 
+**O mais fácil: [adicione sua cidade pelo navegador](https://joaquincuevas.github.io/openuhi/first-contribution/)** (guia em inglês), sem
+instalar nada. O pull request desenha o seu mapa.
+
+Ou pegue qualquer issue:
+
 1. **Escolha uma issue.** Comente *"I'd like to work on this"* (ou `/take`) em uma
    [`good first issue`](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue) livre e um
    bot a atribui a você (claim-first). Primeiro PR open source? Comece por
