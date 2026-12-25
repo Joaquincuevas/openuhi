@@ -21,19 +21,20 @@ function formatHash(zoom, at) {
   return `#${zoom}/${at[0].toFixed(4)}/${at[1].toFixed(4)}`;
 }
 
-/** Surface temperature (°C) of the cell that contains the point, or null where there is no data. */
+/** The cell that contains the point: { value: surface temperature in °C, estimated }, or null without data. */
 function surfaceAt(grid, at) {
   const mLat = 111320;
   const mLon = mLat * Math.cos((at[0] * Math.PI) / 180);
   let best = null;
   let bestD = Infinity;
-  for (let i = 0; i < grid.cells.length; i += 3) {
+  for (let i = 0; i < grid.cells.length; i += 4) {
     const dy = (grid.lat0 + grid.cells[i] / 1e5 - at[0]) * mLat;
     const dx = (grid.lon0 + grid.cells[i + 1] / 1e5 - at[1]) * mLon;
     const d = dx * dx + dy * dy;
-    if (d < bestD) [best, bestD] = [grid.cells[i + 2] / 10, d];
+    if (d < bestD) [best, bestD] = [i, d];
   }
-  return Math.sqrt(bestD) <= grid.size_m * Math.SQRT1_2 ? best : null; // half the diagonal of a cell
+  if (best === null || Math.sqrt(bestD) > grid.size_m * Math.SQRT1_2) return null; // half the diagonal of a cell
+  return { value: grid.cells[best + 2] / 10, estimated: grid.cells[best + 3] === 1 };
 }
 
 /** Text of the popup: { title, detail } for a surface temperature or null. */
@@ -102,11 +103,14 @@ function addMapTools(map, layerControl, cfg) {
   // ---------- one place: popup and link ----------
   const popup = L.popup({ maxWidth: 250, autoPanPaddingTopLeft: [10, 110], autoPanPaddingBottomRight: [10, 20] });
   function show(at) {
-    const value = surfaceAt(cfg.grid, at);
-    const { title, detail } = describe(cfg, value);
+    const cell = surfaceAt(cfg.grid, at);
+    const { title, detail } = describe(cfg, cell && cell.value);
     const box = el("div", { className: "uhi-place" }, el("strong", {}, title), el("p", {}, detail));
     keepClicks(box);
-    if (value !== null) {
+    if (cell) {
+      if (cell.estimated) {
+        box.append(el("small", {}, "Estimated: the satellite product has a gap here, filled from its raw readings."));
+      }
       box.append(el("small", {}, `Roofs and ground, not air. Landsat, mid-morning, ${cfg.period}, ` +
         `averaged over ${Math.round(cfg.grid.size_m)} m.`));
     }

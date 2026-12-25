@@ -82,3 +82,10 @@ def test_gallery_links_to_city_pages_and_keeps_anchors():
         assert f"[{stats['city']}](cities/{slug}.md)" in gallery
         if (ROOT / "docs" / "maps" / f"{slug}.html").exists():  # la sección existe si hay mapa
             assert f"{{ #{slug} }}" in gallery
+
+
+def test_city_page_says_when_part_of_the_map_is_estimated():
+    stats = {"city": "Nueva", "estimated_frac": 0.494, "estimated_rmse_c": 0.84}
+    for lang, text in {"en": "About 49% of the area is estimated", "es": "Cerca del 49 % del área es estimado"}.items():
+        assert text in hooks.city_page("nueva", stats, {}, lang, ROOT, "https://example.org/")
+        assert text not in hooks.city_page("nueva", {"city": "Nueva"}, {}, lang, ROOT, "https://example.org/")

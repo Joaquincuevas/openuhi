@@ -9,6 +9,9 @@ Click a map, or search an address, to read the surface temperature there and sha
 temperature of roofs and ground, not of the air. The search sends the text you type to
 [OpenStreetMap's Nominatim](https://nominatim.org/), only when you press Search.
 
+About half of Concepción is [estimated](methodology.md#1-land-surface-temperature-lst): the satellite product has a gap
+there. The map says so on those spots.
+
 Each city uses its own reference and grid settings, so compare the figures between cities with care.
 
 <!-- gallery -->

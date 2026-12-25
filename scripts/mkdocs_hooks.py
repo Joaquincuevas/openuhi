@@ -83,6 +83,10 @@ TEXTS = {
             "Each city has its own reference and settings, so compare cities with care.",
         ],
         "how_cell": "Hotspots are computed on a {size} m grid ([settings]({yaml})).",
+        "how_estimated": (
+            "About {percent}% of the area is estimated, because the satellite product has a gap there "
+            "(typical error {error} °C). The map says so on those spots."
+        ),
         "how_open_land": (
             "A dashed outline is a hot area on open land, such as a runway or a cargo yard."
         ),
@@ -176,6 +180,10 @@ TEXTS = {
         ],
         "how_cell": (
             "Las zonas calientes se calculan en una grilla de {size} m ([configuración]({yaml}))."
+        ),
+        "how_estimated": (
+            "Cerca del {percent} % del área es estimado, porque el producto satelital tiene un hueco ahí "
+            "(error típico de {error} °C). El mapa lo dice en esos puntos."
         ),
         "how_open_land": (
             "Un borde segmentado es una zona caliente en terreno abierto, como una pista de "
@@ -343,6 +351,9 @@ def city_page(slug: str, stats: dict, meta: dict, lang: str, root: Path, site_ur
         how.append(t["how_cell"].format(size=size, **links))
     if open_land:
         how.append(t["how_open_land"])
+    if stats.get("estimated_frac"):
+        percent, error = round(100 * stats["estimated_frac"]), _number(stats.get("estimated_rmse_c"), t)
+        how.append(t["how_estimated"].format(percent=percent, error=error))
     lines += ["", f"## {t['how']}", ""] + [f"- {item}" for item in how]
     lines += ["", f"## {t['limits']}", ""] + [f"- {item.format(**links)}" for item in t["limit_items"]]
     lines += ["", f"## {t['sources']}", "", t["credits"]]
