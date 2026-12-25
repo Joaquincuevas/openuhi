@@ -653,6 +653,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.add_population" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add_population
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#openuhi.analysis.uhi.add_urban_metrics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -930,6 +941,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.add_population" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add_population
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#openuhi.analysis.uhi.add_urban_metrics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1178,7 +1200,7 @@
 
 
 <h2 id="openuhi.pipeline.run" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">openuhi</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">city</span><span class="p">,</span> <span class="n">with_osm</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">with_stations</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">openuhi</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">city</span><span class="p">,</span> <span class="n">with_osm</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">with_stations</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">with_population</span><span class="o">=</span><span class="s1">'auto'</span><span class="p">)</span></code>
 
 </h2>
 
@@ -1194,7 +1216,7 @@
 
 
 <h2 id="openuhi.pipeline.analyze" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">openuhi</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">analyze</span><span class="p">(</span><span class="n">city</span><span class="p">,</span> <span class="n">lst</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">landcover</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">with_osm</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">with_stations</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">estimated</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">openuhi</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">analyze</span><span class="p">(</span><span class="n">city</span><span class="p">,</span> <span class="n">lst</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">landcover</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">with_osm</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">with_stations</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">estimated</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">with_population</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
 
 </h2>
 
@@ -1290,6 +1312,27 @@
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="openuhi.analysis.uhi.add_population" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">add_population</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span> <span class="n">pop</span><span class="p">)</span></code>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Suma la población de un ráster de conteos por celda conservando el total por área.</p>
+<p>Cada píxel válido se reparte entre las celdas que intersecta según la fracción de área
+compartida (nunca interpola conteos como superficie continua). Las celdas sin ningún píxel
+válido quedan en <code>NaN</code>, no en cero.</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -1398,8 +1441,9 @@ las micro-islas son zonas de la ciudad más calientes que el resto de la ciudad,
         <p>Separa las micro-islas de las zonas calientes en terreno abierto (pistas, patios de carga, sitios eriazos).</p>
 <p>WorldCover cuenta el pavimento como construido, así que la máscara urbana no las distingue. Pocos edificios en
 OpenStreetMap no bastan para decidirlo: en muchos barrios nadie ha dibujado las casas, pero sí las calles. Por
-eso una zona es terreno abierto solo si tiene pocos edificios <strong>y</strong> pocas calles; ante la duda, queda como
-micro-isla. Devuelve <code>None</code> si no hay datos de OpenStreetMap con que decidir.</p>
+eso una zona es terreno abierto solo si tiene pocos edificios <strong>y</strong> pocas calles (y, cuando hay población,
+menos de <code>pop_min</code> residentes estimados por celda); ante la duda, queda como micro-isla. Devuelve <code>None</code>
+si no hay datos de OpenStreetMap con que decidir.</p>
 
 
     </div>
