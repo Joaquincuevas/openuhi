@@ -85,7 +85,7 @@
       <link rel="alternate" hreflang="es" href="https://joaquincuevas.github.io/openuhi/es/ciudades/santiago/">
     
     <link rel="alternate" hreflang="x-default" href="https://joaquincuevas.github.io/openuhi/cities/santiago/">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "description": "Mapa de temperatura de superficie en Santiago, Chile, con Landsat 8/9: zonas calientes, cifras y l\u00edmites. No es temperatura del aire.", "distribution": {"@type": "DataDownload", "contentUrl": "https://joaquincuevas.github.io/openuhi/results.json", "encodingFormat": "application/json"}, "inLanguage": "es", "name": "Santiago, Chile: mapa de isla de calor y temperatura de superficie", "spatialCoverage": {"@type": "Place", "geo": {"@type": "GeoShape", "box": "-33.62 -70.82 -33.33 -70.5"}, "name": "Santiago, Chile"}, "temporalCoverage": "2024-12-01/2025-03-15", "url": "https://joaquincuevas.github.io/openuhi/es/ciudades/santiago/", "variableMeasured": [{"@type": "PropertyValue", "name": "Escenas Landsat", "value": 10}, {"@type": "PropertyValue", "name": "Isla de calor superficial urbana media (\u00b0C)", "value": 5.06}, {"@type": "PropertyValue", "name": "Celdas calientes", "value": 1418}, {"@type": "PropertyValue", "name": "\u00c1rea caliente (km\u00b2)", "value": 81.68}, {"@type": "PropertyValue", "name": "Celdas calientes en terreno abierto", "value": 126}]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "description": "Mapa de temperatura de superficie en Santiago, Chile, con Landsat 8/9: zonas calientes, cifras y l\u00edmites. No es temperatura del aire.", "distribution": {"@type": "DataDownload", "contentUrl": "https://joaquincuevas.github.io/openuhi/results.json", "encodingFormat": "application/json"}, "inLanguage": "es", "name": "Santiago, Chile: mapa de isla de calor y temperatura de superficie", "spatialCoverage": {"@type": "Place", "geo": {"@type": "GeoShape", "box": "-33.62 -70.82 -33.33 -70.5"}, "name": "Santiago, Chile"}, "temporalCoverage": "2024-12-01/2025-03-15", "url": "https://joaquincuevas.github.io/openuhi/es/ciudades/santiago/", "variableMeasured": [{"@type": "PropertyValue", "name": "Escenas Landsat", "value": 10}, {"@type": "PropertyValue", "name": "Isla de calor superficial urbana media (\u00b0C)", "value": 5.06}, {"@type": "PropertyValue", "name": "Celdas calientes", "value": 1418}, {"@type": "PropertyValue", "name": "\u00c1rea caliente (km\u00b2)", "value": 81.68}, {"@type": "PropertyValue", "name": "Celdas calientes en terreno abierto", "value": 92}, {"@type": "PropertyValue", "name": "Residentes en zonas calientes (estimaci\u00f3n modelada)", "value": 392000}]}</script>
   
 
   </head>
@@ -663,11 +663,16 @@
 </tr>
 <tr>
 <td>Celdas calientes en terreno abierto</td>
-<td style="text-align: right;">126</td>
+<td style="text-align: right;">92</td>
+</tr>
+<tr>
+<td>Residentes en zonas calientes (estimación modelada)</td>
+<td style="text-align: right;">392.000</td>
 </tr>
 </tbody>
 </table>
 <p>Fuente de estas cifras: <a href="../../../results.json">results.json</a>.</p>
+<p>Los residentes son una estimación modelada de dónde duerme la gente, de <a href="https://doi.org/10.5258/SOTON/WP00839">WorldPop</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adaptada a esta grilla: <a href="../../../methodology/#7-population-exposure">cómo se calcula, en inglés</a>.</p>
 <h2 id="como-leer-este-mapa">Cómo leer este mapa</h2>
 <ul>
 <li>Los colores muestran cuánto más caliente o más fresca está cada superficie que una referencia fresca de esta ciudad (ver <a href="../../../methodology/">Metodología, en inglés</a>). El rojo es más caliente y el azul, más fresco.</li>

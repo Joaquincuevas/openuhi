@@ -35,11 +35,15 @@
     "uhi_urban_mean_c": 5.06,
     "n_hotspots": 1418,
     "hotspot_area_km2": 81.68,
-    "n_hotspots_open_land": 126,
-    "hotspot_area_open_land_km2": 7.26,
+    "n_hotspots_open_land": 92,
+    "hotspot_area_open_land_km2": 5.3,
     "green_frac_hotspots": 0.049,
     "green_frac_rest_urban": 0.072,
-    "n_landsat_scenes": 10
+    "pop_total": 6774348,
+    "pop_exposed": 391981,
+    "n_landsat_scenes": 10,
+    "osm": true,
+    "updated_utc": "2026-12-25"
   },
   "valparaiso": {
     "city": "Valparaíso",
