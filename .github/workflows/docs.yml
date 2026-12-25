@@ -6,6 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
   # La Gallery commitea con [skip ci]: sin esto los mapas nuevos no se publicarían.
+  # Con una ciudad fallida la Gallery termina en rojo, pero igual commitea las demás: también se publica.
   workflow_run:
     workflows: [Gallery]
     types: [completed]
@@ -27,7 +28,7 @@ jobs:
   deploy:
     if: >-
       github.event_name != 'pull_request' &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled')
     runs-on: ubuntu-latest
     concurrency: { group: pages, cancel-in-progress: false }
     permissions:
