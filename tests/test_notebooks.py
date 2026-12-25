@@ -5,7 +5,10 @@ from pathlib import Path
 
 import pytest
 
-NOTEBOOKS = sorted((Path(__file__).resolve().parents[1] / "examples").glob("*.ipynb"))
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+if not EXAMPLES.exists():  # la imagen Docker de CI solo copia src/ y tests/
+    pytest.skip("requiere el repositorio completo (examples/)", allow_module_level=True)
+NOTEBOOKS = sorted(EXAMPLES.glob("*.ipynb"))
 
 
 def test_hay_notebooks():
