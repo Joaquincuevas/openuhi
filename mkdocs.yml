@@ -28,6 +28,7 @@ nav:
   - Quickstart: quickstart.md
   - City maps: gallery.md
   - Add your city: add-city.md
+  - Your first pull request: first-contribution.md
   - Station connectors: connectors.md
   - Methodology: methodology.md
   - Architecture: ARCHITECTURE.md

@@ -11,6 +11,8 @@
     "uhi_urban_mean_c": 7.95,
     "n_hotspots": 69,
     "hotspot_area_km2": 3.97,
+    "n_hotspots_open_land": 22,
+    "hotspot_area_open_land_km2": 1.27,
     "green_frac_hotspots": 0.209,
     "green_frac_rest_urban": 0.105,
     "n_landsat_scenes": 11
@@ -27,8 +29,10 @@
     "uhi_urban_mean_c": 5.06,
     "n_hotspots": 1418,
     "hotspot_area_km2": 81.68,
-    "green_frac_hotspots": 0.047,
-    "green_frac_rest_urban": 0.071,
+    "n_hotspots_open_land": 126,
+    "hotspot_area_open_land_km2": 7.26,
+    "green_frac_hotspots": 0.049,
+    "green_frac_rest_urban": 0.072,
     "n_landsat_scenes": 10
   },
   "valparaiso": {
@@ -43,6 +47,10 @@
     "uhi_urban_mean_c": 3.32,
     "n_hotspots": 205,
     "hotspot_area_km2": 9.04,
+    "n_hotspots_open_land": 24,
+    "hotspot_area_open_land_km2": 1.06,
+    "green_frac_hotspots": 0.072,
+    "green_frac_rest_urban": 0.123,
     "n_landsat_scenes": 15
   }
 }

@@ -176,6 +176,11 @@ Issues by pillar: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/mai
 Your city is not on the map? **Adding it takes one YAML file.** The tests run offline, with no
 accounts or API keys.
 
+**Easiest: [add your city from the browser](https://joaquincuevas.github.io/openuhi/first-contribution/)**, with nothing to install. The pull
+request draws your map.
+
+Or work on any issue:
+
 1. **Pick an issue.** Comment *"I'd like to work on this"* (or `/take`) on a free
    [`good first issue`](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue) and a bot
    assigns it to you (claim-first). First open source PR? Start with

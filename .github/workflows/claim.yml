@@ -49,12 +49,14 @@ jobs:
               const limit = merged ? 2 : 1;
               return {merged, mine: mine.length >= limit ? mine : null};
             };
-            const tooMany = (mine) => `@${login} ya tienes ${mine.length} issues asignados (${mine.map(i => '#' + i.number).join(', ')}). ` +
-              `Termina primero y vuelve a pedir este 🙌\n\n*You already hold ${mine.length} issue(s). Finish first, then claim this.*`;
-            const itsYours = (n) => `¡Listo, @${login}! Es tuyo 🌡️ Guía: [CONTRIBUTING](https://github.com/${owner}/${repo}/blob/main/CONTRIBUTING.md). ` +
-              `Abre un PR en borrador cuando quieras feedback y escribe \`Closes #${n}\` en la descripción. ` +
-              `Si en 7 días no hay avance lo liberamos para otra persona.\n\n` +
-              `*It's yours! Open a draft PR whenever you want feedback. If there's no activity in 7 days we'll free it for someone else.*`;
+            const GUIDE = `https://${owner.toLowerCase()}.github.io/${repo}/first-contribution/`;
+            const tooMany = (mine) => `@${login} you already hold ${mine.length} issue(s) (${mine.map(i => '#' + i.number).join(', ')}). ` +
+              `Finish first, then claim this 🙌\n\n*Ya tienes ${mine.length} issues asignados. Termina primero y vuelve a pedir este.*`;
+            const itsYours = (n) => `Done, @${login}! It's yours 🌡️ Start here: [your first pull request](${GUIDE}). ` +
+              `Open a draft PR whenever you want feedback, with \`Closes #${n}\` in the description. ` +
+              `If there's no activity in 7 days we'll free it for someone else.\n\n` +
+              `*¡Es tuyo! Guía en inglés arriba; más detalle en [CONTRIBUTING](https://github.com/${owner}/${repo}/blob/main/CONTRIBUTING.md). ` +
+              `Si en 7 días no hay avance lo liberamos para otra persona.*`;
 
             // --- Seguimiento de ciudades: reabre y asigna la ciudad nombrada ---
             // Solo cuenta si lo abrió el dueño del repo, para que nadie pueda armar uno falso.
@@ -72,13 +74,13 @@ jobs:
               const hits = cities.filter(c => text.includes(` #${c.number} `) || c.keys.some(k => text.includes(k)));
               const list = cities.map(c => c.name).join(', ');
               if (hits.length > 1) {
-                await say(issue.number, `@${login} nombra una sola ciudad, por favor (${hits.map(c => c.name).join(', ')}).\n\n` +
-                  `*Please name just one city.*`);
+                await say(issue.number, `@${login} please name just one city (${hits.map(c => c.name).join(', ')}).\n\n` +
+                  `*Nombra una sola ciudad, por favor.*`);
                 return;
               }
               if (!hits.length) {
-                await say(issue.number, `@${login} ¿qué ciudad quieres? Escribe su nombre tal como aparece en la lista: ${list}.\n\n` +
-                  `*Which city? Write its name as it appears in the list.*`);
+                await say(issue.number, `@${login} which city? Write its name as it appears in the list: ${list}.\n\n` +
+                  `*¿Qué ciudad quieres? Escribe su nombre tal como aparece en la lista.*`);
                 return;
               }
               const city = hits[0];
@@ -87,13 +89,13 @@ jobs:
               if (!labels.includes('ciudad') || !(target.title || '').startsWith('Nueva ciudad')) return;
               if (target.assignees.some(a => a.login === login)) return;
               if (target.assignees.length) {
-                await say(issue.number, `@${login} **${city.name}** (#${city.number}) ya está asignada. Elige otra: ${list}.\n\n` +
-                  `*${city.name} is taken already. Pick another city from the list.*`);
+                await say(issue.number, `@${login} **${city.name}** (#${city.number}) is taken already. Pick another one: ${list}.\n\n` +
+                  `*${city.name} ya está asignada. Elige otra de la lista.*`);
                 return;
               }
               if (target.state === 'closed' && target.state_reason === 'completed') {
-                await say(issue.number, `@${login} **${city.name}** ya está en OpenUHI 🎉 Elige otra: ${list}.\n\n` +
-                  `*${city.name} is already done. Pick another city from the list.*`);
+                await say(issue.number, `@${login} **${city.name}** is already in OpenUHI 🎉 Pick another one: ${list}.\n\n` +
+                  `*${city.name} ya está hecha. Elige otra de la lista.*`);
                 return;
               }
               const {mine} = await overLimit();
@@ -102,12 +104,12 @@ jobs:
                 await github.rest.issues.update({owner, repo, issue_number: city.number, state: 'open', state_reason: 'reopened'});
               }
               await github.rest.issues.addAssignees({owner, repo, issue_number: city.number, assignees: [login]});
-              const what = target.state === 'closed' ? `Reabrí #${city.number} (**${city.name}**) y es tuyo` : `#${city.number} (**${city.name}**) es tuyo`;
-              await say(issue.number, `¡Listo, @${login}! ${what} 🌡️ ` +
-                `Ahí están el YAML de partida, los pasos y las pruebas. Abre el PR con \`Closes #${city.number}\`. ` +
-                `Si en 7 días no hay avance la liberamos para otra persona.\n\n` +
-                `*Done! #${city.number} is assigned to you. It has the starting YAML, steps and checks. ` +
-                `Open the PR with \`Closes #${city.number}\`. If there's no activity in 7 days we'll free it for someone else.*`);
+              const reopened = target.state === 'closed' ? `I reopened #${city.number} (**${city.name}**) and it's yours` : `#${city.number} (**${city.name}**) is yours`;
+              await say(issue.number, `Done, @${login}! ${reopened} 🌡️ ` +
+                `Follow [your first pull request](${GUIDE}); the starting YAML is in that issue. Open the PR with \`Closes #${city.number}\`. ` +
+                `If there's no activity in 7 days we'll free it for someone else.\n\n` +
+                `*¡Listo! #${city.number} es tuyo: ahí están el YAML de partida, los pasos y las pruebas. ` +
+                `Si en 7 días no hay avance la liberamos para otra persona.*`);
               return;
             }
 
@@ -120,8 +122,8 @@ jobs:
 
             if (issue.assignees.length) {
               if (issue.assignees.some(a => a.login === login)) return;
-              await say(issue.number, `@${login} este issue ya está asignado. Estos están libres:\n${free(isFto(issue), issue.number)}\n\n` +
-                `*This one is taken already. The issues above are free: comment on one to get it.*`);
+              await say(issue.number, `@${login} this one is taken already. Comment on one of these free issues to get it:\n${free(isFto(issue), issue.number)}\n\n` +
+                `*Este issue ya está asignado. Los de la lista están libres.*`);
               return;
             }
 
@@ -130,8 +132,8 @@ jobs:
 
             if (isFto(issue)) {
               if (merged > 0) {
-                await say(issue.number, `@${login} ¡gracias por volver! Los \`first-timers-only\` son para quien aún no tiene PRs en OpenUHI. ` +
-                  `Estos son para ti:\n${free(false, issue.number)}\n\n*first-timers-only issues are for people with no merged PR here yet; the ones above are yours to take.*`);
+                await say(issue.number, `@${login} thanks for coming back! \`first-timers-only\` issues are for people with no merged PR here yet. ` +
+                  `These are yours to take:\n${free(false, issue.number)}\n\n*¡Gracias por volver! Los \`first-timers-only\` son para quien aún no tiene PRs en OpenUHI.*`);
                 return;
               }
             }
