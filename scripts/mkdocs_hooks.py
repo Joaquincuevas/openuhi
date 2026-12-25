@@ -68,6 +68,13 @@ TEXTS = {
         "n_hotspots": "Hotspot cells",
         "area_km2": "Hotspot area (km²)",
         "open_land": "Hotspot cells on open land",
+        "pop_exposed": "Residents in hotspots (modelled estimate)",
+        "pop_note": (
+            "Residents are a modelled estimate of where people sleep, from "
+            "[WorldPop](https://doi.org/10.5258/SOTON/WP00839) "
+            "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), adapted to this grid: "
+            "[how it is worked out]({methodology}#7-population-exposure)."
+        ),
         "missing": "not available",
         "source": "Source of these figures: [results.json]({link}).",
         "how": "How to read this map",
@@ -93,7 +100,7 @@ TEXTS = {
         "limits": "Limits",
         "limit_items": [
             "This is the temperature of the **surface** (roofs, pavement, ground), not of the air.",
-            "Daytime only: Landsat passes around 10:30 local time, so the night is not observed.",
+            "Daytime only: Landsat passes in the late morning, so the night is not observed.",
             "Not yet validated against weather stations ([issue #29]({issue})).",
             "See all [limitations]({methodology}#limitations).",
         ],
@@ -163,6 +170,13 @@ TEXTS = {
         "n_hotspots": "Celdas calientes",
         "area_km2": "Área caliente (km²)",
         "open_land": "Celdas calientes en terreno abierto",
+        "pop_exposed": "Residentes en zonas calientes (estimación modelada)",
+        "pop_note": (
+            "Los residentes son una estimación modelada de dónde duerme la gente, de "
+            "[WorldPop](https://doi.org/10.5258/SOTON/WP00839) "
+            "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), adaptada a esta grilla: "
+            "[cómo se calcula, en inglés]({methodology}#7-population-exposure)."
+        ),
         "missing": "no disponible",
         "source": "Fuente de estas cifras: [results.json]({link}).",
         "how": "Cómo leer este mapa",
@@ -192,7 +206,7 @@ TEXTS = {
         "limits": "Límites",
         "limit_items": [
             "Es la temperatura de la **superficie** (techos, pavimento, suelo), no la del aire.",
-            "Solo de día: Landsat pasa cerca de las 10:30 hora local, así que no observa la noche.",
+            "Solo de día: Landsat pasa a media mañana, así que no observa la noche.",
             "Todavía no está validado con estaciones meteorológicas ([issue #29]({issue})).",
             "Ver todas las [limitaciones, en inglés]({methodology}#limitations).",
         ],
@@ -221,6 +235,13 @@ def _city_meta(root: Path, slug: str) -> dict:
 def _number(value, t: dict) -> str:
     """Valor de ``results.json`` tal cual; lo que falta se declara, nunca se muestra como 0."""
     return t["missing"] if value is None else str(value).replace(".", t["decimal"])
+
+
+def _hundreds(value, t: dict) -> str:
+    """Redondea conteos de personas a centenas para lectura humana."""
+    rounded = int(round(value, -2))
+    sep = "." if t["decimal"] == "," else ","
+    return f"{rounded:,}".replace(",", sep)
 
 
 def _dataset(page: dict, stats: dict, meta: dict, site_url: str, lang: str) -> dict:
@@ -253,9 +274,13 @@ def _dataset(page: dict, stats: dict, meta: dict, site_url: str, lang: str) -> d
             ("n_hotspots", "n_hotspots"),
             ("hotspot_area_km2", "area_km2"),
             ("n_hotspots_open_land", "open_land"),
+            ("pop_exposed", "pop_exposed"),
         )
         if stats.get(key) is not None
     ]
+    for item in measured:
+        if item["name"] == t["pop_exposed"]:
+            item["value"] = int(round(item["value"], -2))
     if measured:
         data["variableMeasured"] = measured
     return data
@@ -341,9 +366,14 @@ def city_page(slug: str, stats: dict, meta: dict, lang: str, root: Path, site_ur
     open_land = stats.get("n_hotspots_open_land")
     if open_land is not None:
         rows.append((t["open_land"], _number(open_land, t)))
+    pop_exposed = stats.get("pop_exposed")
+    if pop_exposed is not None:
+        rows.append((t["pop_exposed"], _hundreds(pop_exposed, t)))
     lines += ["", f"## {t['figures']}", "", f"| {t['figure']} | {t['value']} |", "|---|---:|"]
     lines += [f"| {label} | {value} |" for label, value in rows]
     lines += ["", t["source"].format(**links)]
+    if pop_exposed is not None:
+        lines += ["", t["pop_note"].format(**links)]
 
     how = [item.format(**links) for item in t["how_items"]]
     size = (meta.get("analysis") or {}).get("grid_size")

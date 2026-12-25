@@ -52,6 +52,7 @@ class AnalysisConfig:
     urban_min: float = 0.25  # fracción construida mínima (WorldCover) para celda urbana
     building_min: float = 0.05  # bajo esta fracción edificada (OSM) una zona caliente puede ser terreno abierto…
     road_min: float = 10.0  # …si además tiene menos calles que esto (km/km²): hay barrios sin casas mapeadas
+    pop_min: float = 100.0  # …y menos residentes estimados por celda (bajo esto puede ser derrame del modelo)
     reference: ReferenceConfig = field(default_factory=ReferenceConfig)
 
 

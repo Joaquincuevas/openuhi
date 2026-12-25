@@ -6,6 +6,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 import geopandas as gpd
 import xarray as xr
@@ -62,7 +63,12 @@ def station_data(city: CityConfig) -> gpd.GeoDataFrame | None:
     return gpd.GeoDataFrame(agg, geometry="geometry", crs="EPSG:4326")
 
 
-def run(city: CityConfig, with_osm: bool = True, with_stations: bool = True) -> CityResult:
+def run(
+    city: CityConfig,
+    with_osm: bool = True,
+    with_stations: bool = True,
+    with_population: bool | Literal["auto"] = "auto",
+) -> CityResult:
     from openuhi.data import satellite as S
 
     log.info("[%s] LST Landsat…", city.slug)
@@ -81,7 +87,14 @@ def run(city: CityConfig, with_osm: bool = True, with_stations: bool = True) -> 
         log.warning("[%s] WorldCover no disponible (%s); sin máscara urbana", city.slug, e)
         landcover = None
     return analyze(
-        city, lst, ndvi, landcover, with_osm=with_osm, with_stations=with_stations, estimated=estimated
+        city,
+        lst,
+        ndvi,
+        landcover,
+        with_osm=with_osm,
+        with_stations=with_stations,
+        estimated=estimated,
+        with_population=with_population,
     )
 
 
@@ -93,6 +106,7 @@ def analyze(
     with_osm: bool = False,
     with_stations: bool = False,
     estimated: xr.DataArray | None = None,
+    with_population: bool | Literal["auto"] = False,
 ) -> CityResult:
     """Análisis puro a partir de rásters ya cargados (útil para tests y datos propios)."""
     gap_rmse = lst.attrs.get("gap_rmse_c")
@@ -106,6 +120,18 @@ def analyze(
         # La grilla en UTM sobresale un poco del bbox: sin esto, las celdas del borde parecen vacías.
         extent = tuple(float(v) for v in cells.to_crs("EPSG:4326").total_bounds)
         cells = A.add_urban_metrics(cells, load_urban_layers(city, extent))
+    if with_population:
+        from openuhi.data.population import AUTO_DOWNLOAD_MAX_BYTES, load_population
+
+        log.info("[%s] Población WorldPop…", city.slug)
+        try:
+            extent = tuple(float(v) for v in cells.to_crs("EPSG:4326").total_bounds)
+            max_bytes = AUTO_DOWNLOAD_MAX_BYTES if with_population == "auto" else None
+            pop = load_population(city, extent, max_bytes=max_bytes)
+            if pop is not None:
+                cells = A.add_population(cells, pop)
+        except Exception as e:  # noqa: BLE001 - la población es opcional
+            log.warning("[%s] Población no disponible (%s); se omite", city.slug, e)
     stations = station_data(city) if with_stations and city.stations else None
     stats = {"city": city.name, "period": city.period.stac, **A.summary(uhi, cells, city.analysis)}
     stats["n_landsat_scenes"] = lst.attrs.get("n_scenes")

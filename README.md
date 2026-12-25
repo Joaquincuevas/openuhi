@@ -161,7 +161,7 @@ class MyNetwork(StationConnector):
 ## Limitations
 
 - Surface temperature is **not** air temperature: it measures roofs and pavement.
-- Landsat passes around 10:30 local time, so the night-time heat island is not observed.
+- Landsat passes in the late morning, so the night-time heat island is not observed.
 - Results have not yet been validated against station measurements
   ([#29](https://github.com/Joaquincuevas/openuhi/issues/29)).
 

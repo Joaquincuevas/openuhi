@@ -157,7 +157,7 @@ class MiRed(StationConnector):
 ## Limitaciones
 
 - La temperatura superficial **no** es temperatura del aire: mide techos y pavimento.
-- Landsat pasa cerca de las 10:30 hora local, así que no se observa la isla de calor nocturna.
+- Landsat pasa a media mañana, así que no se observa la isla de calor nocturna.
 - Los resultados aún no se validan con estaciones
   ([#29](https://github.com/Joaquincuevas/openuhi/issues/29)).
 

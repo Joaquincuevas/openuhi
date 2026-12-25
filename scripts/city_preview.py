@@ -110,7 +110,10 @@ def figures(stats: dict) -> list[str]:
 
 
 def run_openuhi(path: Path, work: Path) -> tuple[bool, str]:
-    cmd = [sys.executable, "-m", "openuhi.cli", "run", str(path), "--no-osm", "--no-stations"]
+    cmd = [
+        sys.executable, "-m", "openuhi.cli", "run", str(path),
+        "--no-osm", "--no-stations", "--no-population",
+    ]
     try:
         done = subprocess.run(
             [*cmd, "-o", str(work)],
