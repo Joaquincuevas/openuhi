@@ -2,6 +2,10 @@
 
 Two paths. Both run in the browser: you need a GitHub account and nothing installed.
 
+Want to see your city's map before you claim it?
+[This notebook](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb)
+draws it and writes the YAML file for you.
+
 ## A. Add your city
 
 1. **Claim it.** Find your city in a tracker:
