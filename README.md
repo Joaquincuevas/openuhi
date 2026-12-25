@@ -67,13 +67,13 @@ res.cells.query("hotspot").head()   # hot cells with NDVI, green and built fract
 res.save("output")                  # map.html, map.png, cells.geojson, uhi.tif, summary.json
 ```
 
-No install? Map your own city in the browser:
+In the browser, map your own city:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fyour_city.ipynb)
 
 Or follow the Valparaíso example:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
+
+Colab needs a free Google account.
 
 ### Examples
 
