@@ -79,7 +79,7 @@ O sigue el ejemplo de Valparaíso:
 
 | Ciudad | País | SUHI urbana media | Área de hotspots | Mapa | Config |
 |---|---|---:|---:|---|---|
-| Concepción | 🇨🇱 Chile | 7,95 °C | 3,97 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
+| Concepción | 🇨🇱 Chile | 9,25 °C | 10,31 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
 | Santiago | 🇨🇱 Chile | 5,06 °C | 81,68 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
 | Valparaíso | 🇨🇱 Chile | 3,32 °C | 9,04 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
 | **Tu ciudad** | 🌎 | | | [agrégala](#agrega-tu-ciudad-en-5-minutos) | |

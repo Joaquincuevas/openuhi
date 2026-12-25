@@ -7,6 +7,18 @@ Landsat 8/9 Collection 2 Level-2, band `ST_B10`. Clouds, cirrus, cloud shadow an
 
 \[ T_{°C} = DN \times 0.00341802 + 149.0 - 273.15 \]
 
+**Gaps.** The USGS product has no temperature where its emissivity source, ASTER GED, has none
+([known issue](https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature-data-gaps-due-missing-aster-ged)).
+The gap is the same in every scene. In Concepción it covers 60% of the built-up area, downtown included. Those pixels
+are estimated from the radiance and the atmospheric terms that Landsat does publish:
+
+\[ L_s = \frac{(L_{TRAD} - L_{\uparrow}) / \tau - (1 - \varepsilon) L_{\downarrow}}{\varepsilon}, \qquad
+T = \frac{K_2}{\ln(K_1 / L_s + 1)} \]
+
+The missing emissivity \(\varepsilon\) is the median of the pixels of the same city with similar NDVI. Applying the method
+where the temperature is known gives its error, reported in `summary.json` as `estimated_rmse_c`. The map says
+"Estimated" on those cells, and `estimated_frac` gives their share.
+
 ## 2. Vegetation (NDVI)
 
 Sentinel-2 L2A on the same grid, masked with the scene classification layer (`SCL`) and corrected for

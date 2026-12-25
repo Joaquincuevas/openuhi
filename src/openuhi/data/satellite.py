@@ -5,6 +5,7 @@ No requiere credenciales: las URLs se firman con ``planetary_computer.sign_inpla
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -13,12 +14,22 @@ import xarray as xr
 if TYPE_CHECKING:
     from openuhi.config import CityConfig
 
+log = logging.getLogger("openuhi")
+
 STAC_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 
 # Landsat Collection 2 Level-2, banda ST_B10 -> Kelvin
 LST_SCALE = 0.00341802
 LST_OFFSET = 149.0
 KELVIN = 273.15
+
+# Constantes térmicas de la banda 10 (K1, K2), del MTL de cada satélite
+_B10_K = {"landsat-8": (774.8853, 1321.0789), "landsat-9": (799.0284, 1329.2405)}
+# Escala de las bandas intermedias de temperatura superficial; nodata = -9999
+_ST_SCALE = {"trad": 0.001, "atran": 0.0001, "urad": 0.001, "drad": 0.001, "emis": 0.0001}
+# Bajo esta fracción de píxeles sin LST no vale la pena bajar las bandas intermedias
+_MIN_GAP = 0.01
+_MIN_CALIBRATION_PIXELS = 1000
 
 # QA_PIXEL bits: 1 dilated cloud, 2 cirrus, 3 cloud, 4 cloud shadow, 5 snow, 7 water
 _LANDSAT_BAD_BITS = (1, 2, 3, 4, 5)
@@ -102,6 +113,67 @@ def load_lst(city: CityConfig, items: list | None = None) -> xr.DataArray:
     out.name = "lst"
     out.attrs.update(units="degC", n_scenes=len(items), source="Landsat 8/9 C2 L2 ST_B10")
     return out
+
+
+def emissivity_by_ndvi(emis: xr.DataArray, ndvi: xr.DataArray, step: float = 0.1) -> xr.DataArray:
+    """Emisividad estimada en toda la grilla: la mediana medida de cada tramo de NDVI en la misma ciudad."""
+    out = xr.full_like(emis, float(emis.median(skipna=True)))
+    for low in np.arange(-1, 1, step):
+        band = (ndvi >= low) & (ndvi < low + step)
+        known = emis.where(band)
+        if int(known.count()) >= 50:
+            out = out.where(~band, float(known.median(skipna=True)))
+    return out
+
+
+def lst_from_radiance(ds: xr.Dataset, emis: xr.DataArray, k1: float, k2: float) -> xr.DataArray:
+    """LST (°C) con la ecuación de transferencia radiativa y una emisividad dada."""
+    b = {n: ds[n].where(ds[n] > -9999) * _ST_SCALE[n] for n in ("trad", "atran", "urad", "drad")}
+    surface = ((b["trad"] - b["urad"]) / b["atran"] - (1 - emis) * b["drad"]) / emis
+    return k2 / np.log(k1 / surface.where(surface > 0) + 1) - KELVIN
+
+
+def fill_lst_gaps(
+    city: CityConfig, lst: xr.DataArray, ndvi: xr.DataArray, items: list | None = None
+) -> tuple[xr.DataArray, xr.DataArray | None]:
+    """Estima la LST donde el producto de USGS no la trae por falta de emisividad (ASTER GED).
+
+    El hueco es fijo: está en todas las escenas, y en Concepción cubre más de la mitad de la ciudad. La radiancia
+    y la atmósfera sí vienen, así que solo falta la emisividad, que se estima con el NDVI. Devuelve la LST y qué
+    píxeles son estimados, o ``None`` si no había nada que estimar. ``attrs["gap_rmse_c"]`` es el error de aplicar
+    el mismo método donde la LST sí existe.
+
+    https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature-data-gaps-due-missing-aster-ged
+    """
+    if float(lst.isnull().mean()) < _MIN_GAP:
+        return lst, None
+    from odc.stac import load
+
+    items = items if items is not None else search_landsat(city)
+    parts = []
+    for platform, constants in _B10_K.items():
+        sub = [i for i in items if i.properties.get("platform") == platform]
+        if sub:
+            ds = load(sub, bands=[*_ST_SCALE, "qa_pixel"], like=lst, groupby="solar_day", chunks={})
+            parts.append((ds.compute(), constants))
+    emis = xr.concat([ds["emis"].where(ds["emis"] > 0) for ds, _ in parts], "time").median("time") * _ST_SCALE["emis"]
+    if int(emis.where(ndvi.notnull()).count()) < _MIN_CALIBRATION_PIXELS:
+        log.warning("[%s] Sin emisividad suficiente para estimar la LST que falta", city.slug)
+        return lst, None
+    model = emissivity_by_ndvi(emis, ndvi)
+    est = xr.concat(
+        [lst_from_radiance(ds, model, *k).where(landsat_qa_mask(ds["qa_pixel"])) for ds, k in parts], "time"
+    ).median("time", skipna=True)
+
+    error = (est - lst).where(lst.notnull() & (ndvi >= 0))  # donde sí hay LST; NDVI < 0 suele ser agua
+    filled = lst.isnull() & est.notnull()
+    out = lst.where(~filled, est)
+    out.attrs = {**lst.attrs, "gap_rmse_c": round(float(np.sqrt((error**2).mean())), 2)}
+    log.info(
+        "[%s] LST estimada en %.0f %% de los píxeles (error %.2f °C)",
+        city.slug, 100 * float(filled.mean()), out.attrs["gap_rmse_c"],
+    )
+    return out, filled
 
 
 def ndvi_from_bands(red: xr.DataArray, nir: xr.DataArray, offset: float = 0.0) -> xr.DataArray:

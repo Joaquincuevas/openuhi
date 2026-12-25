@@ -85,11 +85,13 @@ def grid_cells(
     cfg: AnalysisConfig,
     crs: str,
     landcover: xr.DataArray | None = None,
+    estimated: xr.DataArray | None = None,
 ) -> gpd.GeoDataFrame:
     """Agrega los rásters a celdas de ``grid_size`` m y detecta micro-islas (Gi*).
 
     Con ``landcover`` el Gi* se calcula solo entre celdas urbanas (fracción construida >= ``urban_min``):
     las micro-islas son zonas de la ciudad más calientes que el resto de la ciudad, no cerros secos.
+    ``estimated`` marca los píxeles con LST estimada (``satellite.fill_lst_gaps``) y llega como fracción por celda.
     """
     k = max(1, round(cfg.grid_size / cfg.resolution))
     agg = {"lst": lst, "uhi": uhi}
@@ -97,6 +99,8 @@ def grid_cells(
         agg["ndvi"] = ndvi
     if landcover is not None:
         agg["built_frac"] = (landcover == WC_BUILT).astype("float32")
+    if estimated is not None:
+        agg["estimated_frac"] = estimated.where(lst.notnull()).astype("float32")
     ds = xr.Dataset({name: da.drop_vars("spatial_ref", errors="ignore") for name, da in agg.items()})
     coarse = ds.coarsen(x=k, y=k, boundary="trim").mean()
 

@@ -107,11 +107,12 @@ def interactive_map(
 
 
 def _cell_grid(cells: gpd.GeoDataFrame) -> dict:
-    """Temperatura superficial por celda, compacta: ``[lat, lon, lst, …]`` en enteros (1e-5° y 0,1 °C)."""
+    """Temperatura superficial por celda, compacta: ``[lat, lon, lst, estimada, …]`` en enteros (1e-5° y 0,1 °C)."""
     centers = cells.geometry.centroid.to_crs("EPSG:4326")
     lat, lon = centers.y.to_numpy(), centers.x.to_numpy()
+    estimated = (cells["estimated_frac"] > 0) if "estimated_frac" in cells else np.zeros(len(cells))
     lat0, lon0 = round(float(lat.min()), 5), round(float(lon.min()), 5)
-    flat = np.column_stack([(lat - lat0) * 1e5, (lon - lon0) * 1e5, cells["lst"].to_numpy() * 10])
+    flat = np.column_stack([(lat - lat0) * 1e5, (lon - lon0) * 1e5, cells["lst"].to_numpy() * 10, estimated])
     size = float(np.sqrt(cells.geometry.iloc[0].area))
     return {"lat0": lat0, "lon0": lon0, "size_m": round(size, 1), "cells": np.rint(flat).astype(int).ravel().tolist()}
 

@@ -106,8 +106,9 @@ def test_map_tools_carry_surface_temperature_of_every_cell(city, rasters):
     res = analyze(city, *rasters)
     html = interactive_map(city, res.uhi, res.cells).get_root().render()
     cfg = _tools_config(html)
-    lst = cfg["grid"]["cells"][2::3]
+    lst = cfg["grid"]["cells"][2::4]
     assert np.allclose(np.array(lst) / 10, res.cells["lst"], atol=0.051)
+    assert not any(cfg["grid"]["cells"][3::4])  # nada estimado
     assert cfg["reference_c"] == pytest.approx(res.stats["reference_temperature_c"], abs=0.06)
     assert cfg["grid"]["size_m"] == 240  # 8 píxeles de 30 m
     assert cfg["bbox"] == list(city.bbox)
@@ -145,9 +146,9 @@ def test_map_tools_javascript():
     for (const bad of ["", "#santiago", "#16/x/y", "#16/-91/0", "#16/1.2.3/4"]) assert.equal(t.parseHash(bad), null);
 
     // Dos celdas de 240 m: una en el origen (38,7 °C) y otra 0,00258° al este (31,2 °C).
-    const grid = { lat0: -33.45, lon0: -70.66, size_m: 240, cells: [0, 0, 387, 0, 258, 312] };
-    assert.equal(t.surfaceAt(grid, [-33.4501, -70.6601]), 38.7);
-    assert.equal(t.surfaceAt(grid, [-33.4501, -70.6575]), 31.2);
+    const grid = { lat0: -33.45, lon0: -70.66, size_m: 240, cells: [0, 0, 387, 0, 0, 258, 312, 1] };
+    assert.deepEqual(t.surfaceAt(grid, [-33.4501, -70.6601]), { value: 38.7, estimated: false });
+    assert.deepEqual(t.surfaceAt(grid, [-33.4501, -70.6575]), { value: 31.2, estimated: true });
     assert.equal(t.surfaceAt(grid, [-33.46, -70.66]), null);
 
     const cfg = { reference_c: 33.6, bbox: [-70.8, -33.6, -70.5, -33.3], search_url: "https://example.org/search" };
