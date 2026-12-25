@@ -14,11 +14,11 @@ Two paths. Both run in the browser: you need a GitHub account and nothing instal
    and comment `/take` on it; write its YAML following [Add your city](add-city.md).
 2. **Create the file.** Open
    [a new file in the cities folder](https://github.com/Joaquincuevas/openuhi/new/main/src/openuhi/cities)
-   (GitHub makes your fork by itself). Name it exactly as the tracker does, for example
+   (if GitHub shows **Fork this repository**, click it). Name it exactly as the tracker does, for example
    `rosario.yaml`, and paste the YAML from your city issue.
    [What each field means](add-city.md).
 3. **Open the pull request.** Click **Commit changes**, then **Propose changes**, then
-   **Create pull request**. Write `Closes #N` in the description, where `N` is your city issue.
+   **Create pull request**. In the description, complete the `Closes #` line with the number of your city issue.
 4. **See your map.** On your pull request, open **Checks → City preview**. The summary shows the
    scenes found and the main figures; `map.png` and `map.html` are in the run's artifacts.
    These are **surface temperatures** seen by satellite, not air temperatures.
@@ -38,8 +38,8 @@ Two paths. Both run in the browser: you need a GitHub account and nothing instal
 
 ## What happens next
 
-- On your **first** pull request, a maintainer must approve the checks before they run, so your map
-  appears after that approval.
+- Until your first contribution is merged, a maintainer must approve the checks before they run,
+  possibly again after each new commit. Your map appears after that approval.
 - You hold one issue at a time until your first pull request is merged.
 - An assignment with no activity for 7 days is released.
 - The public [city maps](gallery.md) are regenerated after the merge, not right away.

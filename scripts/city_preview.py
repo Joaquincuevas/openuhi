@@ -39,6 +39,11 @@ def clean(text: object, limit: int = 300) -> str:
     return re.sub(r"[`<>\[\]|*_#\r\n]+", " ", str(text)).strip()[:limit]
 
 
+def code(text: object, limit: int = 300) -> str:
+    """Texto no confiable como código: conserva ``_`` y ``]``, que ayudan a ver el error."""
+    return "`" + " ".join(str(text).replace("`", "'").split())[:limit] + "`"
+
+
 def read_city(path: Path) -> CityConfig:
     city = load_city(path)
     if city.slug != path.stem or not SLUG.fullmatch(city.slug):
@@ -81,7 +86,8 @@ def advice(city: CityConfig) -> list[str]:
         lines.append("- You can also widen `period` within the same season.")
     lines.append(
         "\nEdit the YAML in this pull request's branch (the pencil icon on GitHub) "
-        "and the preview runs again."
+        "and the preview runs again. Until your first contribution is merged, "
+        "a maintainer may have to approve each new run."
     )
     return lines
 
@@ -127,16 +133,16 @@ def run_openuhi(path: Path, work: Path) -> tuple[bool, str]:
 
 def preview(path: Path) -> tuple[bool, list[str]]:
     """Devuelve si hubo mapa y las líneas del resumen de una ciudad."""
-    head = [f"## `{clean(path.name)}`", ""]
+    head = [f"## {code(path.name)}", ""]
     try:
         city = read_city(path)
     except Exception as exc:  # noqa: BLE001 - cualquier YAML malo se explica, no rompe el resto
         return False, head + [
-            f"❌ The file could not be loaded: {clean(type(exc).__name__)}: {clean(exc)}",
+            f"❌ The file could not be loaded: {code(f'{type(exc).__name__}: {exc}')}",
             "",
             GUIDE,
         ]
-    head = [f"## {clean(city.name, 80)} (`{clean(path.name)}`)", ""]
+    head = [f"## {clean(city.name, 80)} ({code(path.name)})", ""]
     try:
         landsat, dates, sentinel = count(city)
         head += [
@@ -154,14 +160,14 @@ def preview(path: Path) -> tuple[bool, list[str]]:
         with tempfile.TemporaryDirectory() as tmp:
             ok, error = run_openuhi(path, Path(tmp))
             if not ok:
-                return False, head + ["", f"❌ `openuhi run` failed: {clean(error)}"] + tips
+                return False, head + ["", f"❌ `openuhi run` failed: {code(error)}"] + tips
             result = Path(tmp) / city.slug
             stats = json.loads((result / "summary.json").read_text(encoding="utf-8"))
             (OUT / city.slug).mkdir(parents=True, exist_ok=True)
             for name in ("map.png", "map.html"):
                 shutil.copy(result / name, OUT / city.slug / name)
     except Exception as exc:  # noqa: BLE001 - fallos de red o de datos quedan en el resumen
-        return False, head + ["", f"❌ Preview failed: {clean(type(exc).__name__)}: {clean(exc)}"]
+        return False, head + ["", f"❌ Preview failed: {code(f'{type(exc).__name__}: {exc}')}"]
 
     status = "✅ Map generated." if landsat >= MIN_SCENES else (
         f"⚠️ Map generated from fewer than {MIN_SCENES} Landsat scenes: treat it as weak."
@@ -182,7 +188,7 @@ def main(argv: list[str]) -> int:
         failed |= not ok
         lines += section + [""]
     if len(paths) > MAX_CITIES:
-        skipped = ", ".join(clean(p.name) for p in paths[MAX_CITIES:])
+        skipped = ", ".join(code(p.name) for p in paths[MAX_CITIES:])
         lines.append(f"Only {MAX_CITIES} cities are previewed per pull request. Skipped: {skipped}.")
     text = "\n".join(lines) + "\n"
     print(text)
