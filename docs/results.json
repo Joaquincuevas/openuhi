@@ -51,6 +51,8 @@
     "hotspot_area_open_land_km2": 1.06,
     "green_frac_hotspots": 0.072,
     "green_frac_rest_urban": 0.123,
-    "n_landsat_scenes": 15
+    "n_landsat_scenes": 15,
+    "osm": true,
+    "updated_utc": "2026-12-25"
   }
 }
