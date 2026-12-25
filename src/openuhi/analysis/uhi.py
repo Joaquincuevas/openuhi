@@ -135,18 +135,82 @@ def add_urban_metrics(cells: gpd.GeoDataFrame, layers: UrbanLayers) -> gpd.GeoDa
     return cells
 
 
+def add_population(cells: gpd.GeoDataFrame, pop: xr.DataArray) -> gpd.GeoDataFrame:
+    """Suma la población de un ráster de conteos por celda conservando el total por área.
+
+    Cada píxel válido se reparte entre las celdas que intersecta según la fracción de área
+    compartida (nunca interpola conteos como superficie continua). Las celdas sin ningún píxel
+    válido quedan en ``NaN``, no en cero.
+    """
+    import shapely
+
+    cells = cells.copy()
+    if cells.empty:
+        cells["pop"] = np.array([], dtype="float64")
+        return cells
+
+    vals = np.asarray(pop.values, dtype="float64")
+    xs = np.asarray(pop.coords["x"].values, dtype="float64")
+    ys = np.asarray(pop.coords["y"].values, dtype="float64")
+    rows, cols = np.nonzero(np.isfinite(vals))
+    if rows.size == 0:
+        cells["pop"] = np.nan
+        return cells
+
+    dx = abs(float(xs[1] - xs[0])) if xs.size > 1 else abs(float(pop.rio.transform().a))
+    dy = abs(float(ys[1] - ys[0])) if ys.size > 1 else abs(float(pop.rio.transform().e))
+    pix_boxes = shapely.box(
+        xs[cols] - dx / 2, ys[rows] - dy / 2, xs[cols] + dx / 2, ys[rows] + dy / 2
+    )
+    src_crs = pop.rio.crs if hasattr(pop, "rio") else None
+    if src_crs is not None and cells.crs is not None and src_crs != cells.crs:
+        pix_polys = gpd.GeoSeries(pix_boxes, crs=src_crs).to_crs(cells.crs).to_numpy()
+    else:
+        pix_polys = pix_boxes
+
+    cell_geoms = cells.geometry.to_numpy()
+    pix_areas = shapely.area(pix_polys)
+    pix_vals = vals[rows, cols]
+
+    tree = shapely.STRtree(cell_geoms)
+    p_idx, c_idx = tree.query(pix_polys, predicate="intersects")
+    out = np.full(len(cells), np.nan, dtype="float64")
+    if p_idx.size == 0:
+        cells["pop"] = out
+        return cells
+
+    inter_area = shapely.area(shapely.intersection(pix_polys[p_idx], cell_geoms[c_idx]))
+    pos = inter_area > 0
+    if not np.any(pos):
+        cells["pop"] = out
+        return cells
+
+    p_pos, c_pos = p_idx[pos], c_idx[pos]
+    contrib = pix_vals[p_pos] * (inter_area[pos] / pix_areas[p_pos])
+    totals = np.zeros(len(cells), dtype="float64")
+    has_data = np.zeros(len(cells), dtype=bool)
+    np.add.at(totals, c_pos, contrib)
+    has_data[c_pos] = True
+    out[has_data] = totals[has_data]
+    cells["pop"] = out
+    return cells
+
+
 def split_hotspots(cells: pd.DataFrame, cfg: AnalysisConfig) -> tuple[pd.Series, pd.Series] | None:
     """Separa las micro-islas de las zonas calientes en terreno abierto (pistas, patios de carga, sitios eriazos).
 
     WorldCover cuenta el pavimento como construido, así que la máscara urbana no las distingue. Pocos edificios en
     OpenStreetMap no bastan para decidirlo: en muchos barrios nadie ha dibujado las casas, pero sí las calles. Por
-    eso una zona es terreno abierto solo si tiene pocos edificios **y** pocas calles; ante la duda, queda como
-    micro-isla. Devuelve ``None`` si no hay datos de OpenStreetMap con que decidir.
+    eso una zona es terreno abierto solo si tiene pocos edificios **y** pocas calles (y, cuando hay población,
+    menos de ``pop_min`` residentes estimados por celda); ante la duda, queda como micro-isla. Devuelve ``None``
+    si no hay datos de OpenStreetMap con que decidir.
     """
     needed = ("building_frac", "road_density_km_km2")
     if any(name not in cells or not (cells[name] > 0).any() for name in needed):
         return None
     open_land = (cells["building_frac"] < cfg.building_min) & (cells["road_density_km_km2"] < cfg.road_min)
+    if "pop" in cells:
+        open_land = open_land & ~(cells["pop"] >= cfg.pop_min)
     return cells["hotspot"] & ~open_land, cells["hotspot"] & open_land
 
 
@@ -193,4 +257,13 @@ def summary(uhi: xr.DataArray, cells: gpd.GeoDataFrame, cfg: AnalysisConfig | No
         out["green_frac_hotspots"] = round(float(cells.loc[cells.hotspot, "green_frac"].mean()), 3)
         rest = cells.urban & ~cells.hotspot
         out["green_frac_rest_urban"] = round(float(cells.loc[rest, "green_frac"].mean()), 3)
+    if "pop" in cells and cells["pop"].notna().any():
+        exposed = split[0] if split is not None else cells["hotspot"]
+        out["pop_total"] = round(float(cells["pop"].sum()))
+        if not exposed.any():
+            out["pop_exposed"] = 0
+        elif cells.loc[exposed, "pop"].notna().any():
+            out["pop_exposed"] = round(float(cells.loc[exposed, "pop"].sum()))
+        else:
+            out["pop_exposed"] = None
     return out

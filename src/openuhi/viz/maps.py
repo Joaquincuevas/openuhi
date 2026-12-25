@@ -24,6 +24,7 @@ LABELS = {
     "gi_star": "Gi* (z)",
     "green_frac": "Green fraction",
     "building_frac": "Built fraction",
+    "pop": "Residents (est.)",
 }
 # Buscador de direcciones del mapa. Política de uso: https://operations.osmfoundation.org/policies/nominatim/
 # (sin autocompletar, 1 consulta por segundo, con atribución). ``None`` lo quita del mapa.

@@ -68,6 +68,7 @@ TEXTS = {
         "n_hotspots": "Hotspot cells",
         "area_km2": "Hotspot area (km²)",
         "open_land": "Hotspot cells on open land",
+        "pop_exposed": "Hotspots (residents, modelled estimate)",
         "missing": "not available",
         "source": "Source of these figures: [results.json]({link}).",
         "how": "How to read this map",
@@ -163,6 +164,7 @@ TEXTS = {
         "n_hotspots": "Celdas calientes",
         "area_km2": "Área caliente (km²)",
         "open_land": "Celdas calientes en terreno abierto",
+        "pop_exposed": "Zonas calientes (residentes, estimación modelada)",
         "missing": "no disponible",
         "source": "Fuente de estas cifras: [results.json]({link}).",
         "how": "Cómo leer este mapa",
@@ -223,6 +225,13 @@ def _number(value, t: dict) -> str:
     return t["missing"] if value is None else str(value).replace(".", t["decimal"])
 
 
+def _hundreds(value, t: dict) -> str:
+    """Redondea conteos de personas a centenas para lectura humana."""
+    rounded = int(round(value, -2))
+    sep = "." if t["decimal"] == "," else ","
+    return f"{rounded:,}".replace(",", sep)
+
+
 def _dataset(page: dict, stats: dict, meta: dict, site_url: str, lang: str) -> dict:
     """JSON-LD ``Dataset`` de schema.org solo con campos que tenemos. Sin ``license``: no está documentada."""
     t = TEXTS[lang]
@@ -253,9 +262,13 @@ def _dataset(page: dict, stats: dict, meta: dict, site_url: str, lang: str) -> d
             ("n_hotspots", "n_hotspots"),
             ("hotspot_area_km2", "area_km2"),
             ("n_hotspots_open_land", "open_land"),
+            ("pop_exposed", "pop_exposed"),
         )
         if stats.get(key) is not None
     ]
+    for item in measured:
+        if item["name"] == t["pop_exposed"]:
+            item["value"] = int(round(item["value"], -2))
     if measured:
         data["variableMeasured"] = measured
     return data
@@ -341,6 +354,9 @@ def city_page(slug: str, stats: dict, meta: dict, lang: str, root: Path, site_ur
     open_land = stats.get("n_hotspots_open_land")
     if open_land is not None:
         rows.append((t["open_land"], _number(open_land, t)))
+    pop_exposed = stats.get("pop_exposed")
+    if pop_exposed is not None:
+        rows.append((t["pop_exposed"], _hundreds(pop_exposed, t)))
     lines += ["", f"## {t['figures']}", "", f"| {t['figure']} | {t['value']} |", "|---|---:|"]
     lines += [f"| {label} | {value} |" for label, value in rows]
     lines += ["", t["source"].format(**links)]

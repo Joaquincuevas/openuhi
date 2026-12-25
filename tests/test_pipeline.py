@@ -38,7 +38,7 @@ def test_run_and_save(csv_city, scene, monkeypatch, tmp_path):
     cover[:, :15] = 60  # suelo desnudo, no urbano
     monkeypatch.setattr(satellite, "load_landcover", lambda city, like: cover)
 
-    res = run(csv_city, with_osm=False)
+    res = run(csv_city, with_osm=False, with_population=False)
     assert res.stats["city"] == csv_city.name
     assert res.stats["n_landsat_scenes"] == scene.attrs["n_scenes"]
     assert 0 < res.stats["n_urban_cells"] < res.stats["n_cells"]
@@ -56,7 +56,7 @@ def test_run_without_landcover(city, scene, monkeypatch):
     load = Mock(side_effect=RuntimeError("WorldCover unavailable"))
     monkeypatch.setattr(satellite, "load_landcover", load)
 
-    res = run(city, with_osm=False)
+    res = run(city, with_osm=False, with_population=False)
     load.assert_called_once()
     assert res.stats["n_urban_cells"] == res.stats["n_cells"] > 0
     assert res.stats["n_hotspots"] > 0

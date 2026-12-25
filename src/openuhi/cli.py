@@ -19,6 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("cities", nargs="+")
     r.add_argument("-o", "--out", default="output")
     r.add_argument("--no-osm", action="store_true", help="Omitir métricas OpenStreetMap")
+    r.add_argument("--no-population", action="store_true", help="Skip WorldPop population estimate")
     r.add_argument("--no-stations", action="store_true")
     sub.add_parser("cities", help="Lista ciudades incluidas")
     info = sub.add_parser("info", help="Muestra la configuración de una ciudad")
@@ -55,7 +56,12 @@ def main(argv: list[str] | None = None) -> int:
         from openuhi.pipeline import run
 
         for c in a.cities:
-            res = run(load_city(c), with_osm=not a.no_osm, with_stations=not a.no_stations)
+            res = run(
+                load_city(c),
+                with_osm=not a.no_osm,
+                with_stations=not a.no_stations,
+                with_population=not a.no_population,
+            )
             out = res.save(a.out)
             print(json.dumps(res.stats, indent=2, ensure_ascii=False))
             print(f"Resultados en {out}")
