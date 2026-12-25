@@ -4,11 +4,8 @@
 
 Type your city's name, check the box on a map and get its surface heat map and YAML file:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fyour_city.ipynb)
 
-Colab needs a Google account and takes about a minute on the first cell. Binder needs no account and
-takes 3–4 minutes to start, but mybinder.org's temporary outbound proxy currently blocks
-`planetarycomputer.microsoft.com`, so use Colab or a local install for now.
+Colab needs a free Google account.
 
 ## On your computer
 

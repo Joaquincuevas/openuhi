@@ -69,15 +69,11 @@ res.save("output")                  # map.html, map.png, cells.geojson, uhi.tif,
 
 En el navegador, haz el mapa de tu ciudad:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fyour_city.ipynb)
 
 O sigue el ejemplo de Valparaíso:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
 
-Colab requiere una cuenta de Google y tarda cerca de un minuto en la primera celda. Binder no requiere
-cuenta y tarda 3–4 minutos en arrancar, pero el proxy saliente temporal de mybinder.org bloquea hoy
-`planetarycomputer.microsoft.com`, así que por ahora usa Colab o una instalación local.
+Colab pide una cuenta gratuita de Google.
 
 ## Ciudades
 
