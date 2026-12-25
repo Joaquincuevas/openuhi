@@ -157,7 +157,7 @@ class MiRed(StationConnector):
 ## Limitaciones
 
 - La temperatura superficial **no** es temperatura del aire: mide techos y pavimento.
-- Landsat pasa a media mañana (cerca de las 10:00–10:15 hora solar media; la hora de reloj depende del huso horario y el horario de verano — 11:33–11:41 hora local / 14:33–14:41 UTC en las escenas de verano publicadas en Chile), así que no se observa la isla de calor nocturna.
+- Landsat pasa a media mañana, así que no se observa la isla de calor nocturna.
 - Los resultados aún no se validan con estaciones
   ([#29](https://github.com/Joaquincuevas/openuhi/issues/29)).
 

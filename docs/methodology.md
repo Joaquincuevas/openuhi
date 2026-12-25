@@ -76,16 +76,18 @@ interpolated as a continuous surface. Cells with no valid population pixels rema
 `summary.json` reports `pop_total` and `pop_exposed` (the sum of `pop` over hotspot cells that are not open
 land) only when the population layer is enabled. Hotspot cells with at least 100 estimated residents
 (`pop_min`, above the <60-resident spillover seen on Santiago airport runways and well below residential
-blocks) are never classified as open land, even when OpenStreetMap lacks buildings or roads. In
+blocks) are never classified as open land, even when OpenStreetMap lacks buildings or roads. Checked
+against Chile's [INE 2024 census](https://censo2024.ine.gob.cl/resultados/) by block, WorldPop 2025 is
+11.5 % higher across the Santiago bounding box and 18.6 % higher in Cerro Navia. In
 human-facing tables the figure is labelled "residents, modelled estimate" and rounded to the nearest hundred.
 
 ## Limitations
 
 - LST is the temperature of roofs and pavement, **not** of the air people breathe.
-- Landsat passes in the late morning (around 10:00–10:15 mean solar time; civil clock time depends on time
-  zone and daylight saving — in the published Chilean summer scenes, 14:33 UTC / 11:33 local over Santiago,
-  14:33–14:39 UTC over Valparaíso and 14:40–14:41 UTC over Concepción), so the night-time heat island is not
-  observed.
+- Landsat passes in the late morning (descending sun-synchronous orbit; about 09:50 mean solar time at
+  33–37° S, while civil clock time depends on time zone and daylight saving — in the published Chilean summer
+  scenes, 14:33 UTC / 11:33 local over Santiago, 14:33–14:39 UTC over Valparaíso and 14:40–14:41 UTC over
+  Concepción), so the night-time heat island is not observed.
 - Bare peri-urban soil can be hotter than the city in summer; hence the urban mask.
 - OpenStreetMap coverage varies between cities, which affects the context metrics.
 - Population counts are modelled estimates of where people sleep, not a direct count and not where people are

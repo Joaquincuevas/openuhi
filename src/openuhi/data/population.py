@@ -30,6 +30,9 @@ WORLDPOP_URL = (
 WORLDPOP_MIN_YEAR = 2015
 WORLDPOP_MAX_YEAR = 2030
 TIMEOUT_S = 60
+# Límite automático (100 MB): cubre PER (57), CHL (63), COL (64) y ARG (98 MB) y evita
+# descargas grandes sin aviso en MEX (153), BRA (480) o USA (1514 MB).
+AUTO_DOWNLOAD_MAX_BYTES = 100_000_000
 
 # ISO 3166-1 alfa-2 -> alfa-3 (sin dependencias externas).
 ISO2_TO_ISO3: dict[str, str] = {
@@ -115,8 +118,30 @@ def _supports_range(url: str, timeout: float = 15.0) -> bool:
         return resp.status_code == 206
 
 
+def _parse_content_length(value: str | None) -> int | None:
+    """Convierte el encabezado Content-Length a entero positivo, o None si falta o no es válido."""
+    if not value:
+        return None
+    try:
+        n = int(value)
+    except ValueError:
+        return None
+    return n if n > 0 else None
+
+
+def _remote_size(url: str, timeout: float = 15.0) -> int | None:
+    """Tamaño en bytes informado por Content-Length mediante HEAD, o None si no se informa."""
+    try:
+        resp = requests.head(url, timeout=timeout, allow_redirects=True)
+    except requests.RequestException:
+        return None
+    if resp.status_code >= 400:
+        return None
+    return _parse_content_length(resp.headers.get("Content-Length"))
+
+
 def _download_once(url: str, dest: Path, timeout: float = TIMEOUT_S) -> Path:
-    """Descarga ``url`` en ``dest`` de forma atómica si todavía no existe en caché."""
+    """Descarga ``url`` en ``dest`` de forma atómica verificando Content-Length."""
     if dest.exists() and dest.stat().st_size > 0:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -124,10 +149,17 @@ def _download_once(url: str, dest: Path, timeout: float = TIMEOUT_S) -> Path:
     try:
         with requests.get(url, stream=True, timeout=timeout) as resp:
             resp.raise_for_status()
+            expected = _parse_content_length(resp.headers.get("Content-Length"))
+            received = 0
             with tmp.open("wb") as fh:
                 for chunk in resp.iter_content(chunk_size=1 << 20):
                     if chunk:
                         fh.write(chunk)
+                        received += len(chunk)
+            if received == 0:
+                raise OSError(f"Descarga vacía desde {url}")
+            if expected is not None and received != expected:
+                raise OSError(f"Descarga incompleta desde {url}: {received} de {expected} bytes")
         tmp.replace(dest)
     except Exception:
         tmp.unlink(missing_ok=True)
@@ -174,19 +206,34 @@ def load_population(
     city: CityConfig,
     bbox: tuple[float, float, float, float] | None = None,
     cache_dir: Path | None = None,
-) -> xr.DataArray:
-    """Carga la ventana de población WorldPop (100 m) que cubre ``bbox`` (por defecto, la ciudad)."""
+    max_bytes: int | None = AUTO_DOWNLOAD_MAX_BYTES,
+) -> xr.DataArray | None:
+    """Carga la ventana de población WorldPop (100 m) que cubre ``bbox`` (por defecto, la ciudad).
+
+    Si el servidor no soporta HTTP 206 por rango y el archivo supera ``max_bytes`` (cuando no es
+    ``None``), registra una línea indicando el tamaño y cómo incluirlo y devuelve ``None``.
+    """
     bbox = bbox or city.bbox
     year = population_year(city)
+    iso3 = country_iso3(city.country)
     url = worldpop_url(city.country, year)
     cached = (cache_dir or default_cache_dir()) / Path(url).name
     if cached.exists() and cached.stat().st_size > 0:
         return _read_window(cached, bbox, year, url)
     if _supports_range(url):
         return _read_window(url, bbox, year, url)
+    size = _remote_size(url)
+    if size is not None and max_bytes is not None and size > max_bytes:
+        log.warning(
+            "[%s] WorldPop para %s pesa %.1f MB (límite automático %.0f MB); se omite. "
+            "Usa --population o with_population=True para descargarlo.",
+            city.slug, iso3, size / 1e6, max_bytes / 1e6,
+        )
+        return None
+    size_txt = f"{size / 1e6:.1f} MB" if size is not None else "tamaño desconocido"
     log.info(
-        "[%s] El servidor de WorldPop no responde HTTP 206 por rango; descargando una vez a %s",
-        city.slug, cached,
+        "[%s] WorldPop sin lectura por rango; descargando %s (%s) una vez a %s",
+        city.slug, iso3, size_txt, cached,
     )
     _download_once(url, cached)
     return _read_window(cached, bbox, year, url)

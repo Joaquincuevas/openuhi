@@ -154,35 +154,113 @@ def test_country_iso3_and_worldpop_url(city):
         P.country_iso3("ZZ")
 
 
-def test_load_population_downloads_to_cache_when_no_range(city, tmp_path, monkeypatch):
-    """Si el servidor no soporta HTTP 206, descarga una vez a caché y lee solo la ventana."""
-    src_tif = tmp_path / "remote.tif"
+def _write_synthetic_tif(path: Path) -> bytes:
     transform = from_origin(-71.0, -33.0, 0.01, 0.01)
     arr = np.full((100, 100), 42.0, dtype="float32")
     arr[0:5, 0:5] = -99999.0
     with rasterio.open(
-        src_tif, "w", driver="GTiff", height=100, width=100, count=1,
+        path, "w", driver="GTiff", height=100, width=100, count=1,
         dtype="float32", crs="EPSG:4326", transform=transform, nodata=-99999.0,
     ) as dst:
         dst.write(arr, 1)
+    return path.read_bytes()
 
+
+class _FakeResp:
+    def __init__(self, chunks: list[bytes], content_length: str | None = None):
+        self._chunks = chunks
+        self.headers = {"Content-Length": content_length} if content_length is not None else {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def raise_for_status(self):
+        return None
+
+    def iter_content(self, chunk_size: int = 1 << 20):
+        yield from self._chunks
+
+
+def test_load_population_downloads_to_cache_when_no_range(city, tmp_path, monkeypatch, caplog):
+    """Si el servidor no soporta HTTP 206, anuncia el tamaño, descarga una vez a caché y lee la ventana."""
+    payload = _write_synthetic_tif(tmp_path / "remote.tif")
     downloads = []
     monkeypatch.setattr(P, "_supports_range", lambda url: False)
+    monkeypatch.setattr(P, "_remote_size", lambda url: 62_500_000)
 
     def fake_download(url, dest):
         downloads.append(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(src_tif.read_bytes())
+        dest.write_bytes(payload)
         return dest
 
     monkeypatch.setattr(P, "_download_once", fake_download)
     cache = tmp_path / "cache"
-    da1 = P.load_population(city, cache_dir=cache)
-    da2 = P.load_population(city, cache_dir=cache)
+    with caplog.at_level("INFO", logger="openuhi"):
+        da1 = P.load_population(city, cache_dir=cache)
+        da2 = P.load_population(city, cache_dir=cache)
     assert len(downloads) == 1  # segunda lectura usa la caché local
     assert da1.shape == da2.shape
-    assert da1.size < arr.size  # leyó solo la ventana, no todo el país
+    assert da1.size < 100 * 100  # leyó solo la ventana, no todo el país
     assert np.nanmean(da1.values) == pytest.approx(42.0)
+    assert any("62.5 MB" in rec.message for rec in caplog.records)
+
+
+def test_load_population_skips_over_limit_by_default(city, tmp_path, monkeypatch, caplog):
+    """Sobre el límite automático y sin forzar, no descarga y registra una línea con tamaño y opción."""
+    monkeypatch.setattr(P, "_supports_range", lambda url: False)
+    monkeypatch.setattr(P, "_remote_size", lambda url: P.AUTO_DOWNLOAD_MAX_BYTES + 50_000_000)
+    called = []
+    monkeypatch.setattr(P, "_download_once", lambda *a, **k: called.append(a))
+    cache = tmp_path / "cache"
+    with caplog.at_level("WARNING", logger="openuhi"):
+        out = P.load_population(city, cache_dir=cache)
+    assert out is None
+    assert not called
+    assert len(caplog.records) == 1
+    msg = caplog.records[0].message
+    assert "150.0 MB" in msg
+    assert "--population" in msg
+
+
+def test_load_population_downloads_over_limit_when_forced(city, tmp_path, monkeypatch):
+    """Con max_bytes=None (--population / with_population=True), descarga aunque supere el límite."""
+    payload = _write_synthetic_tif(tmp_path / "remote.tif")
+    monkeypatch.setattr(P, "_supports_range", lambda url: False)
+    monkeypatch.setattr(P, "_remote_size", lambda url: P.AUTO_DOWNLOAD_MAX_BYTES + 500_000_000)
+    monkeypatch.setattr(P.requests, "get", lambda *a, **k: _FakeResp([payload], str(len(payload))))
+    cache = tmp_path / "cache"
+    da = P.load_population(city, cache_dir=cache, max_bytes=None)
+    assert da is not None
+    assert np.nanmean(da.values) == pytest.approx(42.0)
+
+
+def test_load_population_unknown_content_length(city, tmp_path, monkeypatch, caplog):
+    """Si el servidor omite Content-Length, no falla, avisa tamaño desconocido y guarda en caché."""
+    payload = _write_synthetic_tif(tmp_path / "remote.tif")
+    monkeypatch.setattr(P, "_supports_range", lambda url: False)
+    monkeypatch.setattr(P, "_remote_size", lambda url: None)
+    monkeypatch.setattr(P.requests, "get", lambda *a, **k: _FakeResp([payload], content_length=None))
+    cache = tmp_path / "cache"
+    with caplog.at_level("INFO", logger="openuhi"):
+        da = P.load_population(city, cache_dir=cache)
+    assert da is not None
+    assert np.nanmean(da.values) == pytest.approx(42.0)
+    assert any("tamaño desconocido" in rec.message for rec in caplog.records)
+
+
+def test_download_once_rejects_truncated_download(tmp_path, monkeypatch):
+    """Una descarga truncada falla y no deja ningún archivo en la caché."""
+    payload = b"x" * 100
+    monkeypatch.setattr(P.requests, "get", lambda *a, **k: _FakeResp([payload[:60]], content_length="100"))
+    dest = tmp_path / "cache" / "chl.tif"
+    with pytest.raises(OSError, match="incompleta"):
+        P._download_once("https://example.invalid/chl.tif", dest)
+    assert not dest.exists()
+    assert not dest.with_suffix(".tif.part").exists()
 
 
 def test_analyze_population_failure_warns_and_continues(city, rasters, monkeypatch, caplog):
@@ -205,7 +283,11 @@ def test_tooltip_shows_residents_when_pop_present(city, rasters):
     assert "Residents (est.)" in tooltip.aliases
 
 
-def test_cli_no_population_flag(monkeypatch):
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [([], "auto"), (["--population"], True), (["--no-population"], False)],
+)
+def test_cli_population_flags(monkeypatch, extra, expected):
     seen = {}
 
     class _Fake:
@@ -220,8 +302,8 @@ def test_cli_no_population_flag(monkeypatch):
         return _Fake()
 
     monkeypatch.setattr(pipeline, "run", fake_run)
-    assert cli.main(["run", "santiago", "--no-population"]) == 0
-    assert seen["with_population"] is False
+    assert cli.main(["run", "santiago", *extra]) == 0
+    assert seen["with_population"] is expected
 
 
 def test_city_page_shows_population_row_only_when_present(tmp_path):

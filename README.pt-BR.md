@@ -157,7 +157,7 @@ class MinhaRede(StationConnector):
 ## Limitações
 
 - A temperatura de superfície **não** é a temperatura do ar: mede telhados e pavimento.
-- O Landsat passa no fim da manhã (por volta das 10:00–10:15 hora solar média; a hora do relógio depende do fuso horário e do horário de verão — 11:33–11:41 hora local / 14:33–14:41 UTC nas cenas de verão publicadas no Chile), então a ilha de calor noturna não é observada.
+- O Landsat passa no meio da manhã, então a ilha de calor noturna não é observada.
 - Os resultados ainda não foram validados com estações
   ([#29](https://github.com/Joaquincuevas/openuhi/issues/29)).
 

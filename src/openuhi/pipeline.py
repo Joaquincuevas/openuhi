@@ -6,6 +6,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 import geopandas as gpd
 import xarray as xr
@@ -66,7 +67,7 @@ def run(
     city: CityConfig,
     with_osm: bool = True,
     with_stations: bool = True,
-    with_population: bool = True,
+    with_population: bool | Literal["auto"] = "auto",
 ) -> CityResult:
     from openuhi.data import satellite as S
 
@@ -105,7 +106,7 @@ def analyze(
     with_osm: bool = False,
     with_stations: bool = False,
     estimated: xr.DataArray | None = None,
-    with_population: bool = False,
+    with_population: bool | Literal["auto"] = False,
 ) -> CityResult:
     """Análisis puro a partir de rásters ya cargados (útil para tests y datos propios)."""
     gap_rmse = lst.attrs.get("gap_rmse_c")
@@ -120,12 +121,15 @@ def analyze(
         extent = tuple(float(v) for v in cells.to_crs("EPSG:4326").total_bounds)
         cells = A.add_urban_metrics(cells, load_urban_layers(city, extent))
     if with_population:
-        from openuhi.data.population import load_population
+        from openuhi.data.population import AUTO_DOWNLOAD_MAX_BYTES, load_population
 
         log.info("[%s] Población WorldPop…", city.slug)
         try:
             extent = tuple(float(v) for v in cells.to_crs("EPSG:4326").total_bounds)
-            cells = A.add_population(cells, load_population(city, extent))
+            max_bytes = AUTO_DOWNLOAD_MAX_BYTES if with_population == "auto" else None
+            pop = load_population(city, extent, max_bytes=max_bytes)
+            if pop is not None:
+                cells = A.add_population(cells, pop)
         except Exception as e:  # noqa: BLE001 - la población es opcional
             log.warning("[%s] Población no disponible (%s); se omite", city.slug, e)
     stations = station_data(city) if with_stations and city.stations else None

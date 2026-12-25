@@ -94,7 +94,7 @@ TEXTS = {
         "limits": "Limits",
         "limit_items": [
             "This is the temperature of the **surface** (roofs, pavement, ground), not of the air.",
-            "Daytime only: Landsat passes in the late morning (~10:00–10:15 mean solar time; civil clock time depends on time zone and daylight saving, e.g. 11:33–11:41 local in the Chilean summer scenes), so the night is not observed.",
+            "Daytime only: Landsat passes in the late morning, so the night is not observed.",
             "Not yet validated against weather stations ([issue #29]({issue})).",
             "See all [limitations]({methodology}#limitations).",
         ],
@@ -194,7 +194,7 @@ TEXTS = {
         "limits": "Límites",
         "limit_items": [
             "Es la temperatura de la **superficie** (techos, pavimento, suelo), no la del aire.",
-            "Solo de día: Landsat pasa a media mañana (~10:00–10:15 hora solar media; la hora de reloj depende del huso y del horario de verano, p. ej. 11:33–11:41 local en las escenas de verano de Chile), así que no observa la noche.",
+            "Solo de día: Landsat pasa a media mañana, así que no observa la noche.",
             "Todavía no está validado con estaciones meteorológicas ([issue #29]({issue})).",
             "Ver todas las [limitaciones, en inglés]({methodology}#limitations).",
         ],
