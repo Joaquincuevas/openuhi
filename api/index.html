@@ -1194,7 +1194,7 @@
 
 
 <h2 id="openuhi.pipeline.analyze" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">openuhi</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">analyze</span><span class="p">(</span><span class="n">city</span><span class="p">,</span> <span class="n">lst</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">landcover</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">with_osm</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">with_stations</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">openuhi</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">analyze</span><span class="p">(</span><span class="n">city</span><span class="p">,</span> <span class="n">lst</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">landcover</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">with_osm</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">with_stations</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">estimated</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 </h2>
 
@@ -1331,7 +1331,7 @@
 
 
 <h3 id="openuhi.analysis.uhi.grid_cells" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">grid_cells</span><span class="p">(</span><span class="n">lst</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">uhi</span><span class="p">,</span> <span class="n">cfg</span><span class="p">,</span> <span class="n">crs</span><span class="p">,</span> <span class="n">landcover</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">grid_cells</span><span class="p">(</span><span class="n">lst</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">uhi</span><span class="p">,</span> <span class="n">cfg</span><span class="p">,</span> <span class="n">crs</span><span class="p">,</span> <span class="n">landcover</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">estimated</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 </h3>
 
@@ -1340,7 +1340,8 @@
 
         <p>Agrega los rásters a celdas de <code>grid_size</code> m y detecta micro-islas (Gi*).</p>
 <p>Con <code>landcover</code> el Gi* se calcula solo entre celdas urbanas (fracción construida &gt;= <code>urban_min</code>):
-las micro-islas son zonas de la ciudad más calientes que el resto de la ciudad, no cerros secos.</p>
+las micro-islas son zonas de la ciudad más calientes que el resto de la ciudad, no cerros secos.
+<code>estimated</code> marca los píxeles con LST estimada (<code>satellite.fill_lst_gaps</code>) y llega como fracción por celda.</p>
 
 
     </div>
