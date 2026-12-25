@@ -19,7 +19,8 @@ areas ([US EPA](https://www.epa.gov/heatislands/learn-about-heat-island-effects)
 *which blocks* run hottest, so trees, shade and cool roofs can go where they help most.
 
 !!! warning "Surface temperature is not air temperature"
-    OpenUHI maps *land surface* temperature around 10:30 local time. Read the
+    OpenUHI maps *land surface* temperature in the late morning (~10:00–10:15 mean solar time;
+    civil clock time varies by time zone and daylight saving). Read the
     [limitations](methodology.md#limitations) before drawing conclusions.
 
 ```mermaid

@@ -82,7 +82,10 @@ human-facing tables the figure is labelled "residents, modelled estimate" and ro
 ## Limitations
 
 - LST is the temperature of roofs and pavement, **not** of the air people breathe.
-- Landsat passes around 10:30 local time, so the night-time heat island is not observed.
+- Landsat passes in the late morning (around 10:00–10:15 mean solar time; civil clock time depends on time
+  zone and daylight saving — in the published Chilean summer scenes, 14:33 UTC / 11:33 local over Santiago,
+  14:33–14:39 UTC over Valparaíso and 14:40–14:41 UTC over Concepción), so the night-time heat island is not
+  observed.
 - Bare peri-urban soil can be hotter than the city in summer; hence the urban mask.
 - OpenStreetMap coverage varies between cities, which affects the context metrics.
 - Population counts are modelled estimates of where people sleep, not a direct count and not where people are
