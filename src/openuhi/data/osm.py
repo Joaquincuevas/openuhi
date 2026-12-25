@@ -54,6 +54,8 @@ def _features(bbox: tuple[float, float, float, float], tags: dict, geom_types: s
             log.warning("%s does not answer; trying %s", ox.settings.overpass_url, FALLBACK_OVERPASS_URL)
             # Queda puesto para las capas siguientes, que tampoco llegarían al principal.
             ox.settings.overpass_url = FALLBACK_OVERPASS_URL
+            # Sin turnos que esperar: osmnx lee "Currently running queries" en su estado y espera para siempre.
+            ox.settings.overpass_rate_limit = False
             gdf = ox.features.features_from_bbox(bbox=bbox, tags=tags)
     except ox._errors.InsufficientResponseError:
         return gpd.GeoDataFrame(geometry=[], crs="EPSG:4326")

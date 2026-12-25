@@ -105,6 +105,7 @@ def test_load_urban_layers_propagates_unexpected_errors(monkeypatch):
 def test_overpass_falls_back_to_a_second_server(monkeypatch, source, error):
     main = "https://overpass-api.de/api"
     monkeypatch.setattr(ox.settings, "overpass_url", main)
+    monkeypatch.setattr(ox.settings, "overpass_rate_limit", True)
     servers = []
 
     def fetch(**_):
@@ -118,10 +119,12 @@ def test_overpass_falls_back_to_a_second_server(monkeypatch, source, error):
     # Un solo intento contra el principal: las capas siguientes van directo al respaldo.
     assert servers == [main] + [FALLBACK_OVERPASS_URL] * 3
     assert len(layers.buildings) == 2
+    assert ox.settings.overpass_rate_limit is False
 
 
 def test_overpass_reports_the_error_when_both_servers_fail(monkeypatch):
     monkeypatch.setattr(ox.settings, "overpass_url", "https://overpass-api.de/api")
+    monkeypatch.setattr(ox.settings, "overpass_rate_limit", True)
     fetch = Mock(side_effect=requests.ConnectionError("refused"))
     monkeypatch.setattr(ox.features, "features_from_bbox", fetch)
     with pytest.raises(requests.ConnectionError, match="refused"):
