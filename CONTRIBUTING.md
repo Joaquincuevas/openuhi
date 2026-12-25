@@ -7,6 +7,8 @@
 [add a city](https://joaquincuevas.github.io/openuhi/add-city/) and
 [write a connector](https://joaquincuevas.github.io/openuhi/connectors/).*
 
+*New here? [Your first pull request](docs/first-contribution.md), from the browser.*
+
 1. Elige un issue: [first-timers-only](https://github.com/Joaquincuevas/openuhi/labels/first-timers-only) · [good first issue](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue) · [help wanted](https://github.com/Joaquincuevas/openuhi/labels/help%20wanted) · [hoja de ruta](ROADMAP.md).
 2. Comenta en el issue (*"I'd like to work on this"* o `/take` basta): un bot te lo **asigna al instante** si está libre.
 3. Fork → rama → PR con `Closes #N`.
