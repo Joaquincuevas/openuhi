@@ -5,11 +5,19 @@ from unittest.mock import Mock, call
 import geopandas as gpd
 import osmnx as ox
 import pytest
+import requests
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
 from shapely.testing import assert_geometries_equal
 
 from openuhi import load_city
-from openuhi.data.osm import BUILDING_TAGS, GREEN_TAGS, ROAD_TAGS, UrbanLayers, load_urban_layers
+from openuhi.data.osm import (
+    BUILDING_TAGS,
+    FALLBACK_OVERPASS_URL,
+    GREEN_TAGS,
+    ROAD_TAGS,
+    UrbanLayers,
+    load_urban_layers,
+)
 
 
 @pytest.fixture
@@ -91,6 +99,34 @@ def test_load_urban_layers_propagates_unexpected_errors(monkeypatch):
     monkeypatch.setattr(ox.features, "features_from_bbox", fetch)
     with pytest.raises(RuntimeError, match="unexpected error"):
         load_urban_layers(load_city("santiago"))
+
+
+@pytest.mark.parametrize("error", [requests.ConnectionError("refused"), requests.ReadTimeout("slow")])
+def test_overpass_falls_back_to_a_second_server(monkeypatch, source, error):
+    main = "https://overpass-api.de/api"
+    monkeypatch.setattr(ox.settings, "overpass_url", main)
+    servers = []
+
+    def fetch(**_):
+        servers.append(ox.settings.overpass_url)
+        if ox.settings.overpass_url == main:
+            raise error
+        return source
+
+    monkeypatch.setattr(ox.features, "features_from_bbox", fetch)
+    layers = load_urban_layers(load_city("santiago"))
+    # Un solo intento contra el principal: las capas siguientes van directo al respaldo.
+    assert servers == [main] + [FALLBACK_OVERPASS_URL] * 3
+    assert len(layers.buildings) == 2
+
+
+def test_overpass_reports_the_error_when_both_servers_fail(monkeypatch):
+    monkeypatch.setattr(ox.settings, "overpass_url", "https://overpass-api.de/api")
+    fetch = Mock(side_effect=requests.ConnectionError("refused"))
+    monkeypatch.setattr(ox.features, "features_from_bbox", fetch)
+    with pytest.raises(requests.ConnectionError, match="refused"):
+        load_urban_layers(load_city("santiago"))
+    assert fetch.call_count == 2
 
 
 def test_urban_layers_to_crs_does_not_mutate_inputs(source):
