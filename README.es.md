@@ -84,7 +84,8 @@ O sigue el ejemplo de Valparaíso:
 | Valparaíso | 🇨🇱 Chile | 3,32 °C | 9,04 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
 | **Tu ciudad** | 🌎 | | | [agrégala](#agrega-tu-ciudad-en-5-minutos) | |
 
-<sub>Verano 2024–25, Landsat 8/9. La temperatura de referencia y la grilla difieren por ciudad, así
+<sub>Verano 2024–25, Landsat 8/9. Cerca de la mitad de Concepción es
+[estimada](https://joaquincuevas.github.io/openuhi/methodology/#1-land-surface-temperature-lst) (en inglés): el producto satelital tiene un vacío ahí. La temperatura de referencia y la grilla difieren por ciudad, así
 que comparar ciudades es solo indicativo. Fuente:
 [`docs/results.json`](https://github.com/Joaquincuevas/openuhi/blob/main/docs/results.json).</sub>
 
