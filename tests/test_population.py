@@ -314,13 +314,13 @@ def test_city_page_shows_population_row_only_when_present(tmp_path):
     spec.loader.exec_module(hooks)
 
     without = hooks.city_page("nueva", {"city": "Nueva", "n_hotspots": 5}, {}, "en", tmp_path, "https://example.org/")
-    assert "residents, modelled estimate" not in without.lower()
+    assert "worldpop" not in without.lower()
 
     with_pop = hooks.city_page(
         "nueva", {"city": "Nueva", "n_hotspots": 5, "pop_exposed": 123456}, {}, "en", tmp_path, "https://example.org/"
     )
-    assert "| Hotspots (residents, modelled estimate) | 123,500 |" in with_pop
+    assert "| Residents in hotspots (modelled estimate) | 123,500 |" in with_pop and "WorldPop" in with_pop
     with_pop_es = hooks.city_page(
         "nueva", {"city": "Nueva", "n_hotspots": 5, "pop_exposed": 123456}, {}, "es", tmp_path, "https://example.org/"
     )
-    assert "| Zonas calientes (residentes, estimación modelada) | 123.500 |" in with_pop_es
+    assert "| Residentes en zonas calientes (estimación modelada) | 123.500 |" in with_pop_es and "WorldPop" in with_pop_es

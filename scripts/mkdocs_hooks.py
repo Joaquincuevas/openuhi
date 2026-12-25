@@ -68,7 +68,13 @@ TEXTS = {
         "n_hotspots": "Hotspot cells",
         "area_km2": "Hotspot area (km²)",
         "open_land": "Hotspot cells on open land",
-        "pop_exposed": "Hotspots (residents, modelled estimate)",
+        "pop_exposed": "Residents in hotspots (modelled estimate)",
+        "pop_note": (
+            "Residents are a modelled estimate of where people sleep, from "
+            "[WorldPop](https://doi.org/10.5258/SOTON/WP00839) "
+            "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), adapted to this grid: "
+            "[how it is worked out]({methodology}#7-population-exposure)."
+        ),
         "missing": "not available",
         "source": "Source of these figures: [results.json]({link}).",
         "how": "How to read this map",
@@ -164,7 +170,13 @@ TEXTS = {
         "n_hotspots": "Celdas calientes",
         "area_km2": "Área caliente (km²)",
         "open_land": "Celdas calientes en terreno abierto",
-        "pop_exposed": "Zonas calientes (residentes, estimación modelada)",
+        "pop_exposed": "Residentes en zonas calientes (estimación modelada)",
+        "pop_note": (
+            "Los residentes son una estimación modelada de dónde duerme la gente, de "
+            "[WorldPop](https://doi.org/10.5258/SOTON/WP00839) "
+            "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), adaptada a esta grilla: "
+            "[cómo se calcula, en inglés]({methodology}#7-population-exposure)."
+        ),
         "missing": "no disponible",
         "source": "Fuente de estas cifras: [results.json]({link}).",
         "how": "Cómo leer este mapa",
@@ -360,6 +372,8 @@ def city_page(slug: str, stats: dict, meta: dict, lang: str, root: Path, site_ur
     lines += ["", f"## {t['figures']}", "", f"| {t['figure']} | {t['value']} |", "|---|---:|"]
     lines += [f"| {label} | {value} |" for label, value in rows]
     lines += ["", t["source"].format(**links)]
+    if pop_exposed is not None:
+        lines += ["", t["pop_note"].format(**links)]
 
     how = [item.format(**links) for item in t["how_items"]]
     size = (meta.get("analysis") or {}).get("grid_size")
