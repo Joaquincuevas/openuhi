@@ -67,13 +67,13 @@ res.cells.query("hotspot").head()   # celdas calientes con NDVI y fracciones ver
 res.save("output")                  # map.html, map.png, cells.geojson, uhi.tif, summary.json
 ```
 
-¿Sin instalar nada? Haz el mapa de tu ciudad en el navegador:
+En el navegador, haz el mapa de tu ciudad:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fyour_city.ipynb)
 
 O sigue el ejemplo de Valparaíso:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
+
+Colab pide una cuenta gratuita de Google.
 
 ## Ciudades
 

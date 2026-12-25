@@ -5,7 +5,8 @@ A city is a single YAML file. No code changes.
 **Optional: get the YAML from the browser.** This notebook finds the bounding box and UTM zone from the
 city's name, makes the map and writes the file for you. Then go to [step 4](#4-open-the-pull-request).
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fyour_city.ipynb)
+
+Colab needs a free Google account.
 
 ## 1. Create the file
 
