@@ -12,6 +12,9 @@ import pytest
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "build_gallery.py"
 
+if not SCRIPT_PATH.exists():  # la imagen Docker de CI solo copia src/ y tests/
+    pytest.skip("requiere el repositorio completo (scripts/)", allow_module_level=True)
+
 
 def _load_module():
     spec = importlib.util.spec_from_file_location("build_gallery", SCRIPT_PATH)
