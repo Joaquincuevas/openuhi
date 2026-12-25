@@ -69,6 +69,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}   # la punta de la rama: main puede avanzar mientras se calculan los mapas
       - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pyyaml && pip install --no-deps -e .
