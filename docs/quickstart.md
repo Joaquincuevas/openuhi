@@ -13,10 +13,10 @@ Colab needs a free Google account.
 
 ## On your computer
 
-Requires Python 3.11 or newer and git. OpenUHI is not on PyPI yet, so install it from GitHub:
+Requires Python 3.11 or newer. Install it from [PyPI](https://pypi.org/project/openuhi/):
 
 ```bash
-pip install git+https://github.com/Joaquincuevas/openuhi
+pip install openuhi
 openuhi cities                 # list bundled cities
 openuhi run valparaiso         # writes output/valparaiso/
 ```

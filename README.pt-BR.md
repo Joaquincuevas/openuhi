@@ -48,12 +48,12 @@ nas cidades por causa da ilha de calor urbana ([OMS](https://www.who.int/health-
 ## Início rápido
 
 ```bash
-pip install git+https://github.com/Joaquincuevas/openuhi
+pip install openuhi
 openuhi cities                      # cidades incluídas: slug, país, nome
 openuhi run valparaiso -o output    # → output/valparaiso/map.html
 ```
 
-Requer Python 3.11+ e git. O OpenUHI ainda não está no PyPI. As imagens vêm do
+Requer Python 3.11+. As imagens vêm do
 [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/); use `--no-osm` para um
 primeiro teste mais rápido, sem OpenStreetMap.
 
@@ -166,7 +166,7 @@ class MinhaRede(StationConnector):
 | Marco | O que inclui |
 |---|---|
 | ✅ Fase 1, Chile | Santiago, Valparaíso, Concepción |
-| 🚧 [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | Publicar no PyPI, CLI mais amigável, mais testes |
+| 🚧 [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | CLI mais amigável, mais testes |
 | 🚧 [Fase 2, América Latina](https://github.com/Joaquincuevas/openuhi/milestone/1) | Mais cidades; conectores SINCA, SMN, SENAMHI, INMET e outros |
 | 🔭 [Fase 3, global](https://github.com/Joaquincuevas/openuhi/milestone/2) | Monitoramento periódico, galeria automática, novas fontes |
 

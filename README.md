@@ -48,12 +48,12 @@ areas ([US EPA](https://www.epa.gov/heatislands/learn-about-heat-island-effects)
 ## Quickstart
 
 ```bash
-pip install git+https://github.com/Joaquincuevas/openuhi
+pip install openuhi
 openuhi cities                      # included cities: slug, country, name
 openuhi run valparaiso -o output    # → output/valparaiso/map.html
 ```
 
-Needs Python 3.11+ and git. OpenUHI is not on PyPI yet. Imagery comes from
+Needs Python 3.11+. Imagery comes from
 [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/); add `--no-osm` for a faster
 first run without OpenStreetMap.
 
@@ -170,7 +170,7 @@ class MyNetwork(StationConnector):
 | Milestone | Scope |
 |---|---|
 | ✅ Phase 1, Chile | Santiago, Valparaíso, Concepción |
-| 🚧 [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | Publish on PyPI, friendlier CLI, more tests |
+| 🚧 [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | Friendlier CLI, more tests |
 | 🚧 [Phase 2, Latin America](https://github.com/Joaquincuevas/openuhi/milestone/1) | More cities; SINCA, SMN, SENAMHI, INMET and other station connectors |
 | 🔭 [Phase 3, global](https://github.com/Joaquincuevas/openuhi/milestone/2) | Periodic monitoring, automatic gallery, new data sources |
 
