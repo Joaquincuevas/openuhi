@@ -65,8 +65,8 @@ jobs:
               if (!(await isFirstTimer(pr))) { core.info(`#${pr.number}: @${pr.user.login} no es su primer PR`); continue; }
               await comment(pr.number,
                 `${WELCOME}\nThanks for your first pull request, @${pr.user.login}! 🎉 We'll review it soon. ` +
-                `Make sure \`ruff check src tests && pytest -q\` passes; if you're adding a city, attach \`map.png\`.\n\n` +
-                `*¡Gracias por tu primer PR! Lo revisamos pronto. Revisa que \`ruff check src tests && pytest -q\` pase; si agregas una ciudad, adjunta el \`map.png\`.*`, 'welcome');
+                `Make sure \`ruff check src tests && pytest -q\` passes; if you're adding a city, its map preview appears under **Checks → City preview** once we approve the run.\n\n` +
+                `*¡Gracias por tu primer PR! Lo revisamos pronto. Revisa que \`ruff check src tests && pytest -q\` pase; si agregas una ciudad, la vista previa del mapa aparece en Checks → City preview cuando aprobemos la ejecución.*`, 'welcome');
             }
 
             // 2. Agradecimiento y siguiente issue tras un merge (últimos 7 días)
