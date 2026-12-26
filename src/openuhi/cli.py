@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("cities", help="Lista ciudades incluidas")
     info = sub.add_parser("info", help="Muestra la configuración de una ciudad")
     info.add_argument("city", help="Slug de una ciudad incluida o ruta a un archivo YAML")
+    info.add_argument("--json", action="store_true", help="Print the settings as one JSON object")
     sub.add_parser("connectors", help="Lista conectores de estaciones instalados")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -47,6 +48,22 @@ def main(argv: list[str] | None = None) -> int:
         except FileNotFoundError as exc:
             print(exc, file=sys.stderr)
             return 1
+
+        if a.json:
+            data = {
+                "slug": city.slug,
+                "name": city.name,
+                "country": city.country,
+                "bbox": city.bbox,
+                "crs": city.crs,
+                "period": {
+                    "start": city.period.start.isoformat(),
+                    "end": city.period.end.isoformat(),
+                },
+                "max_cloud": city.max_cloud,
+            }
+            print(json.dumps(data, indent=2, ensure_ascii=False))
+            return 0
 
         print(f"Ciudad: {city.name}")
         print(f"País: {city.country}")

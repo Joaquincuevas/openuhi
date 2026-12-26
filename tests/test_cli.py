@@ -1,4 +1,5 @@
 import io
+import json
 import subprocess
 import sys
 from importlib.metadata import version
@@ -61,6 +62,41 @@ def test_info_santiago(capsys):
         "Cobertura máxima de nubes: 15%",
     ]
     assert captured.err == ""
+
+
+def test_info_json(capsys):
+    assert cli.main(["info", "santiago", "--json"]) == 0
+
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == {
+        "slug": "santiago",
+        "name": "Santiago",
+        "country": "CL",
+        "bbox": [-70.82, -33.62, -70.5, -33.33],
+        "crs": "EPSG:32719",
+        "period": {"start": "2024-12-01", "end": "2025-03-15"},
+        "max_cloud": 15,
+    }
+    assert captured.err == ""
+
+
+def test_info_json_keeps_accents(tmp_path, capsys):
+    path = tmp_path / "city.yaml"
+    path.write_text(
+        "name: São Tomé\n"
+        "slug: sao-tome\n"
+        "country: ST\n"
+        "bbox: [6.6, 0.2, 6.8, 0.4]\n"
+        "crs: EPSG:32632\n"
+        "period: {start: 2025-01-01, end: 2025-02-01}\n",
+        encoding="utf-8",
+    )
+
+    assert cli.main(["info", str(path), "--json"]) == 0
+
+    out = capsys.readouterr().out
+    assert "São Tomé" in out
+    assert json.loads(out)["name"] == "São Tomé"
 
 
 def test_info_yaml_path(tmp_path, capsys):
