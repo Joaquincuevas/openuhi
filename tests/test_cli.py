@@ -89,6 +89,26 @@ def test_info_unknown_city(capsys):
     assert "santiago" in captured.err
 
 
+@pytest.mark.parametrize("cities", [["atlantis"], ["santiago", "atlantis"]])
+def test_run_unknown_city(monkeypatch, capsys, cities):
+    """Un nombre mal escrito se detecta antes de procesar cualquier ciudad."""
+    processed = []
+
+    def fake_run(city, **kwargs):
+        processed.append(city.slug)
+        return _FakeResult()
+
+    monkeypatch.setattr(pipeline, "run", fake_run)
+
+    assert cli.main(["run", *cities]) == 1
+
+    captured = capsys.readouterr()
+    assert processed == []
+    assert captured.out == ""
+    assert "Ciudad 'atlantis' no encontrada." in captured.err
+    assert "santiago" in captured.err
+
+
 def test_run_on_cp1252_console(monkeypatch):
     """La consola por defecto de Windows no puede codificar caracteres como '→'."""
     buf = io.BytesIO()
