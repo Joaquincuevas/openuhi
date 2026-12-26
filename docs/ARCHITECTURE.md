@@ -1,3 +1,7 @@
+---
+description: "How the OpenUHI Python code is organised: data flow from Landsat, Sentinel-2 and OpenStreetMap downloads to the surface heat map, module by module."
+---
+
 # Architecture
 
 One page to find your way around the code. For the science behind each step, see

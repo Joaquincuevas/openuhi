@@ -1,3 +1,7 @@
+---
+description: "Make your first open-source pull request from the browser: add your city's surface heat map to OpenUHI or pick a small task. Nothing to install."
+---
+
 # Your first pull request
 
 Two paths. Both run in the browser: you need a GitHub account and nothing installed.

@@ -1,3 +1,7 @@
+---
+description: "Show weather station air temperature next to the satellite surface temperature map: use the CSV and DMC connectors, or write your own in Python."
+---
+
 # Station connectors
 
 Connectors bring local air-temperature observations onto the map, next to the satellite surface

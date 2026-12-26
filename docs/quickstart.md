@@ -1,3 +1,7 @@
+---
+description: "Install OpenUHI and map the surface urban heat island of a city with Python and Landsat, on your computer or in the browser with Colab."
+---
+
 # Quickstart
 
 ## In the browser

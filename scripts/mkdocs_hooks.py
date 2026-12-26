@@ -1,4 +1,4 @@
-"""Genera la página de mapas y una página por ciudad a partir de ``docs/results.json`` y los YAML.
+"""Genera la página de mapas, los enlaces de la portada y una página por ciudad a partir de ``docs/results.json`` y los YAML.
 
 Así, cada vez que el workflow Gallery agrega una ciudad, el sitio la muestra sin editar nada.
 El texto se arma con funciones puras; ``mkdocs`` solo se importa dentro del hook que lo necesita.
@@ -14,6 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = "<!-- gallery -->"
+CITIES_MARKER = "<!-- cities -->"
 REPO = "https://github.com/Joaquincuevas/openuhi/blob/main"
 ISSUE_VALIDATION = "https://github.com/Joaquincuevas/openuhi/issues/29"
 
@@ -115,6 +116,7 @@ TEXTS = {
         "yaml": "[Settings of this city (YAML)]({yaml})",
         "add_city": "[Add your city]({add_city})",
         "switch": "Read this page in English",
+        "others": "Other published cities",
     },
     "es": {
         "dir": "es/ciudades",
@@ -222,6 +224,7 @@ TEXTS = {
         "yaml": "[Configuración de esta ciudad (YAML)]({yaml})",
         "add_city": "[Agrega tu ciudad (en inglés)]({add_city})",
         "switch": "Leer esta página en español",
+        "others": "Otras ciudades publicadas",
     },
 }
 
@@ -230,6 +233,22 @@ def _city_meta(root: Path, slug: str) -> dict:
     """YAML de la ciudad, o vacío si no existe."""
     path = root / "src" / "openuhi" / "cities" / f"{slug}.yaml"
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def _place(slug: str, stats: dict, meta: dict, lang: str) -> str:
+    """``Ciudad, País`` en el idioma pedido; sin país si el YAML no lo dice."""
+    name = stats.get("city") or meta.get("name") or slug
+    code = meta.get("country")
+    return f"{name}, {TEXTS[lang]['countries'].get(code, code)}" if code else name
+
+
+def city_links(results: dict, root: Path, lang: str, prefix: str = "", skip: str | None = None) -> str:
+    """Enlaces Markdown a las ciudades de ``results.json``, menos ``skip``; vacío si no queda ninguna."""
+    return " · ".join(
+        f"[{_place(slug, stats, _city_meta(root, slug), lang)}]({prefix}{slug}.md)"
+        for slug, stats in results.items()
+        if slug != skip
+    )
 
 
 def _number(value, t: dict) -> str:
@@ -286,12 +305,15 @@ def _dataset(page: dict, stats: dict, meta: dict, site_url: str, lang: str) -> d
     return data
 
 
-def city_page(slug: str, stats: dict, meta: dict, lang: str, root: Path, site_url: str) -> str:
-    """Markdown completo (con front matter) de la página de una ciudad en un idioma."""
+def city_page(
+    slug: str, stats: dict, meta: dict, lang: str, root: Path, site_url: str, others: str = ""
+) -> str:
+    """Markdown completo (con front matter) de la página de una ciudad en un idioma.
+
+    ``others``: enlaces a las demás ciudades (ver ``city_links``); sin ellos no hay sección.
+    """
     t = TEXTS[lang]
-    name = stats.get("city") or meta.get("name") or slug
-    code = meta.get("country")
-    place = f"{name}, {t['countries'].get(code, code)}" if code else name
+    place = _place(slug, stats, meta, lang)
     start, _, end = (stats.get("period") or "").partition("/")
 
     # Rutas: los enlaces Markdown son relativos al archivo fuente (mkdocs los reescribe y valida);
@@ -388,6 +410,8 @@ def city_page(slug: str, stats: dict, meta: dict, lang: str, root: Path, site_ur
     lines += ["", f"## {t['limits']}", ""] + [f"- {item.format(**links)}" for item in t["limit_items"]]
     lines += ["", f"## {t['sources']}", "", t["credits"]]
     lines += ["", f"{t['yaml'].format(**links)} · {t['add_city'].format(**links)}", ""]
+    if others:
+        lines += [f"## {t['others']}", "", others, ""]
 
     page = {
         "title": t["title"].format(place=place),
@@ -417,7 +441,10 @@ def city_pages(root: Path, site_url: str) -> dict[str, str]:
     """``{uri dentro de docs: contenido}`` de todas las páginas de ciudad."""
     results = json.loads((root / "docs" / "results.json").read_text(encoding="utf-8"))
     return {
-        f"{t['dir']}/{slug}.md": city_page(slug, stats, _city_meta(root, slug), lang, root, site_url)
+        f"{t['dir']}/{slug}.md": city_page(
+            slug, stats, _city_meta(root, slug), lang, root, site_url,
+            others=city_links(results, root, lang, skip=slug),
+        )
         for slug, stats in results.items()
         for lang, t in TEXTS.items()
     }
@@ -472,4 +499,9 @@ def _gallery() -> str:
 
 
 def on_page_markdown(markdown: str, **_) -> str:
-    return markdown.replace(MARKER, _gallery()) if MARKER in markdown else markdown
+    if MARKER in markdown:
+        markdown = markdown.replace(MARKER, _gallery())
+    if CITIES_MARKER in markdown:
+        results = json.loads((ROOT / "docs" / "results.json").read_text(encoding="utf-8"))
+        markdown = markdown.replace(CITIES_MARKER, city_links(results, ROOT, "en", prefix="cities/"))
+    return markdown

@@ -1,3 +1,7 @@
+---
+description: "Python API reference for OpenUHI: load a city, run the Landsat surface temperature pipeline, compute heat hotspots and write station connectors."
+---
+
 # API reference
 
 Docstrings are currently written in Spanish.

@@ -1,3 +1,7 @@
+---
+description: "Add a city to the OpenUHI heat island maps with one YAML file: bounding box, UTM zone, summer period and cool reference. No code changes."
+---
+
 # Add your city
 
 A city is a single YAML file. No code changes.
