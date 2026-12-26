@@ -1,3 +1,7 @@
+---
+description: "First check of OpenUHI surface temperature against weather station air temperature in Chile: what it shows, and why it cannot validate the maps yet."
+---
+
 # Validation against air temperature
 
 **The map is not validated against air temperature.** Whether places with a hotter surface also have hotter air cannot be
