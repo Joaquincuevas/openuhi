@@ -9,7 +9,7 @@ be assigned.*
 
 | Hito · Milestone | Qué incluye · Scope |
 |---|---|
-| [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | Publicar en PyPI, CLI más amable, más tests |
+| [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | CLI más amable, más tests |
 | [Fase 2 — Latinoamérica](https://github.com/Joaquincuevas/openuhi/milestone/1) | Ciudades LatAm, conectores de estaciones, docs en ES/PT |
 | [Fase 3 — Global](https://github.com/Joaquincuevas/openuhi/milestone/2) | Monitoreo periódico, galería automática, nuevas fuentes |
 
