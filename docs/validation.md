@@ -1,9 +1,83 @@
 # Validation against air temperature
 
-This plan was written and committed before any comparison was computed. Changes made after seeing the results are
-listed under "Changes to the plan".
+**The map is not validated against air temperature.** Whether places with a hotter surface also have hotter air cannot be
+concluded: Santiago has two usable stations, Valparaíso and Concepción have one each, and all four are airports.
+
+At the same station, days with a hotter surface did not reliably have hotter air. By the limits fixed in advance, there
+is no agreement at Pudahuel. At Rodelillo there is none with the 100 m sample and partial agreement with the 250 m cell.
+The other two stations have too few days to conclude.
+
+The surface was on average 16 to 19 °C hotter than the air. Do not read the maps as air temperature.
+
+## Results
+
+One value per overpass and station, from 1 December 2024 to 15 March 2025. *Difference* is surface minus air. How each
+figure is obtained is in the [plan](#plan).
+
+### (b) Across stations on the same day: what a heat map claims
+
+| City | Usable stations | Overpasses with both values | Overpasses with a correlation | Agreement |
+|---|---|---|---|---|
+| Santiago | 2 | 10 | 0 | Cannot be concluded |
+| Valparaíso | 1 | 13 | 0 | Cannot be concluded |
+| Concepción | 1 | 7 | 0 | Cannot be concluded |
+
+The plan asks for at least 5 stations on the same overpass. The 100 m and 250 m samples give the same table.
+
+In Santiago both stations had values on 9 overpasses (n = 9). The station with the hotter surface also had the hotter air
+on 4 of them, and on 1 the two air readings were equal. On average La Reina was hotter than Pudahuel by 0.26 °C at the
+surface (100 m; 0.23 °C with the 250 m cell) and by 0.29 °C in the air. This describes one pair of places and
+validates nothing.
+
+### (a) Across days at the same station: mostly weather
+
+This table does **not** validate the map.
+
+| Station | Sample | n | Mean difference (°C) | RMSE (°C) | Pearson | Spearman | Agreement |
+|---|---|---|---|---|---|---|---|
+| Santiago, Pudahuel (airport) | 100 m | 10 | 17.64 | 17.84 | 0.50 | 0.36 | None |
+| | 250 m cell | 10 | 17.20 | 17.39 | 0.52 | 0.36 | None |
+| Santiago, La Reina (airport) | 100 m | 9 | 18.21 | 18.42 | 0.30 | 0.18 | Cannot be concluded |
+| | 250 m cell | 9 | 17.72 | 17.92 | 0.32 | 0.18 | Cannot be concluded |
+| Valparaíso, Rodelillo (airport) | 100 m | 13 | 18.51 | 18.67 | 0.37 | 0.33 | None |
+| | 250 m cell | 13 | 15.98 | 16.14 | 0.44 | 0.41 | Partial |
+| Concepción, Carriel Sur (airport) | 100 m | 7 | 17.12 | 17.35 | 0.37 | 0.61 | Cannot be concluded |
+| | 250 m cell | 7 | 17.74 | 18.02 | 0.33 | 0.61 | Cannot be concluded |
+
+Missing pairs: La Reina had no observed air reading on 1 of 10 overpasses. Rodelillo had no observed reading on 1 of 15
+and no valid surface temperature on another.
+
+### Limits of this check
+
+- With 7 to 13 days per station, one unusual day can change a correlation a lot.
+- All four stations are at airports. They say little about streets and homes.
+- The position used is the airport's reference point. The exact position of each thermometer is not in these sources, so
+  the 100 m sample may cover a different surface.
+- The closest readings are 19 to 27 minutes from the overpass by the hour that Meteostat gives. The exact minute of each
+  reading is not published there.
+- It covers one summer, in the late morning, under mostly clear skies. It says nothing about the night.
+
+### Reproduce it
+
+```bash
+python scripts/validate_air_temperature.py
+```
+
+It prints every figure on this page. It needs internet, but no account or key. Meteostat can revise its files, so a later
+run may differ.
+
+Air temperature: [Meteostat](https://meteostat.net) and its data providers (NOAA),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes made: model values were removed and only derived
+figures are published.
+
+### Changes to the plan
+
+None.
 
 ## Plan
+
+This plan was written and committed before any comparison was computed. Changes made after seeing the results are
+listed under "Changes to the plan".
 
 ### Question
 

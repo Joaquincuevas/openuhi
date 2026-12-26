@@ -93,8 +93,8 @@ human-facing tables the figure is labelled "residents, modelled estimate" and ro
 - Population counts are modelled estimates of where people sleep, not a direct count and not where people are
   at 11 in the morning; surface heat alone does not measure health impact.
 - Settings differ per city (reference, grid, period), so cross-city comparisons are indicative only.
-- Results have not yet been validated against station air temperature
-  ([#29](https://github.com/Joaquincuevas/openuhi/issues/29)).
+- The maps are not validated against air temperature: a [first check](validation.md) with four airport stations was too
+  small to conclude whether places with a hotter surface also have hotter air.
 
 ## Data sources
 
