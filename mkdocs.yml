@@ -32,6 +32,7 @@ nav:
   - Your first pull request: first-contribution.md
   - Station connectors: connectors.md
   - Methodology: methodology.md
+  - Validation: validation.md
   - Architecture: ARCHITECTURE.md
   - API reference: api.md
 

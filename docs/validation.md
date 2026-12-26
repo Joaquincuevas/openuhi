@@ -1,0 +1,170 @@
+---
+description: "First check of OpenUHI surface temperature against weather station air temperature in Chile: what it shows, and why it cannot validate the maps yet."
+---
+
+# Validation against air temperature
+
+**The map is not validated against air temperature.** Whether places with a hotter surface also have hotter air cannot be
+concluded: Santiago has two usable stations, Valparaíso and Concepción have one each, and all four are airports.
+
+At the same station, days with a hotter surface did not reliably have hotter air. By the limits fixed in advance, there
+is no agreement at Pudahuel. At Rodelillo there is none with the 100 m sample and partial agreement with the 250 m cell.
+The other two stations have too few days to conclude.
+
+The surface was on average 16 to 19 °C hotter than the air. Do not read the maps as air temperature.
+
+## Results
+
+One value per overpass and station, from 1 December 2024 to 15 March 2025. *Difference* is surface minus air. How each
+figure is obtained is in the [plan](#plan).
+
+### (b) Across stations on the same day: what a heat map claims
+
+| City | Usable stations | Overpasses with both values | Overpasses with a correlation | Agreement |
+|---|---|---|---|---|
+| Santiago | 2 | 10 | 0 | Cannot be concluded |
+| Valparaíso | 1 | 13 | 0 | Cannot be concluded |
+| Concepción | 1 | 7 | 0 | Cannot be concluded |
+
+The plan asks for at least 5 stations on the same overpass. The 100 m and 250 m samples give the same table.
+
+In Santiago both stations had values on 9 overpasses (n = 9). The station with the hotter surface also had the hotter air
+on 4 of them, and on 1 the two air readings were equal. On average La Reina was hotter than Pudahuel by 0.26 °C at the
+surface (100 m; 0.23 °C with the 250 m cell) and by 0.29 °C in the air. This describes one pair of places and
+validates nothing.
+
+### (a) Across days at the same station: mostly weather
+
+This table does **not** validate the map.
+
+| Station | Sample | n | Mean difference (°C) | RMSE (°C) | Pearson | Spearman | Agreement |
+|---|---|---|---|---|---|---|---|
+| Santiago, Pudahuel (airport) | 100 m | 10 | 17.64 | 17.84 | 0.50 | 0.36 | None |
+| | 250 m cell | 10 | 17.20 | 17.39 | 0.52 | 0.36 | None |
+| Santiago, La Reina (airport) | 100 m | 9 | 18.21 | 18.42 | 0.30 | 0.18 | Cannot be concluded |
+| | 250 m cell | 9 | 17.72 | 17.92 | 0.32 | 0.18 | Cannot be concluded |
+| Valparaíso, Rodelillo (airport) | 100 m | 13 | 18.51 | 18.67 | 0.37 | 0.33 | None |
+| | 250 m cell | 13 | 15.98 | 16.14 | 0.44 | 0.41 | Partial |
+| Concepción, Carriel Sur (airport) | 100 m | 7 | 17.12 | 17.35 | 0.37 | 0.61 | Cannot be concluded |
+| | 250 m cell | 7 | 17.74 | 18.02 | 0.33 | 0.61 | Cannot be concluded |
+
+Missing pairs: La Reina had no observed air reading on 1 of 10 overpasses. Rodelillo had no observed reading on 1 of 15
+and no valid surface temperature on another.
+
+### Limits of this check
+
+- With 7 to 13 days per station, one unusual day can change a correlation a lot.
+- All four stations are at airports. They say little about streets and homes.
+- The position used is the airport's reference point. The exact position of each thermometer is not in these sources, so
+  the 100 m sample may cover a different surface.
+- The closest readings are 19 to 27 minutes from the overpass by the hour that Meteostat gives. The exact minute of each
+  reading is not published there.
+- It covers one summer, in the late morning, under mostly clear skies. It says nothing about the night.
+
+### Reproduce it
+
+```bash
+python scripts/validate_air_temperature.py
+```
+
+It prints every figure on this page. It needs internet, but no account or key. Meteostat can revise its files, so a later
+run may differ.
+
+Air temperature: [Meteostat](https://meteostat.net) and its data providers (NOAA),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes made: model values were removed and only derived
+figures are published.
+
+### Changes to the plan
+
+None.
+
+## Plan
+
+This plan was written and committed before any comparison was computed. Changes made after seeing the results are
+listed under "Changes to the plan".
+
+### Question
+
+How well does the Landsat surface temperature used by OpenUHI agree with the air temperature measured at weather
+stations at about the same time? There are two different questions, and they are reported separately:
+
+- **(a) Across days at the same station.** Does a day with a hotter surface also have hotter air? This mostly shows the
+  weather: a warm day warms both. It does **not** validate the map.
+- **(b) Across stations on the same day.** Do places with a hotter surface also have hotter air? This is what a heat map
+  claims.
+
+Surface temperature and air temperature are different quantities. A difference between them is expected, and is not
+by itself an error of either one.
+
+### Data
+
+**Surface temperature.** Landsat 8/9 Collection 2 Level-2, band `ST_B10`, through
+[Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2). The scenes are the ones
+`search_landsat()` returns for the published settings of Santiago, Valparaíso and Concepción (1 December 2024 to
+15 March 2025), with the same cloud mask as the maps. Pixels where USGS publishes no surface temperature stay missing:
+they are not estimated here.
+
+- One value per overpass and station, never the summer median. Two scenes of the same day are consecutive frames of one
+  overpass, so they are joined and counted once.
+- **100 m**: median of the valid pixels whose centre is within 100 m of the station.
+- **250 m cell**: mean of the valid pixels in the grid cell that contains the station, built as the map builds its
+  cells (8 × 8 pixels of 30 m, so 240 m). The published Valparaíso map uses a 200 m setting; here all cities use 250 m.
+
+**Air temperature.** Hourly files of [Meteostat](https://meteostat.net/docs/data/timeseries/hourly).
+
+- Licence: "This data is published under the terms of the Creative Commons Attribution 4.0 International (CC BY 4.0)
+  license", which allows to "remix, transform, and build upon the material for any purpose, even commercially"
+  ([Meteostat licence](https://meteostat.net/docs/license)).
+- NOAA's own ISD files are not used. Their readme says "The non-U.S. data in ISD are subject to WMO Resolution 40
+  restrictions, and cannot be redistributed to other users or customers"
+  ([ISD readme](https://www.ncei.noaa.gov/pub/data/noaa/readme.txt)). Part of what Meteostat publishes comes from
+  NOAA's ISD Lite. This page relies on Meteostat's licence and publishes derived figures, not the readings.
+- Meteostat fills gaps with weather models and names the source of every value. Only `isd_lite` and `metar` values are
+  kept. `dwd_mosmix` and `metno_forecast` are models and are dropped
+  ([list of providers](https://meteostat.net/docs/providers)).
+- The reading closest to the overpass is used, at most 30 minutes away. If there is none, the pair is missing.
+
+**Station position.** The airport reference point in [OurAirports](https://ourairports.com/data/) (public domain),
+because Meteostat rounds some positions by more than the 100 m used here.
+
+### Stations
+
+Every station inside each city's bounding box in the
+[Meteostat list](https://meteostat.net/docs/data/weather-stations) or in
+[NOAA's station history](https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv). Only the availability and the source
+of the readings were checked before writing this plan, not their relation with the surface temperature.
+
+| City | Station | Used | Reason |
+|---|---|---|---|
+| Santiago | 85574 Pudahuel, Arturo Merino Benítez (airport) | Yes | |
+| Santiago | 85580 La Reina, Eulogio Sánchez (airport) | Yes | |
+| Santiago | 85577 Quinta Normal | No | Every hourly value in Meteostat for the period is a model value |
+| Santiago | 85579 Los Cerrillos (closed airport) | No | No hourly reading in the period |
+| Santiago | 85581 El Bosque (air base) | No | No hourly file for the period |
+| Valparaíso | SCRD0 Viña del Mar, Rodelillo (airport; 855610 in NOAA) | Yes | |
+| Valparaíso | 85558 Punta Ángeles | No | Only in NOAA's list; no hourly file in Meteostat |
+| Concepción | 85682 Carriel Sur (airport) | Yes | |
+| Concepción | 85680 El Álamo | No | No hourly file for the period |
+| Concepción | 85683 Concepción | No | Only in NOAA's list; its record ends in 1968 |
+
+### Metrics
+
+For each group of pairs: number of pairs (n), mean difference (surface minus air), root mean square error (RMSE),
+Pearson correlation and Spearman correlation. With fewer than 3 pairs there is no result. Stations and cities are never
+pooled into one figure, because that would mix (a) and (b).
+
+### What would count as agreement
+
+These limits are a choice of this project, made before seeing the results. They do not come from a standard.
+
+| | Needs at least | Good | Partial | None |
+|---|---|---|---|---|
+| (a) one station, across days | 10 overpasses | Pearson and Spearman ≥ 0.7 | both ≥ 0.4 | either < 0.4 |
+| (b) one city, across stations | 5 stations on the same overpass, on 5 overpasses | median Spearman ≥ 0.7 | ≥ 0.4 | < 0.4 |
+
+Below the minimum the answer is "cannot be concluded", whatever the figures say. The mean difference and the RMSE are
+reported but do not decide, because the two quantities are different.
+
+If a city has exactly two stations, a correlation across stations does not exist. In that case the script only counts on
+how many overpasses the station with the hotter surface also had the hotter air. That is a description of one pair of
+places, not a validation.
