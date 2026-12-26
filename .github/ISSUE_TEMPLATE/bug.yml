@@ -1,47 +1,47 @@
 name: 🐛 Bug
-description: Algo no funciona · Something is not working
+description: Something is not working · Algo no funciona
 labels: [bug]
 body:
   - type: textarea
     id: what
     attributes:
-      label: Qué pasó · What happened
-      description: Una o dos frases. · One or two sentences.
+      label: What happened · Qué pasó
+      description: One or two sentences. · Una o dos frases.
     validations: {required: true}
   - type: textarea
     id: repro
     attributes:
-      label: Cómo reproducirlo · Steps to reproduce
-      description: El comando o código exacto que ejecutaste. · The exact command or code you ran.
+      label: Steps to reproduce · Cómo reproducirlo
+      description: The exact command or code you ran. · El comando o código exacto que ejecutaste.
       render: bash
       placeholder: openuhi run valparaiso --no-osm
     validations: {required: true}
   - type: textarea
     id: expected
     attributes:
-      label: Qué esperabas · What you expected
+      label: What you expected · Qué esperabas
     validations: {required: true}
   - type: textarea
     id: logs
     attributes:
-      label: Error completo · Full error output
-      description: Pega la salida completa de la terminal. · Paste the full terminal output.
+      label: Full error output · Error completo
+      description: Paste the full terminal output. · Pega la salida completa de la terminal.
       render: text
   - type: input
     id: version
     attributes:
-      label: Versión de OpenUHI · OpenUHI version
+      label: OpenUHI version · Versión de OpenUHI
       description: python -c "import openuhi; print(openuhi.__version__)"
       placeholder: "0.1.0"
     validations: {required: true}
   - type: input
     id: env
     attributes:
-      label: Sistema y Python · OS and Python
+      label: OS and Python · Sistema y Python
       placeholder: "Windows 11, Python 3.12"
     validations: {required: true}
   - type: input
     id: city
     attributes:
-      label: Ciudad o YAML · City or YAML
-      description: Si el error ocurre con una ciudad, indica el slug o pega el YAML. · If it happens with a city, give the slug or paste the YAML.
+      label: City or YAML · Ciudad o YAML
+      description: If it happens with a city, give the slug or paste the YAML. · Si el error ocurre con una ciudad, indica el slug o pega el YAML.

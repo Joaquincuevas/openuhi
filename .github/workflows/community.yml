@@ -64,9 +64,9 @@ jobs:
               if (await hasMarker(pr.number, WELCOME)) continue;
               if (!(await isFirstTimer(pr))) { core.info(`#${pr.number}: @${pr.user.login} no es su primer PR`); continue; }
               await comment(pr.number,
-                `${WELCOME}\n¡Gracias por tu primer PR, @${pr.user.login}! 🎉 Lo revisamos pronto. ` +
-                `Revisa que \`ruff check src tests && pytest -q\` pase; si agregas una ciudad, adjunta el \`map.png\`.\n\n` +
-                `*Thanks for your first pull request! We'll review it soon.*`, 'welcome');
+                `${WELCOME}\nThanks for your first pull request, @${pr.user.login}! 🎉 We'll review it soon. ` +
+                `Make sure \`ruff check src tests && pytest -q\` passes; if you're adding a city, its map preview appears under **Checks → City preview** once we approve the run.\n\n` +
+                `*¡Gracias por tu primer PR! Lo revisamos pronto. Revisa que \`ruff check src tests && pytest -q\` pase; si agregas una ciudad, la vista previa del mapa aparece en Checks → City preview cuando aprobemos la ejecución.*`, 'welcome');
             }
 
             // 2. Agradecimiento y siguiente issue tras un merge (últimos 7 días)
@@ -86,7 +86,8 @@ jobs:
               if (await hasMarker(pr.number, THANKS)) continue;
               const picks = free.slice(0, 3).map(i => `- #${i.number} ${i.title}`).join('\n');
               await comment(pr.number,
-                `${THANKS}\n¡Mergeado! Gracias, @${pr.user.login} 🌡️ Tu aporte ya está en \`main\`.\n\n` +
-                (picks ? `¿Te animas con otro? Estos están libres (comenta para que te lo asignemos):\n${picks}\n\n` : '') +
-                `*Merged, thank you! Want another one? Comment on an issue above to be assigned.*`, 'thanks');
+                `${THANKS}\nMerged! Thank you, @${pr.user.login} 🌡️ Your contribution is now in \`main\`.\n\n` +
+                (picks ? `Want another one? These are open (comment to be assigned):\n${picks}\n\n` : '') +
+                `*¡Mergeado! Gracias. Tu aporte ya está en \`main\`.` +
+                (picks ? ` ¿Te animas con otro? Comenta en uno de los issues de arriba para que te lo asignemos.*` : `*`), 'thanks');
             }

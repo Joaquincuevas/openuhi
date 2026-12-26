@@ -13,3 +13,6 @@ The map preview is generated automatically (**Checks → City preview**): you do
 - [ ] One file, `src/openuhi/cities/<slug>.yaml`, and `slug` matches the file name
 - [ ] The preview found 3 or more Landsat scenes
 - [ ] I looked at `map.png` and it looks reasonable (or I say below what looks wrong)
+
+## How did you find OpenUHI? (optional)
+<!-- GitHub issue search, a list such as goodfirstissue, a friend, an AI agent picked it, another project... One line is enough. -->
