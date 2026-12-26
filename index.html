@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Open monitor of urban heat micro-islands (Landsat, Sentinel-2, OpenStreetMap)">
+        <meta name="description" content="Urban heat island maps of surface temperature (not air temperature) from Landsat 8/9. Explore live city maps or map your own with open-source Python.">
       
       
       
@@ -25,7 +25,7 @@
     
     
       
-        <title>OpenUHI</title>
+        <title>Surface urban heat island maps from Landsat, in Python - OpenUHI</title>
       
     
     
@@ -64,6 +64,28 @@
   
   
   
+    
+    
+    
+    
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="OpenUHI">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Surface urban heat island maps from Landsat, in Python">
+    <meta property="og:description" content="Urban heat island maps of surface temperature (not air temperature) from Landsat 8/9. Explore live city maps or map your own with open-source Python.">
+    <meta property="og:url" content="https://joaquincuevas.github.io/openuhi/">
+    <meta property="og:image" content="https://joaquincuevas.github.io/openuhi/img/social-preview.png">
+    <meta property="og:image:alt" content="OpenUHI: surface urban heat island map from open satellite data">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Surface urban heat island maps from Landsat, in Python">
+    <meta name="twitter:description" content="Urban heat island maps of surface temperature (not air temperature) from Landsat 8/9. Explore live city maps or map your own with open-source Python.">
+    <meta name="twitter:image" content="https://joaquincuevas.github.io/openuhi/img/social-preview.png">
+    <meta name="twitter:image:alt" content="OpenUHI: surface urban heat island map from open satellite data">
+    
+      
+      <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "codeRepository": "https://github.com/Joaquincuevas/openuhi", "description": "Urban heat island maps of surface temperature (not air temperature) from Landsat 8/9. Explore live city maps or map your own with open-source Python.", "license": "https://spdx.org/licenses/MIT.html", "name": "OpenUHI", "programmingLanguage": "Python", "url": "https://joaquincuevas.github.io/openuhi/"}</script>
+    
+  
 
   </head>
   
@@ -84,7 +106,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#openuhi" class="md-skip">
+        <a href="#surface-urban-heat-island-maps" class="md-skip">
           Skip to content
         </a>
       
@@ -120,7 +142,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Home
+              Surface urban heat island maps from Landsat, in Python
             
           </span>
         </div>
@@ -513,6 +535,33 @@
   
   
     <li class="md-nav__item">
+      <a href="validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="ARCHITECTURE/" class="md-nav__link">
         
   
@@ -622,10 +671,14 @@
   
 
 
-<h1 id="openuhi">OpenUHI</h1>
-<p><strong>An open monitor for urban heat micro-islands.</strong> Open satellite data plus OpenStreetMap, turned into
-maps of where (and why) your city runs hotter. No credentials needed.</p>
-<p><a href="gallery/#santiago"><img alt="Santiago surface urban heat island" src="img/santiago.png" width="480" /></a></p>
+<h1 id="surface-urban-heat-island-maps">Surface urban heat island maps</h1>
+<p>See which parts of a city have the hottest surfaces, on maps made from Landsat 8/9 satellite images.</p>
+<p><strong>Live maps:</strong> <a href="cities/concepcion/">Concepción, Chile</a> · <a href="cities/santiago/">Santiago, Chile</a> · <a href="cities/valparaiso/">Valparaíso, Chile</a></p>
+<p><strong>Your city:</strong> <a href="https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb">make its map in Colab</a>,
+in the browser, with a free Google account.</p>
+<p><a href="cities/santiago/"><img alt="Surface urban heat island map of Santiago, Chile: red areas have hotter surfaces than blue ones, outlined cells are hotspots" src="img/santiago.png" width="440" /></a></p>
+<p>OpenUHI is an open-source Python library. It combines open satellite data with OpenStreetMap. No
+credentials needed.</p>
 <ul>
 <li><a href="quickstart/">Quickstart</a>: install and map your first city.</li>
 <li><a href="gallery/">City maps</a>: explore the interactive maps.</li>
@@ -660,6 +713,9 @@ areas (<a href="https://www.epa.gov/heatislands/learn-about-heat-island-effects"
 
 
 
+
+  
+  
 
 
 

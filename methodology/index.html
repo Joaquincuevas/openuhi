@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Open monitor of urban heat micro-islands (Landsat, Sentinel-2, OpenStreetMap)">
+        <meta name="description" content="How OpenUHI measures the surface urban heat island: Landsat surface temperature, NDVI, land cover, cool reference and Getis-Ord Gi* hotspots, with limits.">
       
       
       
@@ -16,7 +16,7 @@
         <link rel="prev" href="../connectors/">
       
       
-        <link rel="next" href="../ARCHITECTURE/">
+        <link rel="next" href="../validation/">
       
       
         
@@ -65,6 +65,25 @@
     
   
   
+  
+    
+    
+    
+    
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="OpenUHI">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Methodology">
+    <meta property="og:description" content="How OpenUHI measures the surface urban heat island: Landsat surface temperature, NDVI, land cover, cool reference and Getis-Ord Gi* hotspots, with limits.">
+    <meta property="og:url" content="https://joaquincuevas.github.io/openuhi/methodology/">
+    <meta property="og:image" content="https://joaquincuevas.github.io/openuhi/img/social-preview.png">
+    <meta property="og:image:alt" content="OpenUHI: surface urban heat island map from open satellite data">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Methodology">
+    <meta name="twitter:description" content="How OpenUHI measures the surface urban heat island: Landsat surface temperature, NDVI, land cover, cool reference and Getis-Ord Gi* hotspots, with limits.">
+    <meta name="twitter:image" content="https://joaquincuevas.github.io/openuhi/img/social-preview.png">
+    <meta name="twitter:image:alt" content="OpenUHI: surface urban heat island map from open satellite data">
+    
   
 
   </head>
@@ -603,6 +622,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../ARCHITECTURE/" class="md-nav__link">
         
   
@@ -873,8 +919,8 @@ human-facing tables the figure is labelled "residents, modelled estimate" and ro
 <li>Population counts are modelled estimates of where people sleep, not a direct count and not where people are
   at 11 in the morning; surface heat alone does not measure health impact.</li>
 <li>Settings differ per city (reference, grid, period), so cross-city comparisons are indicative only.</li>
-<li>Results have not yet been validated against station air temperature
-  (<a href="https://github.com/Joaquincuevas/openuhi/issues/29">#29</a>).</li>
+<li>The maps are not validated against air temperature: a <a href="../validation/">first check</a> with four airport stations was too
+  small to conclude whether places with a hotter surface also have hotter air.</li>
 </ul>
 <h2 id="data-sources">Data sources</h2>
 <p>USGS/NASA Landsat, ESA Copernicus Sentinel-2 and ESA WorldCover via
@@ -887,6 +933,9 @@ contributors (ODbL); <a href="https://hub.worldpop.org/geodata/listing?id=135">W
 
 
 
+
+  
+  
 
 
 
