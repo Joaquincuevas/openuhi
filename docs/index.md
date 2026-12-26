@@ -1,9 +1,21 @@
-# OpenUHI
+---
+title: "Surface urban heat island maps from Landsat, in Python"
+description: "Urban heat island maps of surface temperature (not air temperature) from Landsat 8/9. Explore live city maps or map your own with open-source Python."
+---
 
-**An open monitor for urban heat micro-islands.** Open satellite data plus OpenStreetMap, turned into
-maps of where (and why) your city runs hotter. No credentials needed.
+# Surface urban heat island maps
 
-[![Santiago surface urban heat island](img/santiago.png){ width="480" }](gallery.md#santiago)
+See which parts of a city have the hottest surfaces, on maps made from Landsat 8/9 satellite images.
+
+**Live maps:** <!-- cities -->
+
+**Your city:** [make its map in Colab](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb),
+in the browser, with a free Google account.
+
+[![Surface urban heat island map of Santiago, Chile: red areas have hotter surfaces than blue ones, outlined cells are hotspots](img/santiago.png){ width="440" }](cities/santiago.md)
+
+OpenUHI is an open-source Python library. It combines open satellite data with OpenStreetMap. No
+credentials needed.
 
 - [Quickstart](quickstart.md): install and map your first city.
 - [City maps](gallery.md): explore the interactive maps.

@@ -1,3 +1,7 @@
+---
+description: "How OpenUHI measures the surface urban heat island: Landsat surface temperature, NDVI, land cover, cool reference and Getis-Ord Gi* hotspots, with limits."
+---
+
 # Methodology
 
 ## 1. Land surface temperature (LST)
