@@ -27,9 +27,9 @@ jobs:
             const {owner, repo} = context.repo;
             const issue = context.payload.issue;
             const login = context.payload.comment.user.login;
-            const body = (context.payload.comment.body || '').toLowerCase();
+            const body = (context.payload.comment.body || '').toLowerCase().replace(/[\u2018\u2019]/g, "'");
 
-            const CLAIM = /(^|\s)\/(take|claim)\b|work on (this|it)|(like to|let me|i can|i will|i'll|could i|can i|may i) take (this|it)|pick (this|it) up|assign (this|it)? ?to me|can i (take|work)|could i (take|work)|trabajar en (este|esto)|me lo asign|quiero tomar|puedo tomar/;
+            const CLAIM = /(^|\s)\/(take|claim)\b|work on (this|it)|(like to|let me|i can|i will|i'll|could i|can i|may i) take (this|it|the)\b|pick (this|it) up|assign (this|it)? ?to me|can i (take|work)|could i (take|work)|trabajar en (este|esto)|me lo asign|quiero tomar|puedo tomar/;
             // En un seguimiento basta con nombrar la ciudad junto a una de estas expresiones.
             const TRACKER_CLAIM = /(^|\s)\/(take|claim)\b|\b(i'?d like|i would like|i want|i'?ll take|i can take|can i (have|take|do|work)|could i (have|take|do|work)|may i (have|take)|let me (take|do)|work on|pick up|assign|quiero|me gustar[ií]a|me interesa|tomo|puedo tomar|trabajar en)\b/;
             const TRACKER_TITLE = 'Seguimiento: nuevas ciudades';
