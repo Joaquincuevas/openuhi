@@ -52,6 +52,25 @@ def test_csv(tmp_path):
     g = connectors.get("csv", path=str(f)).fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 31))
     assert g.station_id.tolist() == ["x"] and g.air_temp_c.iloc[0] == 32.1
 
+def test_csv_missing_columns(tmp_path):
+    f = tmp_path / "bad.csv"
+    f.write_text("station_id,lat,lon,time,temp\n"
+                 "x,-33.4,-70.6,2025-01-10T15:00:00Z,32.1\n")
+    with pytest.raises(ValueError) as exc:
+        connectors.get("csv", path=str(f)).fetch(
+            BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 31)
+        )
+    msg = str(exc.value)
+    assert str(f) in msg
+    assert "air_temp_c" in msg
+    assert "temp" in msg
+
+
+def test_csv_missing_path():
+    with pytest.raises(ValueError, match="options") as exc:
+        connectors.get("csv").fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 31))
+    assert "path" in str(exc.value)
+
 
 def test_dmc_parse():
     payload = {"datosEstaciones": {
