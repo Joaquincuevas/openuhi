@@ -1,4 +1,5 @@
 import io
+import subprocess
 import sys
 from importlib.metadata import version
 
@@ -13,6 +14,15 @@ class _FakeResult:
 
     def save(self, out):
         return out
+
+
+def test_module_lists_cities(capsys):
+    result = subprocess.run(
+        [sys.executable, "-m", "openuhi", "cities"], capture_output=True, text=True, check=True
+    )
+    assert "santiago" in result.stdout
+    assert cli.main(["cities"]) == 0
+    assert result.stdout == capsys.readouterr().out
 
 
 def test_cities_shows_country_and_name(capsys):
