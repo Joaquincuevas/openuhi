@@ -60,9 +60,15 @@ def main(argv: list[str] | None = None) -> int:
     else:
         from openuhi.pipeline import run
 
-        for c in a.cities:
+        try:
+            cities = [load_city(c) for c in a.cities]
+        except FileNotFoundError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+
+        for city in cities:
             res = run(
-                load_city(c),
+                city,
                 with_osm=not a.no_osm,
                 with_stations=not a.no_stations,
                 with_population=a.population,
