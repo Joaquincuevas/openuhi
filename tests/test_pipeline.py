@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -7,7 +8,7 @@ import xarray as xr
 
 from openuhi.config import StationSource
 from openuhi.data import satellite
-from openuhi.pipeline import run, station_data
+from openuhi.pipeline import CityResult, run, station_data
 
 
 @pytest.fixture
@@ -50,6 +51,21 @@ def test_run_and_save(csv_city, scene, monkeypatch, tmp_path):
     for name in ("map.html", "map.png", "cells.geojson", "uhi.tif"):
         assert (out / name).stat().st_size > 0
     assert json.loads((out / "summary.json").read_text()) == res.stats
+
+
+def test_save_summary_uses_utf8(city, scene, monkeypatch, tmp_path):
+    result = CityResult(city, scene, None, Mock(), Mock(), stats={"city": "Łódź"})
+    write_text = Path.write_text
+
+    # Simulate a Windows default even when the test runs on a UTF-8 system.
+    def windows_write_text(path, data, encoding=None, **kwargs):
+        if path.name == "summary.json" and encoding is None:
+            encoding = "cp1252"
+        return write_text(path, data, encoding=encoding, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", windows_write_text)
+    out = result.save(tmp_path, html=False, png=False)
+    assert json.loads((out / "summary.json").read_text(encoding="utf-8")) == result.stats
 
 
 def test_run_without_landcover(city, scene, monkeypatch):
