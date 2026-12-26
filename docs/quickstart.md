@@ -23,7 +23,8 @@ openuhi run valparaiso         # writes output/valparaiso/
 
 A full run downloads imagery from Microsoft Planetary Computer and building and road data from
 OpenStreetMap. How long it takes depends on the city size and your connection. Add `--no-osm` to skip
-OpenStreetMap, which is usually the slowest step.
+OpenStreetMap, which is usually the slowest step. If you only need the data files, `--no-html` and
+`--no-png` leave out the two maps. Maps from an earlier run stay in the folder.
 
 ## Outputs
 

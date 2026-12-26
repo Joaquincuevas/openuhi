@@ -11,7 +11,8 @@ class _FakeResult:
     def __init__(self):
         self.stats = {"city": "Valparaíso", "n_hotspots": 1}
 
-    def save(self, out):
+    def save(self, out, html=True, png=True):
+        self.saved = {"html": html, "png": png}
         return out
 
 
@@ -107,6 +108,23 @@ def test_run_unknown_city(monkeypatch, capsys, cities):
     assert captured.out == ""
     assert "Ciudad 'atlantis' no encontrada." in captured.err
     assert "santiago" in captured.err
+
+
+@pytest.mark.parametrize(
+    ("flags", "saved"),
+    [
+        ([], {"html": True, "png": True}),
+        (["--no-html"], {"html": False, "png": True}),
+        (["--no-png"], {"html": True, "png": False}),
+        (["--no-html", "--no-png"], {"html": False, "png": False}),
+    ],
+)
+def test_run_map_flags_reach_save(monkeypatch, flags, saved):
+    result = _FakeResult()
+    monkeypatch.setattr(pipeline, "run", lambda *a, **k: result)
+
+    assert cli.main(["run", "santiago", *flags]) == 0
+    assert result.saved == saved
 
 
 def test_run_on_cp1252_console(monkeypatch):

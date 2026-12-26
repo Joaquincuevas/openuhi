@@ -294,7 +294,7 @@ def test_cli_population_flags(monkeypatch, extra, expected):
         def __init__(self):
             self.stats = {"city": "Santiago"}
 
-        def save(self, out):
+        def save(self, out, **kwargs):
             return out
 
     def fake_run(city, **kwargs):
