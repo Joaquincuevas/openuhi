@@ -37,7 +37,7 @@ class CityResult:
         out.mkdir(parents=True, exist_ok=True)
         self.cells.to_crs("EPSG:4326").to_file(out / "cells.geojson", driver="GeoJSON")
         self.uhi.rio.write_crs(self.city.crs).rio.to_raster(out / "uhi.tif")
-        (out / "summary.json").write_text(json.dumps(self.stats, indent=2, ensure_ascii=False))
+        (out / "summary.json").write_text(json.dumps(self.stats, indent=2, ensure_ascii=False), encoding="utf-8")
         if html:
             maps.interactive_map(self.city, self.uhi, self.cells, self.stations).save(out / "map.html")
         if png:
