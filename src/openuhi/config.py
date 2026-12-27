@@ -42,6 +42,8 @@ class ReferenceConfig:
     def __post_init__(self) -> None:
         if self.method not in {"green", "percentile"}:
             raise ValueError(f"reference.method inválido: {self.method!r}")
+        if not 0 <= self.percentile <= 100:
+            raise ValueError(f"reference.percentile debe estar entre 0 y 100: {self.percentile!r}")
 
 
 @dataclass(frozen=True)
@@ -79,6 +81,23 @@ class CityConfig:
         x0, y0, x1, y1 = self.bbox
         if not (-180 <= x0 < x1 <= 180 and -90 <= y0 < y1 <= 90):
             raise ValueError(f"bbox inválido para {self.slug}: {self.bbox}")
+
+        from pyproj import CRS
+        crs = CRS.from_user_input(self.crs)
+        if not crs.is_projected:
+            raise ValueError(
+                f"crs {self.crs} no es un sistema de coordenadas proyectado. "
+                "Se necesita un CRS proyectado en metros. "
+                "Ver regla de zona UTM en docs/add-city.md"
+            )
+        unit = crs.axis_info[0].unit_name.lower() if crs.axis_info else ""
+        if unit != "metre":
+            raise ValueError(
+                f"crs {self.crs} no usa metros como unidad. "
+                f"Unidad detectada: {unit}. "
+                "Se necesita un CRS proyectado en metros. "
+                "Ver regla de zona UTM en docs/add-city.md"
+            )
 
     @property
     def center(self) -> tuple[float, float]:

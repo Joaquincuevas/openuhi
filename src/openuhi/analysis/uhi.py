@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import warnings
 from typing import TYPE_CHECKING
 
@@ -16,37 +17,53 @@ if TYPE_CHECKING:
     from openuhi.config import AnalysisConfig, ReferenceConfig
     from openuhi.data.osm import UrbanLayers
 
+log = logging.getLogger("openuhi")
+
 MIN_REFERENCE_PIXELS = 50
 WC_BUILT, WC_WATER = 50, 80
 
 
 def mask_water(lst: xr.DataArray, ndvi: xr.DataArray | None, landcover: xr.DataArray | None) -> xr.DataArray:
-    """Excluye agua (WorldCover clase 80, o NDVI < 0 si no hay cobertura)."""
-    if landcover is not None:
-        lst = lst.where(landcover != WC_WATER)
+    """Excluye agua: WorldCover clase 80, o NDVI < 0 solo donde no hay cobertura.
+
+    El NDVI no decide donde WorldCover sí tiene dato: techos y pavimento también dan valores algo negativos, y son
+    de las superficies más calientes de la ciudad.
+    """
+    water = xr.zeros_like(lst, dtype=bool) if landcover is None else landcover == WC_WATER
     if ndvi is not None:
-        lst = lst.where(~(ndvi < 0))  # NDVI sin dato (nubes S2) no borra la LST
-    return lst
+        unknown = True if landcover is None else ~(landcover > 0)  # 0 o NaN: WorldCover sin dato
+        water = water | ((ndvi < 0) & unknown)  # NDVI sin dato (nubes S2) no borra la LST
+    return lst.where(~water)
 
 
 def reference_temperature(lst: xr.DataArray, ndvi: xr.DataArray | None, ref: ReferenceConfig) -> float:
     """Temperatura de referencia 'fría' contra la que se mide la isla de calor."""
+    return _reference(lst, ndvi, ref)[0]
+
+
+def _reference(lst: xr.DataArray, ndvi: xr.DataArray | None, ref: ReferenceConfig) -> tuple[float, str]:
+    """Temperatura de referencia y el método que de verdad se usó (``green`` puede caer a ``percentile``)."""
     if ref.method == "green":
         if ndvi is None:
             raise ValueError("reference.method='green' requiere NDVI")
         cool = lst.where(ndvi >= ref.ndvi_min)
-        if int(cool.count()) >= MIN_REFERENCE_PIXELS:
-            return float(cool.median(skipna=True))
+        n = int(cool.count())
+        if n >= MIN_REFERENCE_PIXELS:
+            return float(cool.median(skipna=True)), "green"
         # Ciudad árida sin suficiente vegetación densa: cae a percentil
-    return float(np.nanpercentile(lst.values, ref.percentile))
+        log.warning(
+            "Only %d pixels with NDVI >= %s (%d needed): the reference is the %gth percentile of the scene instead",
+            n, ref.ndvi_min, MIN_REFERENCE_PIXELS, ref.percentile,
+        )
+    return float(np.nanpercentile(lst.values, ref.percentile)), "percentile"
 
 
 def uhi_intensity(lst: xr.DataArray, ndvi: xr.DataArray | None, ref: ReferenceConfig) -> xr.DataArray:
     """SUHI por píxel = LST - T_ref (°C)."""
-    t_ref = reference_temperature(lst, ndvi, ref)
+    t_ref, method = _reference(lst, ndvi, ref)
     out = lst - t_ref
     out.name = "uhi"
-    out.attrs.update(units="degC", reference_temperature=t_ref, reference_method=ref.method)
+    out.attrs.update(units="degC", reference_temperature=t_ref, reference_method=method)
     return out
 
 
@@ -239,6 +256,7 @@ def summary(uhi: xr.DataArray, cells: gpd.GeoDataFrame, cfg: AnalysisConfig | No
     v = uhi.values[np.isfinite(uhi.values)]
     out = {
         "reference_temperature_c": round(float(uhi.attrs["reference_temperature"]), 2),
+        "reference_method": uhi.attrs["reference_method"],
         "uhi_mean_c": round(float(v.mean()), 2),
         "uhi_p95_c": round(float(np.percentile(v, 95)), 2),
         "uhi_max_c": round(float(v.max()), 2),

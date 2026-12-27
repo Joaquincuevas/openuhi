@@ -1,5 +1,6 @@
 import geopandas as gpd
 import numpy as np
+import xarray as xr
 from shapely.geometry import LineString, box
 
 from openuhi.analysis.uhi import (
@@ -23,6 +24,17 @@ def test_reference_fallback_percentile(rasters):
     lst, ndvi = rasters
     t = reference_temperature(lst, ndvi * 0, ReferenceConfig("green", 0.5, 10))
     assert abs(t - np.nanpercentile(lst, 10)) < 1e-9
+
+
+def test_summary_says_which_reference_was_used(city, rasters, caplog):
+    lst, ndvi = rasters
+    res = analyze(city, lst, ndvi)
+    assert res.stats["reference_method"] == res.uhi.attrs["reference_method"] == "green"
+    assert not caplog.records
+
+    res = analyze(city, lst, ndvi * 0)  # sin vegetación: cae al percentil
+    assert res.stats["reference_method"] == res.uhi.attrs["reference_method"] == "percentile"
+    assert "10th percentile" in caplog.text
 
 
 def test_gi_star_detects_cluster():
@@ -63,8 +75,6 @@ def test_urban_metrics():
 
 
 def test_water_masked_and_urban_only(city, rasters):
-    import xarray as xr
-
     lst, ndvi = rasters
     lc = xr.full_like(lst, 50, dtype="uint8")  # todo construido
     lc[:, :15] = 80  # franja de agua fría
@@ -79,6 +89,20 @@ def test_water_masked_and_urban_only(city, rasters):
     assert res.cells.lst.min() > 20  # agua excluida
     hot = res.cells[res.cells.hotspot]
     assert not hot.empty and hot.urban.all()  # cerro caliente no es micro-isla
+
+
+def test_hot_roof_with_negative_ndvi_is_not_water(city, rasters):
+    """Un techo o una losa con NDVI algo negativo no es agua si WorldCover dice que está construido."""
+    lst, ndvi = (r.copy() for r in rasters)
+    lst[8:16, 8:16], ndvi[8:16, 8:16] = 55.0, -0.03
+    lc = xr.full_like(lst, 50, dtype="uint8")
+    assert float(analyze(city, lst, ndvi, lc).cells.lst.max()) == 55.0
+
+    lc[8:16, 8:16] = 80
+    assert float(analyze(city, lst, ndvi, lc).lst.max()) < 55  # WorldCover dice agua
+    lc[8:16, 8:16] = 0
+    assert float(analyze(city, lst, ndvi, lc).lst.max()) < 55  # WorldCover sin dato: decide el NDVI
+    assert float(analyze(city, lst, ndvi).lst.max()) < 55  # sin WorldCover: decide el NDVI
 
 
 def test_ndvi_gap_keeps_lst(city, rasters):

@@ -1,11 +1,13 @@
 import datetime as dt
 
+import geopandas as gpd
 import pandas as pd
 import pytest
+import requests
 
 from openuhi import connectors
 from openuhi.connectors.base import COLUMNS, StationConnector, clip_bbox, register
-from openuhi.connectors.dmc import _months, parse_payload, parse_temp
+from openuhi.connectors.dmc import BASE, _months, parse_payload, parse_temp
 
 BBOX = (-71.0, -34.0, -70.0, -33.0)
 
@@ -92,3 +94,71 @@ def test_dmc_requires_token(monkeypatch):
     monkeypatch.delenv("OPENUHI_DMC_TOKEN", raising=False)
     with pytest.raises(RuntimeError):
         connectors.get("dmc", codes=["330020"]).fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 2))
+
+
+class FakeResponse:
+    def __init__(self, payload=None, error=None):
+        self.payload = payload
+        self.error = error
+
+    def raise_for_status(self):
+        if self.error:
+            raise self.error
+
+    def json(self):
+        return self.payload
+
+
+@pytest.fixture
+def dmc_credentials(monkeypatch):
+    monkeypatch.setenv("OPENUHI_DMC_USER", "u")
+    monkeypatch.setenv("OPENUHI_DMC_TOKEN", "t")
+
+
+def test_dmc_fetch(monkeypatch, dmc_credentials):
+    # One response per month, as the DMC sends them: whole months, not only the requested days.
+    months = {
+        "2024/12": ["2024-12-30 23:00:00", "2024-12-31 00:00:00"],
+        "2025/01": ["2025-01-02 23:00:00", "2025-01-03 00:00:00"],
+    }
+    calls = []
+
+    def fake_get(url, params, timeout):
+        calls.append((url, params))
+        code, month = url.removeprefix(f"{BASE}/").split("/", 1)
+        return FakeResponse({"datosEstaciones": {
+            "estacion": {"codigoNacional": code, "nombreEstacion": "Quinta Normal",
+                         "latitud": "-33.445", "longitud": "-70.683"},
+            "datos": [{"momento": t, "temperatura": "31.4 °C"} for t in months[month]]}})
+
+    monkeypatch.setattr("requests.get", fake_get)
+
+    g = connectors.get("dmc", codes=["330020"]).fetch(
+        BBOX, dt.date(2024, 12, 31), dt.date(2025, 1, 2))
+
+    credentials = {"usuario": "u", "token": "t"}
+    assert calls == [(f"{BASE}/330020/2024/12", credentials), (f"{BASE}/330020/2025/01", credentials)]
+    assert list(g.columns) == COLUMNS and g.crs.to_epsg() == 4326
+    assert g.time.tolist() == [pd.Timestamp("2024-12-31 00:00", tz="UTC"),
+                               pd.Timestamp("2025-01-02 23:00", tz="UTC")]
+    assert g.station_id.tolist() == ["330020"] * 2 and g.air_temp_c.tolist() == [31.4] * 2
+
+
+def test_dmc_fetch_without_codes(monkeypatch, dmc_credentials):
+    calls = []
+    monkeypatch.setattr("requests.get", lambda *args, **kwargs: calls.append(args))
+
+    g = connectors.get("dmc", codes=[]).fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 2))
+
+    assert isinstance(g, gpd.GeoDataFrame)
+    assert g.empty and list(g.columns) == COLUMNS
+    assert calls == []
+
+
+def test_dmc_fetch_http_error(monkeypatch, dmc_credentials):
+    error = requests.HTTPError("500 Server Error")
+    monkeypatch.setattr("requests.get", lambda *args, **kwargs: FakeResponse(error=error))
+
+    with pytest.raises(requests.HTTPError) as exc:
+        connectors.get("dmc", codes=["330020"]).fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 2))
+    assert exc.value is error

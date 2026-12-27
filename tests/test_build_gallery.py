@@ -246,7 +246,8 @@ def test_list_json_reads_env_and_validates(monkeypatch, capsys):
 
     monkeypatch.setenv("CITIES_INPUT", "")
     assert build_gallery.cli(["--list-json"]) == 0
-    assert set(json.loads(capsys.readouterr().out)) == {"concepcion", "santiago", "valparaiso"}
+    on_disk = {p.stem for p in (SCRIPT_PATH.parents[1] / "src/openuhi/cities").glob("*.yaml")}
+    assert set(json.loads(capsys.readouterr().out)) == on_disk >= {"concepcion", "santiago", "valparaiso"}
 
     monkeypatch.setenv("CITIES_INPUT", "valparaiso nope")
     assert build_gallery.cli(["--list-json"]) == 1

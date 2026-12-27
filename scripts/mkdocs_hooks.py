@@ -90,7 +90,10 @@ TEXTS = {
             ),
             "Each city has its own reference and settings, so compare cities with care.",
         ],
-        "how_cell": "Hotspots are computed on a {size} m grid ([settings]({yaml})).",
+        "how_cell": (
+            "Hotspots are computed on a {size} m grid: {k} × {k} pixels of {resolution} m, the whole number "
+            "of pixels closest to the `grid_size` in its [settings]({yaml})."
+        ),
         "how_estimated": (
             "About {percent}% of the area is estimated, because the satellite product has a gap there "
             "(typical error {error} °C). The map says so on those spots."
@@ -195,7 +198,8 @@ TEXTS = {
             "Cada ciudad usa su propia referencia y configuración: compara ciudades con cuidado.",
         ],
         "how_cell": (
-            "Las zonas calientes se calculan en una grilla de {size} m ([configuración]({yaml}))."
+            "Las zonas calientes se calculan en una grilla de {size} m: {k} × {k} píxeles de {resolution} m, "
+            "el número entero de píxeles más cercano al `grid_size` de su [configuración]({yaml})."
         ),
         "how_estimated": (
             "Cerca del {percent} % del área es estimado, porque el producto satelital tiene un hueco ahí "
@@ -398,9 +402,12 @@ def city_page(
         lines += ["", t["pop_note"].format(**links)]
 
     how = [item.format(**links) for item in t["how_items"]]
-    size = (meta.get("analysis") or {}).get("grid_size")
-    if size:
-        how.append(t["how_cell"].format(size=size, **links))
+    analysis = meta.get("analysis") or {}
+    if analysis.get("grid_size"):
+        # Igual que ``uhi.grid_cells``: la celda es un número entero de píxeles, no el valor pedido.
+        resolution = analysis.get("resolution", 30)
+        k = max(1, round(analysis["grid_size"] / resolution))
+        how.append(t["how_cell"].format(size=k * resolution, k=k, resolution=resolution, **links))
     if open_land:
         how.append(t["how_open_land"])
     if stats.get("estimated_frac"):

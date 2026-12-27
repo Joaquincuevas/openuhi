@@ -20,7 +20,9 @@ are estimated from the radiance and the atmospheric terms that Landsat does publ
 T = \frac{K_2}{\ln(K_1 / L_s + 1)} \]
 
 The missing emissivity \(\varepsilon\) is the median of the pixels of the same city with similar NDVI. Applying the method
-where the temperature is known gives its error, reported in `summary.json` as `estimated_rmse_c`. The map says
+where the temperature is known gives its error, reported in `summary.json` as `estimated_rmse_c`. Those pixels also
+supply the median emissivities, so it is not an independent test. Estimating each quarter of the Concepción scene from
+the other three gives a similar error, 0.76 to 0.95 °C, and up to 1.28 °C on built-up land. The map says
 "Estimated" on those cells, and `estimated_frac` gives their share.
 
 ## 2. Vegetation (NDVI)
@@ -34,19 +36,21 @@ the +1000 offset of processing baseline 04.00:
 
 ESA WorldCover removes water and defines the urban fabric: a cell is *urban* when its built-up
 fraction reaches `urban_min` (0.25 by default). If WorldCover is unavailable, the whole scene is
-analysed.
+analysed, and pixels with NDVI below 0 are taken as water.
 
 ## 4. Surface urban heat island intensity (SUHI)
 
 \[ SUHI = LST - T_{ref} \]
 
 - `green`: \(T_{ref}\) is the median LST of pixels with NDVI ≥ `ndvi_min`. With fewer than 50 such
-  pixels it falls back to the percentile method.
+  pixels it falls back to the percentile method. The run logs a warning and `reference_method` in `summary.json`
+  says which one was used.
 - `percentile`: \(T_{ref}\) is the given percentile of LST over the scene.
 
 ## 5. Micro-islands: Getis-Ord Gi\*
 
-Rasters are averaged into cells (`grid_size`, 250 m by default). Gi\* is computed with a 3×3 queen
+Rasters are averaged into cells of a whole number of pixels, the closest to `grid_size` (250 m by default, which gives
+8 × 8 pixels of 30 m, so 240 m). Gi\* is computed with a 3×3 queen
 neighbourhood (binary weights, including the cell itself) **over urban cells only**. A cell is a
 hotspot when `Gi* ≥ hotspot_z` (2.58, about p < 0.01). Restricting the test to urban cells keeps dry
 hills and bare soil around the city from counting as urban heat.
@@ -74,7 +78,7 @@ for the year of the city's period (available yearly for 2015–2030;
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). WorldPop labels R2025A an alpha release
 ([release statement](https://data.worldpop.org/repo/prj/Global_2015_2030/R2025A/doc/Global2_Release_Statement_R2025A_v1.pdf)).
 
-To preserve total population when moving from 100 m pixels to the city grid (250 m by default), each valid
+To preserve total population when moving from 100 m pixels to the city grid (240 m by default), each valid
 pixel count is split across the grid cells it intersects in proportion to the shared area — counts are never
 interpolated as a continuous surface. Cells with no valid population pixels remain missing (`NaN`), not zero.
 `summary.json` reports `pop_total` and `pop_exposed` (the sum of `pop` over hotspot cells that are not open

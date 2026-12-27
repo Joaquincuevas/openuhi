@@ -75,7 +75,9 @@ def interactive_map(
     w = _to_wgs84(uhi, city.crs)
     vmax = float(np.nanpercentile(w.values, 98))
     vmin = min(0.0, float(np.nanpercentile(w.values, 2)))
-    bounds = [[float(w.y.min()), float(w.x.min())], [float(w.y.max()), float(w.x.max())]]
+    # Bordes de la imagen, no centros de píxel: con los centros el color queda corrido medio píxel.
+    west, south, east, north = w.rio.bounds()
+    bounds = [[south, west], [north, east]]
     img = w.values if w.y[0] > w.y[-1] else w.values[::-1]
     folium.raster_layers.ImageOverlay(
         image=_rgba(img, vmin, vmax), bounds=bounds, name="Surface heat island (°C)", mercator_project=True
@@ -164,7 +166,7 @@ def static_map(city: CityConfig, uhi: xr.DataArray, cells: gpd.GeoDataFrame, pat
     fig, ax = plt.subplots(figsize=(8, 8), dpi=120)
     vmax = float(np.nanpercentile(uhi.values, 98))
     uhi.plot.imshow(ax=ax, cmap=CMAP, vmin=min(0, float(np.nanpercentile(uhi.values, 2))), vmax=vmax,
-                    cbar_kwargs={"label": "UHI (°C)", "shrink": 0.7})
+                    cbar_kwargs={"label": "Surface heat island (°C)", "shrink": 0.7})
     for _, selected, style in _hotspot_layers(cells, city.analysis):
         hot = cells.loc[selected]
         if not hot.empty:
@@ -172,7 +174,7 @@ def static_map(city: CityConfig, uhi: xr.DataArray, cells: gpd.GeoDataFrame, pat
             hot.boundary.plot(
                 ax=ax, color="0.45" if dashed else "black", linewidth=0.4, linestyle=":" if dashed else "-"
             )
-    ax.set_title(f"{city.name} · islas de calor superficial\n{city.period.start} → {city.period.end}")
+    ax.set_title(f"{city.name} · surface heat island\n{city.period.start} → {city.period.end}")
     ax.set_axis_off()
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

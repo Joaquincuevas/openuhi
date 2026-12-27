@@ -89,3 +89,10 @@ def test_city_page_says_when_part_of_the_map_is_estimated():
     for lang, text in {"en": "About 49% of the area is estimated", "es": "Cerca del 49 % del área es estimado"}.items():
         assert text in hooks.city_page("nueva", stats, {}, lang, ROOT, "https://example.org/")
         assert text not in hooks.city_page("nueva", {"city": "Nueva"}, {}, lang, ROOT, "https://example.org/")
+
+
+@pytest.mark.parametrize(("asked", "real", "k"), [(250, 240, 8), (200, 210, 7), (100, 90, 3)])
+def test_page_gives_the_real_cell_size(tmp_path, asked, real, k):
+    """La celda es un número entero de píxeles de 30 m, así que no siempre mide lo pedido en el YAML."""
+    page = hooks.city_page("x", {"city": "X"}, {"analysis": {"grid_size": asked}}, "en", tmp_path, SITE)
+    assert f"on a {real} m grid: {k} × {k} pixels of 30 m" in page
