@@ -6,6 +6,7 @@ import xarray as xr
 
 from openuhi.data.satellite import (
     KELVIN,
+    _s2_offset,
     dn_to_celsius,
     emissivity_by_ndvi,
     fill_lst_gaps,
@@ -32,6 +33,22 @@ def test_qa_mask():
 def test_ndvi_offset():
     v = ndvi_from_bands(xr.DataArray([1000 + 500]), xr.DataArray([1000 + 1500]), offset=1000)
     assert abs(float(v[0]) - 0.5) < 1e-6
+
+
+@pytest.mark.parametrize(
+    ("properties", "expected"),
+    [
+        ({"s2:processing_baseline": "05.09"}, 1000),
+        ({"s2:processing_baseline": "04.00"}, 1000),
+        ({"s2:processing_baseline": "03.01"}, 0.0),
+        ({"s2:processing_baseline": "abc"}, 0.0),
+        ({}, 0.0),
+    ],
+)
+def test_s2_offset(properties, expected):
+    item = SimpleNamespace(properties=properties)
+
+    assert _s2_offset(item) == expected
 
 
 def _scene(lst, emis, k):
