@@ -10,6 +10,7 @@ from pathlib import Path
 
 import folium
 import geopandas as gpd
+import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from shapely.geometry import Point
@@ -173,6 +174,24 @@ def test_static_map_writes_valid_png(city, rasters, tmp_path):
     out = static_map(city, res.uhi, res.cells, tmp_path / "nested" / "map.png")
     assert out.is_file()
     assert out.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_static_map_uses_english_title_and_colourbar(city, rasters, tmp_path, monkeypatch):
+    lst, ndvi = rasters
+    res = analyze(city, lst, ndvi)
+    figures = []
+    monkeypatch.setattr(plt, "close", lambda fig: figures.append(fig))
+
+    out = static_map(city, res.uhi, res.cells, tmp_path / "labelled.png")
+
+    assert out.is_file()
+    assert len(figures) == 1
+    title = figures[0].axes[0].get_title()
+    assert title.startswith(f"{city.name} · surface heat island\n")
+    assert f"{city.period.start} → {city.period.end}" in title
+    assert "islas" not in title
+    assert "Surface heat island (°C)" in [ax.get_ylabel() for ax in figures[0].axes]
+    assert "UHI (°C)" not in [ax.get_ylabel() for ax in figures[0].axes]
 
 
 def test_static_map_without_hotspots(city, rasters, tmp_path):
