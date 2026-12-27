@@ -164,7 +164,7 @@ def static_map(city: CityConfig, uhi: xr.DataArray, cells: gpd.GeoDataFrame, pat
     fig, ax = plt.subplots(figsize=(8, 8), dpi=120)
     vmax = float(np.nanpercentile(uhi.values, 98))
     uhi.plot.imshow(ax=ax, cmap=CMAP, vmin=min(0, float(np.nanpercentile(uhi.values, 2))), vmax=vmax,
-                    cbar_kwargs={"label": "UHI (°C)", "shrink": 0.7})
+                    cbar_kwargs={"label": "Surface heat island (°C)", "shrink": 0.7})
     for _, selected, style in _hotspot_layers(cells, city.analysis):
         hot = cells.loc[selected]
         if not hot.empty:
@@ -172,7 +172,7 @@ def static_map(city: CityConfig, uhi: xr.DataArray, cells: gpd.GeoDataFrame, pat
             hot.boundary.plot(
                 ax=ax, color="0.45" if dashed else "black", linewidth=0.4, linestyle=":" if dashed else "-"
             )
-    ax.set_title(f"{city.name} · islas de calor superficial\n{city.period.start} → {city.period.end}")
+    ax.set_title(f"{city.name} · surface heat island\n{city.period.start} → {city.period.end}")
     ax.set_axis_off()
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
