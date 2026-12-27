@@ -32,4 +32,4 @@ The rectangle that encloses a city, written as four coordinates in WGS84 longitu
 
 ## UTM — Universal Transverse Mercator
 
-A projected coordinate system that measures positions in metres, used by OpenUHI because its grid is defined in metres rather than degrees. Each city uses the UTM zone covering its longitude; see [EPSG:32619 (WGS 84 / UTM zone 19N)](https://epsg.org/crs/32619/WGS-84-UTM-zone-19N/).
+A projected coordinate system that measures positions in metres, used by OpenUHI because its grid is defined in metres rather than degrees. Each city uses the UTM zone covering its longitude; see [EPSG:32719 (WGS 84 / UTM zone 19S)](https://spatialreference.org/ref/epsg/32719/).
