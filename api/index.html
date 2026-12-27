@@ -1448,7 +1448,9 @@ las micro-islas son zonas de la ciudad más calientes que el resto de la ciudad,
 
     <div class="doc doc-contents ">
 
-        <p>Excluye agua (WorldCover clase 80, o NDVI &lt; 0 si no hay cobertura).</p>
+        <p>Excluye agua: WorldCover clase 80, o NDVI &lt; 0 solo donde no hay cobertura.</p>
+<p>El NDVI no decide donde WorldCover sí tiene dato: techos y pavimento también dan valores algo negativos, y son
+de las superficies más calientes de la ciudad.</p>
 
 
     </div>
