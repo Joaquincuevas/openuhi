@@ -42,6 +42,8 @@ class ReferenceConfig:
     def __post_init__(self) -> None:
         if self.method not in {"green", "percentile"}:
             raise ValueError(f"reference.method inválido: {self.method!r}")
+        if not 0 <= self.percentile <= 100:
+            raise ValueError(f"reference.percentile fuera de rango (0..100): {self.percentile}")
 
 
 @dataclass(frozen=True)
