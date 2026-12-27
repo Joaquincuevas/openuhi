@@ -1,6 +1,6 @@
 import pytest
 
-from openuhi.config import CityConfig, list_cities, load_city
+from openuhi.config import CityConfig, ReferenceConfig, list_cities, load_city
 
 
 def test_bundled_cities():
@@ -31,3 +31,25 @@ def test_invalid_bbox():
 def test_unknown_city():
     with pytest.raises(FileNotFoundError):
         load_city("atlantis")
+
+
+@pytest.mark.parametrize("percentile", [-1, 101, 400])
+def test_invalid_reference_percentile(percentile):
+    with pytest.raises(ValueError, match="reference.percentile"):
+        ReferenceConfig(percentile=percentile)
+
+
+@pytest.mark.parametrize("percentile", [0, 100])
+def test_valid_reference_percentile(percentile):
+    assert ReferenceConfig(percentile=percentile).percentile == percentile
+
+
+def test_invalid_reference_percentile_on_load(tmp_path):
+    f = tmp_path / "bad.yaml"
+    f.write_text(
+        "name: X\nslug: x\ncountry: AR\nbbox: [-58.5, -34.7, -58.3, -34.5]\n"
+        "crs: EPSG:32721\nperiod: {start: 2025-01-01, end: 2025-02-01}\n"
+        "analysis: {reference: {method: percentile, percentile: 400}}\n"
+    )
+    with pytest.raises(ValueError, match="reference.percentile"):
+        load_city(f)
