@@ -80,6 +80,23 @@ class CityConfig:
         if not (-180 <= x0 < x1 <= 180 and -90 <= y0 < y1 <= 90):
             raise ValueError(f"bbox inválido para {self.slug}: {self.bbox}")
 
+        from pyproj import CRS
+        crs = CRS.from_user_input(self.crs)
+        if not crs.is_projected:
+            raise ValueError(
+                f"crs {self.crs} no es un sistema de coordenadas proyectado. "
+                "Se necesita un CRS proyectado en metros. "
+                "Ver regla de zona UTM en docs/add-city.md"
+            )
+        unit = crs.axis_info[0].unit_name.lower() if crs.axis_info else ""
+        if unit != "metre":
+            raise ValueError(
+                f"crs {self.crs} no usa metros como unidad. "
+                f"Unidad detectada: {unit}. "
+                "Se necesita un CRS proyectado en metros. "
+                "Ver regla de zona UTM en docs/add-city.md"
+            )
+
     @property
     def center(self) -> tuple[float, float]:
         x0, y0, x1, y1 = self.bbox
