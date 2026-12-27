@@ -1,0 +1,10 @@
+name: Rio de Janeiro
+slug: rio_de_janeiro
+country: BR
+bbox: [-43.45, -23.02, -43.15, -22.80]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32723
+period: {start: 2024-12-01, end: 2025-03-15}
+max_cloud: 40
+analysis:
+  grid_size: 250
+  reference: {method: green}
