@@ -65,6 +65,15 @@ def test_overlay_covers_the_whole_raster(city, rasters):
     assert np.allclose(overlay.bounds, [[south, west], [north, east]], rtol=0, atol=1e-9)
 
 
+def test_interactive_map_offers_light_basemap(city, rasters):
+    res = analyze(city, *rasters)
+    m = interactive_map(city, res.uhi, res.cells)
+    tiles = [layer for layer in m._children.values() if isinstance(layer, folium.TileLayer)]
+    assert "Fondo claro · Light" in [layer.layer_name for layer in tiles]
+    html = m.get_root().render()
+    assert "basemaps.cartocdn.com/light_all" in html
+
+
 def test_interactive_map_uses_hotspot_tooltip_aliases(city, rasters):
     lst, ndvi = rasters
     res = analyze(city, lst, ndvi)

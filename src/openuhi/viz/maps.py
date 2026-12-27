@@ -72,6 +72,7 @@ def interactive_map(
     import folium
 
     m = folium.Map(location=city.center, zoom_start=12, tiles="OpenStreetMap", control_scale=True)
+    folium.TileLayer("CartoDB positron", name="Fondo claro · Light").add_to(m)
     w = _to_wgs84(uhi, city.crs)
     vmax = float(np.nanpercentile(w.values, 98))
     vmin = min(0.0, float(np.nanpercentile(w.values, 2)))
