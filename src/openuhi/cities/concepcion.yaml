@@ -19,4 +19,5 @@ analysis:
 stations:
   - connector: dmc
     options:
-      codes: ["360019"]                 # Carriel Sur
+      codes:
+        - "360019"  # Carriel Sur, Concepción Ap.

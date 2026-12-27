@@ -17,4 +17,9 @@ analysis:
     method: green                        # si hay <50 px con NDVI>=0.4 cae a percentil 10
     ndvi_min: 0.4
     percentile: 10
-stations: []
+stations:
+  - connector: dmc
+    options:
+      codes:
+        - "330006"  # Jardín Botánico (ex Parque Fauna), Viña del Mar
+        - "330007"  # Rodelillo, Ad.

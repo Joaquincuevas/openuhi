@@ -20,4 +20,6 @@ stations:
   # Requiere OPENUHI_DMC_USER y OPENUHI_DMC_TOKEN (registro gratuito en climatologia.meteochile.gob.cl)
   - connector: dmc
     options:
-      codes: ["330020", "330021"]       # Quinta Normal, Pudahuel
+      codes:
+        - "330020"  # Quinta Normal, Santiago
+        - "330021"  # Pudahuel Santiago
