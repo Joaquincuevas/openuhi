@@ -4,6 +4,8 @@ description: "Add a city to the OpenUHI heat island maps with one YAML file: bou
 
 # Add your city
 
+**English** · [Español](add-city.es.md) · [Português](add-city.pt-BR.md)
+
 A city is a single YAML file. No code changes.
 
 **Optional: get the YAML from the browser.** This notebook finds the bounding box and UTM zone from the
