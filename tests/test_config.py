@@ -31,3 +31,14 @@ def test_invalid_bbox():
 def test_unknown_city():
     with pytest.raises(FileNotFoundError):
         load_city("atlantis")
+
+
+@pytest.mark.parametrize("crs,valid", [("EPSG:4326", False), ("EPSG:32719", True)])
+def test_crs_requires_projected_metres(crs, valid):
+    d = {"name": "x", "slug": "x", "country": "x", "bbox": [-70.82, -33.62, -70.50, -33.33],
+         "crs": crs, "period": {"start": "2025-01-01", "end": "2025-01-02"}}
+    if valid:
+        assert CityConfig.from_dict(d).crs == crs
+    else:
+        with pytest.raises(ValueError, match="proyectado"):
+            CityConfig.from_dict(d)
