@@ -27,6 +27,33 @@ class Period:
         return f"{self.start.isoformat()}/{self.end.isoformat()}"
 
 
+def suggested_period(lat: float, today: dt.date | None = None) -> Period:
+    """Verano local más reciente que ya terminó en ``today`` (por defecto, hoy).
+
+    Hemisferio sur: 1 de diciembre a 15 de marzo. Hemisferio norte: 1 de junio a 31 de agosto.
+    En el trópico (``abs(lat) < 23.44``) conviene cambiarlo por la estación seca local.
+    """
+    today = today or dt.date.today()
+    if lat < 0:
+        year = today.year if today > dt.date(today.year, 3, 15) else today.year - 1
+        return Period(dt.date(year - 1, 12, 1), dt.date(year, 3, 15))
+    year = today.year if today > dt.date(today.year, 8, 31) else today.year - 1
+    return Period(dt.date(year, 6, 1), dt.date(year, 8, 31))
+
+
+def utm_epsg(lat: float, lon: float) -> str:
+    """Código EPSG de la zona UTM que contiene el punto (lat, lon) en grados.
+
+    Zona = floor((lon + 180) / 6) + 1; norte: EPSG:326<zona>, sur: EPSG:327<zona>.
+    """
+    if not -90 <= lat <= 90:
+        raise ValueError(f"latitud fuera de rango: {lat!r}")
+    if not -180 <= lon <= 180:
+        raise ValueError(f"longitud fuera de rango: {lon!r}")
+    zone = min(int((lon + 180) // 6) + 1, 60)
+    return f"EPSG:{(32700 if lat < 0 else 32600) + zone}"
+
+
 @dataclass(frozen=True)
 class ReferenceConfig:
     """Cómo se define la temperatura de referencia 'no urbana'.

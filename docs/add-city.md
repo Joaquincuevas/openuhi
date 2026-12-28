@@ -16,7 +16,31 @@ Colab needs a free Google account.
 
 ## 1. Create the file
 
-`src/openuhi/cities/<slug>.yaml`:
+The quickest way is the `new-city` command (after `pip install -e ".[dev]"`; it needs internet for
+one OpenStreetMap lookup):
+
+```bash
+openuhi new-city "Lima, Peru" -o src/openuhi/cities/lima.yaml
+```
+
+It geocodes the place with Nominatim, writes its bounding box, local UTM zone and a suggested
+summer period (December–March in the south, June–August in the north; in the tropics use your dry
+season), and prints the values so you can check them:
+
+```text
+Escrito src/openuhi/cities/lima.yaml
+  slug: lima
+  país: PE
+  bbox: [-77.1906, -12.206, -76.8706, -11.886]
+  CRS: EPSG:32718
+  período sugerido: 2025-12-01 a 2026-03-15
+  aviso: latitud tropical; ajusta el período a la estación seca local.
+```
+
+Without `-o` it writes `src/openuhi/cities/<slug>.yaml`; it will not overwrite an existing file
+unless you add `--force`.
+
+Or write `src/openuhi/cities/<slug>.yaml` by hand:
 
 ```yaml
 name: Lima
