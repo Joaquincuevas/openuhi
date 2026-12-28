@@ -1,3 +1,5 @@
+[Español](CONTRIBUTING.md) · [English](CONTRIBUTING.en.md) · [Português (Brasil)](CONTRIBUTING.pt-BR.md)
+
 # Contribuir a OpenUHI
 
 ¡Gracias! 🌡️ Toda ayuda suma: una ciudad, una traducción, un test o una idea.
