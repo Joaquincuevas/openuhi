@@ -1,0 +1,10 @@
+name: Porto Alegre
+slug: porto-alegre
+country: BR
+bbox: [-51.30, -30.20, -51.08, -29.95]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32722
+period: {start: 2024-12-01, end: 2025-03-15}
+max_cloud: 20
+analysis:
+  grid_size: 250
+  reference: {method: green, ndvi_min: 0.5}
