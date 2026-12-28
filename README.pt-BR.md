@@ -81,6 +81,7 @@ O Colab pede uma conta gratuita do Google.
 |---|---|---:|---:|---|---|
 | Belo Horizonte | 🇧🇷 Brasil | 5,29 °C | 38,30 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/belo_horizonte.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/belo_horizonte.yaml) |
 | Concepción | 🇨🇱 Chile | 9,25 °C | 10,25 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
+| Porto Alegre | 🇧🇷 Brasil | 5,83 °C | 30,12 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/porto-alegre.yaml) |
 | Recife | 🇧🇷 Brasil | 7,94 °C | 22,52 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/recife.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/recife.yaml) |
 | Rio de Janeiro | 🇧🇷 Brasil | 7,94 °C | 44,70 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/rio_de_janeiro.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rio_de_janeiro.yaml) |
 | Santiago | 🇨🇱 Chile | 5,05 °C | 80,64 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
