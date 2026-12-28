@@ -1,0 +1,10 @@
+name: Recife
+slug: recife
+country: BR
+bbox: [-35.00, -8.16, -34.86, -7.93]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32725
+period: {start: 2024-10-01, end: 2025-01-31}
+max_cloud: 30
+analysis:
+  grid_size: 250
+  reference: {method: green, ndvi_min: 0.5}
