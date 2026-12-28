@@ -1,5 +1,7 @@
 import datetime as dt
+import io
 import json
+import zipfile
 
 import geopandas as gpd
 import pandas as pd
@@ -16,6 +18,16 @@ from openuhi.connectors.inamhi import (
     parse_conventional_json,
     parse_inamhi_csv,
     parse_stations_json,
+)
+from openuhi.connectors.inmet import (
+    BASE_URL,
+    HEADERS,
+    filter_observations,
+    parse_annual_zip,
+    parse_station_csv,
+    parse_station_metadata,
+    parse_temperature,
+    select_latest_members,
 )
 
 BBOX = (-71.0, -34.0, -70.0, -33.0)
@@ -81,7 +93,7 @@ INAMHI_CONVENTIONAL = {
 
 
 def test_builtin_registered():
-    assert {"csv", "dmc", "inamhi"} <= set(connectors.available())
+    assert {"csv", "dmc", "inamhi", "inmet"} <= set(connectors.available())
 
 
 def test_custom_plugin():
@@ -496,4 +508,328 @@ def test_inamhi_fetch_http_error(monkeypatch):
         connectors.get("inamhi", codes=["M0024"]).fetch(
             QUITO_BBOX, dt.date(2026, 12, 21), dt.date(2026, 12, 21)
         )
+    assert exc.value is error
+
+SP_BBOX = (-46.83, -23.65, -46.36, -23.35)
+RIO_BBOX = (-43.80, -23.08, -43.10, -22.75)
+
+INMET_HEADER = (
+    "Data;Hora UTC;PRECIPITAÇÃO TOTAL, HORÁRIO (mm);"
+    "PRESSAO ATMOSFERICA AO NIVEL DA ESTACAO, HORARIA (mB);"
+    "PRESSÃO ATMOSFERICA MAX.NA HORA ANT. (AUT) (mB);"
+    "PRESSÃO ATMOSFERICA MIN. NA HORA ANT. (AUT) (mB);"
+    "RADIACAO GLOBAL (Kj/m²);"
+    "TEMPERATURA DO AR - BULBO SECO, HORARIA (°C);"
+    "TEMPERATURA DO PONTO DE ORVALHO (°C);"
+    "TEMPERATURA MÁXIMA NA HORA ANT. (AUT) (°C);"
+    "TEMPERATURA MÍNIMA NA HORA ANT. (AUT) (°C);"
+    "TEMPERATURA ORVALHO MAX. NA HORA ANT. (AUT) (°C);"
+    "TEMPERATURA ORVALHO MIN. NA HORA ANT. (AUT) (°C);"
+    "UMIDADE REL. MAX. NA HORA ANT. (AUT) (%);"
+    "UMIDADE REL. MIN. NA HORA ANT. (AUT) (%);"
+    "UMIDADE RELATIVA DO AR, HORARIA (%);"
+    "VENTO, DIREÇÃO HORARIA (gr) (° (gr));"
+    "VENTO, RAJADA MAXIMA (m/s);"
+    "VENTO, VELOCIDADE HORARIA (m/s);"
+)
+
+
+def _inmet_csv(code, name, lat, lon, rows):
+    header = [
+        "REGIAO:;SE",
+        "UF:;SP",
+        f"ESTACAO:;{name}",
+        f"CODIGO (WMO):;{code}",
+        f"LATITUDE:;{lat}",
+        f"LONGITUDE:;{lon}",
+        "ALTITUDE:;785,64",
+        "DATA DE FUNDACAO:;25/07/06",
+    ]
+    return "\n".join([*header, INMET_HEADER, *rows]) + "\n"
+
+
+def _inmet_row(date, hour, temp):
+    return (
+        f"{date};{hour};0;926,9;926,9;926,4;;{temp};15;19,9;19,4;15,2;14,5;"
+        "76;71;75;161;8,8;3,4;"
+    )
+
+
+INMET_ROWS_2024 = [
+    _inmet_row("2023/12/30", "2300 UTC", "18,0"),   # outside requested date window
+    _inmet_row("2024/01/01", "0000 UTC", "19,5"),
+    _inmet_row("2024/01/01", "0100 UTC", "19,3"),
+    _inmet_row("2024/01/01", "0200 UTC", ""),       # blank = missing
+    _inmet_row("2024/01/01", "0300 UTC", "-9999"),  # sentinel = missing
+    _inmet_row("2024/01/02", "2300 UTC", "21,6"),
+    _inmet_row("2024/02/01", "0000 UTC", "22,4"),   # outside requested date window
+]
+INMET_CSV_2024 = _inmet_csv(
+    "A701", "SAO PAULO - MIRANTE", "-23,49638888", "-46,61999999", INMET_ROWS_2024
+)
+INMET_CSV_RIO = _inmet_csv(
+    "A601",
+    "SEROPEDICA-ECOLOGIA AGRICOLA",
+    "-22,75777777",
+    "-43,68472221",
+    [_inmet_row("2024/01/01", "0000 UTC", "25,5")],
+)
+INMET_HEADER_2000 = "DATA (YYYY-MM-DD);HORA (UTC);" + INMET_HEADER.split(";", 2)[2]
+INMET_CSV_2000 = (
+    "\n".join(
+        [
+            "REGIÃO:;SE",
+            "UF:;RJ",
+            "ESTAÇÃO:;ECOLOGIA AGRICOLA",
+            "CODIGO (WMO):;A601",
+            "LATITUDE:;-22,8",
+            "LONGITUDE:;-43,68333333",
+            "ALTITUDE:;33",
+            "DATA DE FUNDAÇÃO (YYYY-MM-DD):;2000-05-07",
+            INMET_HEADER_2000,
+            "2000-05-07;00:00;" + ";".join(["-9999"] * 17) + ";",
+            (
+                "2000-05-07;12:00;0;926,9;926,9;926,4;;22,4;15;19,9;19,4;15,2;14,5;"
+                "76;71;75;161;8,8;3,4;"
+            ),
+            (
+                "2000-05-07;13:00;0;926,9;926,9;926,4;;22,6;15;19,9;19,4;15,2;14,5;"
+                "76;71;75;161;8,8;3,4;"
+            ),
+        ]
+    )
+    + "\n"
+)
+
+
+def _inmet_zip(members):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, text in members.items():
+            archive.writestr(name, text.encode("latin-1"))
+    return buffer.getvalue()
+
+
+INMET_ZIP_2024 = _inmet_zip(
+    {
+        "INMET_SE_SP_A701_SAO PAULO - MIRANTE_01-01-2024_A_31-01-2024.CSV": _inmet_csv(
+            "A701",
+            "SAO PAULO - MIRANTE",
+            "-23,49638888",
+            "-46,61999999",
+            [_inmet_row("2024/01/01", "0000 UTC", "11,1")],
+        ),
+        "2024/INMET_SE_SP_A701_SAO PAULO - MIRANTE_01-01-2024_A_31-12-2024.CSV": (
+            INMET_CSV_2024
+        ),
+        "2024/INMET_SE_RJ_A601_SEROPEDICA-ECOLOGIA AGRICOLA_01-01-2024_A_31-12-2024.CSV": (
+            INMET_CSV_RIO
+        ),
+    }
+)
+INMET_ZIP_2023 = _inmet_zip(
+    {
+        "2023/INMET_SE_SP_A701_SAO PAULO - MIRANTE_01-01-2023_A_31-12-2023.CSV": _inmet_csv(
+            "A701",
+            "SAO PAULO - MIRANTE",
+            "-23,49638888",
+            "-46,61999999",
+            [_inmet_row("2023/12/31", "2300 UTC", "17,7")],
+        ),
+    }
+)
+
+
+class FakeBinaryResponse(FakeResponse):
+    def __init__(self, content, error=None):
+        super().__init__(error=error)
+        self.content = content
+
+
+def test_inmet_registered():
+    assert "inmet" in connectors.available()
+    assert connectors.get("inmet").description
+
+
+def test_inmet_parse_metadata_and_temperature():
+    meta = parse_station_metadata(INMET_CSV_2024.encode("latin-1"))
+    assert meta["station_id"] == "A701"
+    assert meta["name"] == "SAO PAULO - MIRANTE"
+    assert meta["region"] == "SE" and meta["state"] == "SP"
+    assert meta["lat"] == pytest.approx(-23.49638888)
+    assert meta["lon"] == pytest.approx(-46.61999999)
+    assert parse_temperature("19,5") == 19.5
+    for missing in ("", "  ", "Null", "-9999", "9999"):
+        assert pd.isna(parse_temperature(missing))
+
+
+def test_inmet_parse_station_csv():
+    df = parse_station_csv(INMET_CSV_2024.encode("latin-1"))
+
+    assert list(df.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+    assert df.station_id.tolist() == ["A701"] * 5
+    assert df.name.tolist() == ["SAO PAULO - MIRANTE"] * 5
+    assert df.lat.tolist() == pytest.approx([-23.49638888] * 5)
+    assert df.lon.tolist() == pytest.approx([-46.61999999] * 5)
+    assert df.air_temp_c.tolist() == [18.0, 19.5, 19.3, 21.6, 22.4]
+    assert df.time.tolist() == [
+        pd.Timestamp("2023-12-30 23:00", tz="UTC"),
+        pd.Timestamp("2024-01-01 00:00", tz="UTC"),
+        pd.Timestamp("2024-01-01 01:00", tz="UTC"),
+        pd.Timestamp("2024-01-02 23:00", tz="UTC"),
+        pd.Timestamp("2024-02-01 00:00", tz="UTC"),
+    ]
+    assert str(df.time.dt.tz) == "UTC"
+
+
+def test_inmet_parse_station_csv_old_layout():
+    df = parse_station_csv(INMET_CSV_2000.encode("latin-1"))
+
+    assert df.station_id.tolist() == ["A601"] * 2
+    assert df.name.tolist() == ["ECOLOGIA AGRICOLA"] * 2
+    assert df.lat.tolist() == pytest.approx([-22.8] * 2)
+    assert df.lon.tolist() == pytest.approx([-43.68333333] * 2)
+    assert df.air_temp_c.tolist() == [22.4, 22.6]
+    assert df.time.tolist() == [
+        pd.Timestamp("2000-05-07 12:00", tz="UTC"),
+        pd.Timestamp("2000-05-07 13:00", tz="UTC"),
+    ]
+
+
+def test_inmet_filter_observations():
+    df = parse_station_csv(INMET_CSV_2024.encode("latin-1"))
+    filtered = filter_observations(df, SP_BBOX, dt.date(2024, 1, 1), dt.date(2024, 1, 2))
+
+    assert filtered.air_temp_c.tolist() == [19.5, 19.3, 21.6]
+    assert filtered.time.tolist() == [
+        pd.Timestamp("2024-01-01 00:00", tz="UTC"),
+        pd.Timestamp("2024-01-01 01:00", tz="UTC"),
+        pd.Timestamp("2024-01-02 23:00", tz="UTC"),
+    ]
+    assert filter_observations(df, RIO_BBOX).empty
+
+
+def test_inmet_select_latest_members():
+    names = [
+        "INMET_SE_SP_A701_X_01-01-2026_A_31-08-2026.CSV",
+        "2026/INMET_SE_SP_A701_X_01-01-2026_A_30-09-2026.CSV",
+        "2026/INMET_SE_RJ_A602_Y_01-01-2026_A_30-09-2026.CSV",
+        "2026/README.txt",
+    ]
+
+    assert select_latest_members(names) == [
+        "2026/INMET_SE_RJ_A602_Y_01-01-2026_A_30-09-2026.CSV",
+        "2026/INMET_SE_SP_A701_X_01-01-2026_A_30-09-2026.CSV",
+    ]
+
+
+def test_inmet_parse_annual_zip_latest_members_and_bbox():
+    df = parse_annual_zip(
+        INMET_ZIP_2024, bbox=SP_BBOX, start=dt.date(2024, 1, 1), end=dt.date(2024, 1, 2)
+    )
+
+    assert list(df.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+    assert df.station_id.tolist() == ["A701"] * 3
+    assert df.air_temp_c.tolist() == [19.5, 19.3, 21.6]
+
+    rio = parse_annual_zip(
+        INMET_ZIP_2024,
+        bbox=RIO_BBOX,
+        start=dt.date(2024, 1, 1),
+        end=dt.date(2024, 1, 2),
+        station_ids=["a601"],
+    )
+    assert rio.station_id.tolist() == ["A601"]
+    assert rio.air_temp_c.tolist() == [25.5]
+
+    none = parse_annual_zip(INMET_ZIP_2024, bbox=(0.0, 0.0, 0.1, 0.1))
+    assert none.empty
+    assert list(none.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+
+
+def test_inmet_fetch_downloads_zip_and_filters(monkeypatch):
+    calls = []
+
+    def fake_get(url, headers, timeout):
+        calls.append((url, headers, timeout))
+        return FakeBinaryResponse(INMET_ZIP_2024)
+
+    monkeypatch.setattr("requests.get", fake_get)
+
+    g = connectors.get("inmet").fetch(SP_BBOX, dt.date(2024, 1, 1), dt.date(2024, 1, 2))
+
+    assert calls == [(f"{BASE_URL}/2024.zip", HEADERS, 120)]
+    assert list(g.columns) == COLUMNS and g.crs.to_epsg() == 4326
+    assert g.station_id.tolist() == ["A701"] * 3
+    assert g.name.tolist() == ["SAO PAULO - MIRANTE"] * 3
+    assert g.air_temp_c.tolist() == [19.5, 19.3, 21.6]
+    assert g.time.tolist() == [
+        pd.Timestamp("2024-01-01 00:00", tz="UTC"),
+        pd.Timestamp("2024-01-01 01:00", tz="UTC"),
+        pd.Timestamp("2024-01-02 23:00", tz="UTC"),
+    ]
+    assert str(g.time.dt.tz) == "UTC"
+    assert g.geometry.geom_type.tolist() == ["Point"] * 3
+    assert g.geometry.iloc[0].x == pytest.approx(-46.61999999)
+    assert g.geometry.iloc[0].y == pytest.approx(-23.49638888)
+
+
+def test_inmet_fetch_spans_years(monkeypatch):
+    payloads = {"2023": INMET_ZIP_2023, "2024": INMET_ZIP_2024}
+    urls = []
+
+    def fake_get(url, headers, timeout):
+        urls.append(url)
+        return FakeBinaryResponse(payloads[url.rsplit("/", 1)[-1].split(".")[0]])
+
+    monkeypatch.setattr("requests.get", fake_get)
+
+    g = connectors.get("inmet").fetch(SP_BBOX, dt.date(2023, 12, 31), dt.date(2024, 1, 1))
+
+    assert urls == [f"{BASE_URL}/2023.zip", f"{BASE_URL}/2024.zip"]
+    assert g.air_temp_c.tolist() == [17.7, 19.5, 19.3]
+    assert g.time.tolist() == [
+        pd.Timestamp("2023-12-31 23:00", tz="UTC"),
+        pd.Timestamp("2024-01-01 00:00", tz="UTC"),
+        pd.Timestamp("2024-01-01 01:00", tz="UTC"),
+    ]
+
+
+def test_inmet_fetch_local_path_without_network(monkeypatch, tmp_path):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network should not be called")
+
+    monkeypatch.setattr("requests.get", forbidden)
+    archive = tmp_path / "2024.zip"
+    archive.write_bytes(INMET_ZIP_2024)
+
+    g = connectors.get("inmet", path=str(archive)).fetch(
+        SP_BBOX, dt.date(2024, 1, 1), dt.date(2024, 1, 2)
+    )
+    assert g.air_temp_c.tolist() == [19.5, 19.3, 21.6]
+
+    station = tmp_path / "A701.CSV"
+    station.write_bytes(INMET_CSV_2024.encode("latin-1"))
+    g = connectors.get("inmet", path=str(station)).fetch(
+        SP_BBOX, dt.date(2024, 1, 1), dt.date(2024, 1, 2)
+    )
+    assert g.station_id.tolist() == ["A701"] * 3
+    assert g.air_temp_c.tolist() == [19.5, 19.3, 21.6]
+
+    empty = connectors.get("inmet", path=str(archive)).fetch(
+        (-74.0, -10.0, -73.0, -9.0), dt.date(2024, 1, 1), dt.date(2024, 1, 2)
+    )
+    assert isinstance(empty, gpd.GeoDataFrame)
+    assert empty.empty and list(empty.columns) == COLUMNS
+    assert empty.crs.to_epsg() == 4326
+
+
+def test_inmet_fetch_http_error(monkeypatch):
+    error = requests.HTTPError("404 Client Error")
+    monkeypatch.setattr(
+        "requests.get", lambda *args, **kwargs: FakeBinaryResponse(b"", error=error)
+    )
+
+    with pytest.raises(requests.HTTPError) as exc:
+        connectors.get("inmet").fetch(SP_BBOX, dt.date(2024, 1, 1), dt.date(2024, 1, 1))
     assert exc.value is error
