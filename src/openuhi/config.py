@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from dataclasses import dataclass, field
+from dataclasses import MISSING, dataclass, field, fields
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -107,6 +107,20 @@ class CityConfig:
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> CityConfig:
         d = dict(d)
+        city_fields = fields(cls)
+        unknown = d.keys() - {f.name for f in city_fields}
+        missing = [
+            f.name for f in city_fields
+            if f.default is MISSING and f.default_factory is MISSING and f.name not in d
+        ]
+        errors = []
+        if unknown:
+            errors.append("Campos desconocidos: " + ", ".join(sorted(map(repr, unknown))))
+        if missing:
+            errors.append("Faltan campos obligatorios: " + ", ".join(missing))
+        if errors:
+            raise ValueError(". ".join(errors))
+
         p = d.pop("period")
         period = Period(_date(p["start"]), _date(p["end"]))
         a = dict(d.pop("analysis", {}) or {})

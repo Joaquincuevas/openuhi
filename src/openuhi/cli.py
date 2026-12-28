@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "info":
         try:
             city = load_city(a.city)
-        except FileNotFoundError as exc:
+        except (FileNotFoundError, ValueError) as exc:
             print(exc, file=sys.stderr)
             return 1
 
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
 
         try:
             cities = [load_city(c) for c in a.cities]
-        except FileNotFoundError as exc:
+        except (FileNotFoundError, ValueError) as exc:
             print(exc, file=sys.stderr)
             return 1
 

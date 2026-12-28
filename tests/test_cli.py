@@ -126,6 +126,20 @@ def test_info_yaml_path(tmp_path, capsys):
     assert captured.err == ""
 
 
+@pytest.mark.parametrize("command", ["info", "run"])
+def test_invalid_city_fields_reported_without_traceback(command, tmp_path, capsys):
+    path = tmp_path / "city.yaml"
+    path.write_text("name: X\nslug: x\ncountry: AR\nbbox: [1, 1, 2, 2]\nmax_clouds: 20\n",
+                    encoding="utf-8")
+
+    assert cli.main([command, str(path)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert len(captured.err.splitlines()) == 1
+    for key in ("max_clouds", "crs", "period"):
+        assert key in captured.err
+
+
 def test_info_unknown_city(capsys):
     assert cli.main(["info", "atlantis"]) != 0
 

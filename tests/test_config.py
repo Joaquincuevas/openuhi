@@ -22,6 +22,27 @@ def test_yaml_path(tmp_path):
     assert load_city(f).analysis.reference.method == "green"
 
 
+@pytest.mark.parametrize("missing,unknown", [
+    ([], ["max_clouds"]),
+    (["crs"], []),
+    (["period"], []),
+    (["crs", "period"], ["max_clouds", "projection"]),
+])
+def test_invalid_city_fields(missing, unknown):
+    data = {"name": "X", "slug": "x", "country": "AR", "bbox": [-58.5, -34.7, -58.3, -34.5],
+            "crs": "EPSG:32721", "period": {"start": "2025-01-01", "end": "2025-02-01"}}
+    for key in missing:
+        del data[key]
+    data.update(dict.fromkeys(unknown, 20))
+
+    with pytest.raises(ValueError) as exc:
+        CityConfig.from_dict(data)
+    message = str(exc.value)
+    assert len(message.splitlines()) == 1
+    for key in missing + unknown:
+        assert key in message
+
+
 def test_invalid_bbox():
     with pytest.raises(ValueError):
         CityConfig.from_dict({"name": "x", "slug": "x", "country": "x", "bbox": [1, 1, 0, 0],
