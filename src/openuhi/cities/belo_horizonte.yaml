@@ -1,0 +1,10 @@
+name: Belo Horizonte
+slug: belo_horizonte
+country: BR
+bbox: [-44.06, -20.03, -43.86, -19.80]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32723
+period: {start: 2024-08-01, end: 2024-10-31}
+max_cloud: 25
+analysis:
+  grid_size: 250
+  reference: {method: green}
