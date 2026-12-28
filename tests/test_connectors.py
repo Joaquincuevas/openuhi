@@ -344,6 +344,53 @@ def test_inamhi_csv_dataframe_with_json_stations_metadata(tmp_path):
     ]
 
 
+def test_inamhi_csv_reads_day_first_and_iso_dates():
+    observations = pd.DataFrame(
+        {
+            "station_id": ["M0024"] * 4,
+            "fecha_hora": [
+                "10/01/2025 15:00",
+                "13/01/2025 15:00",
+                "2025-02-03T15:00:00Z",
+                "2025-03-04 15:00:00",
+            ],
+            "air_temp_c": [20.0, 21.0, 22.0, 23.0],
+            "lat": [-0.1783] * 4,
+            "lon": [-78.48773] * 4,
+        }
+    )
+
+    df = parse_inamhi_csv(observations)
+
+    assert df["time"].tolist() == [
+        pd.Timestamp("2025-01-10 15:00", tz="UTC"),
+        pd.Timestamp("2025-01-13 15:00", tz="UTC"),
+        pd.Timestamp("2025-02-03 15:00", tz="UTC"),
+        pd.Timestamp("2025-03-04 15:00", tz="UTC"),
+    ]
+
+
+def test_inamhi_csv_joins_separate_fecha_and_hora_columns():
+    observations = pd.DataFrame(
+        {
+            "codigo": ["M0024"] * 4,
+            "fecha": ["10/01/2025", "13/01/2025", "2025-02-03", "2025-02-04"],
+            "hora": ["15:00", "08:30:00", "23:45", ""],
+            "termometro_seco": [20.0, 21.0, 22.0, 23.0],
+            "latitud": [-0.1783] * 4,
+            "longitud": [-78.48773] * 4,
+        }
+    )
+
+    df = parse_inamhi_csv(observations, tz="America/Guayaquil")
+
+    assert df["time"].tolist() == [
+        pd.Timestamp("2025-01-10 20:00", tz="UTC"),
+        pd.Timestamp("2025-01-13 13:30", tz="UTC"),
+        pd.Timestamp("2025-02-04 04:45", tz="UTC"),
+    ]
+
+
 def test_inamhi_fetch_csv_filters_date_bbox_and_empty(tmp_path):
     data = tmp_path / "inamhi.csv"
     data.write_text(

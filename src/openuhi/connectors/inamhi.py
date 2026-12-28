@@ -119,6 +119,7 @@ _STATION_ALIASES = {
         "temp_aire_c",
         "termometro_seco_c",
     ),
+    "hora": ("hora",),
 }
 _METADATA_ALIASES = {
     "station_id": _STATION_ALIASES["station_id"],
@@ -131,6 +132,7 @@ _OUTPUT_COLUMNS = ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
 _NUMBER = re.compile(
     r"[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][-+]?\d+)?"
 )
+_DAY_FIRST_DATE = re.compile(r"^\d{1,2}[/-]\d{1,2}[/-]\d{4}(?:$|[ T])")
 
 
 def _norm_key(value: Any) -> str:
@@ -201,7 +203,11 @@ def _parse_timestamp(value: Any, tz: str | None) -> pd.Timestamp:
         text = value.strip()
         if not text:
             return pd.NaT
-        stamp = pd.to_datetime(text, errors="coerce")
+        stamp = pd.to_datetime(
+            text,
+            dayfirst=bool(_DAY_FIRST_DATE.match(text)),
+            errors="coerce",
+        )
     else:
         stamp = pd.to_datetime(value, errors="coerce")
     if pd.isna(stamp):
@@ -217,6 +223,38 @@ def _parse_times(series: pd.Series, tz: str | None = None) -> pd.Series:
         return pd.Series(pd.NaT, index=series.index, dtype="datetime64[ns, UTC]")
     parsed = series.map(lambda value: _parse_timestamp(value, tz))
     return pd.to_datetime(parsed, utc=True, errors="coerce")
+
+
+def _join_date_time(dates: pd.Series, times: pd.Series) -> pd.Series:
+    """Join a date column and a separate time column for each row."""
+    values: list[str | None] = []
+    for date_value, time_value in zip(dates, times):
+        if date_value is None or pd.isna(date_value):
+            values.append(None)
+            continue
+        if isinstance(date_value, (pd.Timestamp, dt.datetime)):
+            date_text = date_value.date().isoformat()
+        elif isinstance(date_value, dt.date):
+            date_text = date_value.isoformat()
+        else:
+            date_text = str(date_value).strip().split("T", 1)[0].split(" ", 1)[0]
+        if not date_text:
+            values.append(None)
+            continue
+        if time_value is None or pd.isna(time_value):
+            values.append(None)
+            continue
+        if isinstance(time_value, (pd.Timestamp, dt.datetime)):
+            time_text = time_value.strftime("%H:%M:%S")
+        elif isinstance(time_value, dt.time):
+            time_text = time_value.isoformat()
+        else:
+            time_text = str(time_value).strip()
+        if not time_text:
+            values.append(None)
+            continue
+        values.append(f"{date_text} {time_text}")
+    return pd.Series(values, index=dates.index, dtype="object")
 
 
 def _resolve_columns(
@@ -503,11 +541,17 @@ def parse_inamhi_csv(
     Naive timestamps are interpreted as UTC unless ``tz`` is given (for example
     ``"America/Guayaquil"``). Output columns are
     ``station_id, name, lat, lon, time, air_temp_c``.
+
+    The CSV column names are inferred from INAMHI's public API fields and common
+    Spanish export headers; they have not been checked against a real INAMHI CSV
+    export. Separate ``fecha`` and ``hora`` columns are joined, and day-first
+    dates such as ``dd/mm/yyyy`` are read day-first while ISO dates are kept as
+    ISO.
     """
     raw = _read_csv_source(
         df_or_source, sep=sep, decimal=decimal, encoding=encoding
     )
-    resolved, _ = _resolve_columns(raw, _STATION_ALIASES)
+    resolved, resolved_columns = _resolve_columns(raw, _STATION_ALIASES)
 
     missing = [c for c in ("station_id", "time", "air_temp_c") if c not in resolved]
     if missing:
@@ -573,13 +617,17 @@ def parse_inamhi_csv(
     names = obs_names.where(obs_names != "", meta_name_series)
     names = names.where(names != "", station_ids)
 
+    time_values = resolved["time"]
+    if "hora" in resolved and _norm_key(resolved_columns["time"]) in {"fecha", "date"}:
+        time_values = _join_date_time(resolved["time"], resolved["hora"])
+
     df = pd.DataFrame(
         {
             "station_id": station_ids,
             "name": names,
             "lat": lat,
             "lon": lon,
-            "time": _parse_times(resolved["time"], tz),
+            "time": _parse_times(time_values, tz),
             "air_temp_c": resolved["air_temp_c"].map(_to_float),
         },
         columns=_OUTPUT_COLUMNS,
