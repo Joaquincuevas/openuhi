@@ -69,9 +69,14 @@ def test_interactive_map_offers_light_basemap(city, rasters):
     res = analyze(city, *rasters)
     m = interactive_map(city, res.uhi, res.cells)
     tiles = [layer for layer in m._children.values() if isinstance(layer, folium.TileLayer)]
-    assert "Fondo claro · Light" in [layer.layer_name for layer in tiles]
+    light = next(layer for layer in tiles if layer.layer_name == "Fondo claro · Light")
+    assert "tile.openstreetmap.org" in light.tiles
+    assert light.options["class_name"] == "light-basemap"
+    assert light.show is False
     html = m.get_root().render()
-    assert "basemaps.cartocdn.com/light_all" in html
+    assert '"className": "light-basemap"' in html
+    assert ".light-basemap { filter: grayscale(1) brightness(1.15); }" in html
+    assert "cartocdn.com" not in html
 
 
 def test_interactive_map_uses_hotspot_tooltip_aliases(city, rasters):
