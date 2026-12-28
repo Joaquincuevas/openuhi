@@ -12,6 +12,7 @@ temperature.
 | `csv` | Local file or URL with `station_id, lat, lon, time, air_temp_c` | None |
 | `dmc` | Dirección Meteorológica de Chile | `OPENUHI_DMC_USER`, `OPENUHI_DMC_TOKEN` |
 | `inamhi` | Instituto Nacional de Meteorología e Hidrología (Ecuador) | None |
+| `smn` | Servicio Meteorológico Nacional (Argentina) | None |
 
 `openuhi connectors` lists the installed ones.
 

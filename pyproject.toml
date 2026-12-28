@@ -57,6 +57,7 @@ openuhi = "openuhi.cli:main"
 csv = "openuhi.connectors.csv_stations:CSVStationConnector"
 dmc = "openuhi.connectors.dmc:DMCConnector"
 inamhi = "openuhi.connectors.inamhi:INAMHIConnector"
+smn = "openuhi.connectors.smn:SMNConnector"
 
 # docs/ pesa varios MB (mapas); no va en el sdist.
 [tool.hatch.build.targets.sdist]
