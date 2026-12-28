@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 
 import geopandas as gpd
 import pandas as pd
@@ -8,12 +9,79 @@ import requests
 from openuhi import connectors
 from openuhi.connectors.base import COLUMNS, StationConnector, clip_bbox, register
 from openuhi.connectors.dmc import BASE, _months, parse_payload, parse_temp
+from openuhi.connectors.inamhi import (
+    CONVENTIONAL_URL,
+    DRY_BULB_TABLE,
+    STATIONS_URL,
+    parse_conventional_json,
+    parse_inamhi_csv,
+    parse_stations_json,
+)
 
 BBOX = (-71.0, -34.0, -70.0, -33.0)
+QUITO_BBOX = (-78.6, -0.3, -78.3, 0.0)
+
+INAMHI_CATALOGUE = [
+    {
+        "id_estacion": 63771,
+        "codigo": "M0024",
+        "latitud": "-0.178300",
+        "longitud": "-78.487730",
+        "captor": "MANUAL",
+        "punto_obs": "IÑAQUITO",
+        "canton": "QUITO",
+    },
+    {
+        "id_estacion": 64001,
+        "codigo": "M0500",
+        "latitud": "-2.157000",
+        "longitud": "-79.900000",
+        "captor": "MANUAL",
+        "punto_obs": "GUAYAQUIL AEROPUERTO",
+        "canton": "GUAYAQUIL",
+    },
+]
+
+INAMHI_CONVENTIONAL = {
+    "series": [
+        {
+            "code": DRY_BULB_TABLE,
+            "name": "Temperatura barómetro",
+            "units": "°C",
+            "data": [
+                {"date": "2026-12-21T18:04:52.776178Z", "value": 20.0},
+                {"date": "2026-12-21T13:14:12.045423Z", "value": 17.5},
+            ],
+        },
+        {
+            "code": DRY_BULB_TABLE,
+            "name": "Termómetro seco",
+            "units": "°C",
+            "data": [
+                {"date": "2026-12-21T18:04:52.776178Z", "value": 23.5},
+                {"date": "2026-12-21T13:14:12.045423Z", "value": 16.8},
+                {"date": "2026-12-18T21:09:51.579991Z", "value": 19.2},
+            ],
+        },
+        {
+            "code": DRY_BULB_TABLE,
+            "name": "Termómetro húmedo",
+            "units": "°C",
+            "data": [{"date": "2026-12-21T18:04:52.776178Z", "value": 15.6}],
+        },
+        {
+            "code": DRY_BULB_TABLE,
+            "name": "Termógrafo",
+            "units": "°C",
+            "data": [{"date": "2026-12-21T18:04:52.776178Z", "value": 23.7}],
+        },
+    ],
+    "errores": [],
+}
 
 
 def test_builtin_registered():
-    assert {"csv", "dmc"} <= set(connectors.available())
+    assert {"csv", "dmc", "inamhi"} <= set(connectors.available())
 
 
 def test_custom_plugin():
@@ -161,4 +229,224 @@ def test_dmc_fetch_http_error(monkeypatch, dmc_credentials):
 
     with pytest.raises(requests.HTTPError) as exc:
         connectors.get("dmc", codes=["330020"]).fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 2))
+    assert exc.value is error
+
+
+def test_inamhi_registered():
+    assert "inamhi" in connectors.available()
+    assert connectors.get("inamhi").description
+
+
+def test_inamhi_parse_stations_json():
+    df = parse_stations_json(INAMHI_CATALOGUE)
+
+    assert list(df.columns) == ["id_estacion", "station_id", "name", "lat", "lon", "captor"]
+    assert df.id_estacion.tolist() == [63771, 64001]
+    assert df.station_id.tolist() == ["M0024", "M0500"]
+    assert df.name.tolist() == ["IÑAQUITO", "GUAYAQUIL AEROPUERTO"]
+    assert df.lat.iloc[0] == pytest.approx(-0.1783)
+    assert df.lon.iloc[0] == pytest.approx(-78.48773)
+    assert df.captor.tolist() == ["MANUAL", "MANUAL"]
+
+
+def test_inamhi_parse_conventional_json_keeps_only_dry_bulb():
+    station = parse_stations_json(INAMHI_CATALOGUE).iloc[0]
+    df = parse_conventional_json(INAMHI_CONVENTIONAL, station)
+
+    assert list(df.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+    assert df.station_id.tolist() == ["M0024"] * 3
+    assert df.name.tolist() == ["IÑAQUITO"] * 3
+    assert df.air_temp_c.tolist() == [23.5, 16.8, 19.2]
+    assert df.time.tolist() == [
+        pd.Timestamp("2026-12-21 18:04:52.776178", tz="UTC"),
+        pd.Timestamp("2026-12-21 13:14:12.045423", tz="UTC"),
+        pd.Timestamp("2026-12-18 21:09:51.579991", tz="UTC"),
+    ]
+    assert str(df.time.dt.tz) == "UTC"
+
+
+def test_inamhi_parse_conventional_json_ignores_other_series():
+    payload = {
+        "series": [
+            s for s in INAMHI_CONVENTIONAL["series"] if s["name"] != "Termómetro seco"
+        ]
+    }
+    station = parse_stations_json(INAMHI_CATALOGUE).iloc[0]
+    df = parse_conventional_json(payload, station)
+
+    assert df.empty
+    assert list(df.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+
+
+def test_inamhi_csv_spanish_headers_and_csv_stations_tz(tmp_path):
+    observations = tmp_path / "M0024.csv"
+    observations.write_text(
+        "Código;Fecha_Hora;Termómetro seco\n"
+        "M0024;2025-01-10 15:00:00;23,5 °C\n"
+        "M0024;2025-01-10 16:00:00;24,0 °C\n"
+        "M0024;2025-01-11 15:00:00;25.5\n"
+        "M0024;2025-01-10 17:00:00;N/A\n",
+        encoding="utf-8",
+    )
+    stations = tmp_path / "stations.csv"
+    stations.write_text(
+        "codigo,id_estacion,nombre,latitud,longitud\n"
+        "M0024,63771,IÑAQUITO,-0.1783,-78.48773\n",
+        encoding="utf-8",
+    )
+
+    df = parse_inamhi_csv(
+        observations,
+        stations=stations,
+        sep=";",
+        encoding="utf-8",
+        tz="America/Guayaquil",
+    )
+
+    assert list(df.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+    assert df.station_id.tolist() == ["M0024"] * 3
+    assert df.name.tolist() == ["IÑAQUITO"] * 3
+    assert df.lat.tolist() == pytest.approx([-0.1783] * 3)
+    assert df.lon.tolist() == pytest.approx([-78.48773] * 3)
+    assert df.air_temp_c.tolist() == [23.5, 24.0, 25.5]
+    assert df.time.tolist() == [
+        pd.Timestamp("2025-01-10 20:00", tz="UTC"),
+        pd.Timestamp("2025-01-10 21:00", tz="UTC"),
+        pd.Timestamp("2025-01-11 20:00", tz="UTC"),
+    ]
+
+
+def test_inamhi_csv_dataframe_with_json_stations_metadata(tmp_path):
+    stations = tmp_path / "stations.json"
+    stations.write_text(json.dumps(INAMHI_CATALOGUE), encoding="utf-8")
+    observations = pd.DataFrame(
+        {
+            "id_estacion": [63771, 63771, 99999],
+            "fecha": [
+                "2025-01-10T15:00:00Z",
+                "2025-01-10 15:00:00",
+                "2025-01-10 15:00:00",
+            ],
+            "valor": ["22.1 °C", 23.0, 25.0],
+        }
+    )
+
+    df = parse_inamhi_csv(observations, stations=stations)
+
+    assert df.station_id.tolist() == ["63771", "63771"]
+    assert df.name.tolist() == ["IÑAQUITO", "IÑAQUITO"]
+    assert df.lat.tolist() == pytest.approx([-0.1783, -0.1783])
+    assert df.lon.tolist() == pytest.approx([-78.48773, -78.48773])
+    assert df.air_temp_c.tolist() == [22.1, 23.0]
+    assert df.time.tolist() == [
+        pd.Timestamp("2025-01-10 15:00", tz="UTC"),
+        pd.Timestamp("2025-01-10 15:00", tz="UTC"),
+    ]
+
+
+def test_inamhi_fetch_csv_filters_date_bbox_and_empty(tmp_path):
+    data = tmp_path / "inamhi.csv"
+    data.write_text(
+        "station_id,lat,lon,time,air_temp_c\n"
+        "M0024,-0.1783,-78.48773,2026-12-21T13:00:00Z,23.5\n"
+        "M0024,-0.1783,-78.48773,2026-12-18T13:00:00Z,19.2\n"
+        "M0500,-2.157,-79.9,2026-12-21T13:00:00Z,30.0\n",
+        encoding="utf-8",
+    )
+    connector = connectors.get("inamhi", path=str(data))
+
+    g = connector.fetch(QUITO_BBOX, dt.date(2026, 12, 21), dt.date(2026, 12, 21))
+
+    assert list(g.columns) == COLUMNS
+    assert g.crs.to_epsg() == 4326
+    assert g.station_id.tolist() == ["M0024"]
+    assert g.air_temp_c.tolist() == [23.5]
+
+    empty = connector.fetch(QUITO_BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 31))
+    assert isinstance(empty, gpd.GeoDataFrame)
+    assert empty.empty
+    assert list(empty.columns) == COLUMNS
+    assert empty.crs.to_epsg() == 4326
+
+
+@pytest.mark.parametrize(
+    "options",
+    [{"codes": ["M0024"]}, {"station_ids": [63771]}],
+)
+def test_inamhi_fetch_conventional_json(monkeypatch, options):
+    calls = []
+    payloads = []
+
+    def fake_get(url, timeout):
+        calls.append(("GET", url, timeout))
+        return FakeResponse(INAMHI_CATALOGUE)
+
+    def fake_post(url, json, timeout):
+        calls.append(("POST", url, timeout))
+        payloads.append(json)
+        return FakeResponse(INAMHI_CONVENTIONAL)
+
+    monkeypatch.setattr("requests.get", fake_get)
+    monkeypatch.setattr("requests.post", fake_post)
+
+    g = connectors.get("inamhi", **options).fetch(
+        QUITO_BBOX, dt.date(2026, 12, 21), dt.date(2026, 12, 21)
+    )
+
+    assert calls == [("GET", STATIONS_URL, 60), ("POST", CONVENTIONAL_URL, 60)]
+    assert payloads == [
+        {
+            "id_estacion": 63771,
+            "table_names": [DRY_BULB_TABLE],
+            "fecha_desde": "2026-12-21",
+            "fecha_hasta": "2026-12-21",
+        }
+    ]
+    assert list(g.columns) == COLUMNS
+    assert g.crs.to_epsg() == 4326
+    assert g.station_id.tolist() == ["M0024", "M0024"]
+    assert g.name.tolist() == ["IÑAQUITO", "IÑAQUITO"]
+    assert g.air_temp_c.tolist() == [23.5, 16.8]
+    assert g.time.tolist() == [
+        pd.Timestamp("2026-12-21 18:04:52.776178", tz="UTC"),
+        pd.Timestamp("2026-12-21 13:14:12.045423", tz="UTC"),
+    ]
+    assert str(g.time.dt.tz) == "UTC"
+
+
+def test_inamhi_fetch_empty_codes_no_network(monkeypatch):
+    calls = []
+
+    def fake_request(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("network should not be called")
+
+    monkeypatch.setattr("requests.get", fake_request)
+    monkeypatch.setattr("requests.post", fake_request)
+
+    g = connectors.get("inamhi", codes=[]).fetch(
+        QUITO_BBOX, dt.date(2026, 12, 21), dt.date(2026, 12, 21)
+    )
+
+    assert isinstance(g, gpd.GeoDataFrame)
+    assert g.empty and list(g.columns) == COLUMNS
+    assert g.crs.to_epsg() == 4326
+    assert calls == []
+
+
+def test_inamhi_fetch_requires_path_or_codes():
+    with pytest.raises(ValueError, match="path"):
+        connectors.get("inamhi").fetch(
+            QUITO_BBOX, dt.date(2026, 12, 21), dt.date(2026, 12, 21)
+        )
+
+
+def test_inamhi_fetch_http_error(monkeypatch):
+    error = requests.HTTPError("403 origin_not_allowed")
+    monkeypatch.setattr("requests.get", lambda *args, **kwargs: FakeResponse(error=error))
+
+    with pytest.raises(requests.HTTPError) as exc:
+        connectors.get("inamhi", codes=["M0024"]).fetch(
+            QUITO_BBOX, dt.date(2026, 12, 21), dt.date(2026, 12, 21)
+        )
     assert exc.value is error
