@@ -1,5 +1,5 @@
 ---
-description: "First check of OpenUHI surface temperature against weather station air temperature in Chile: what it shows, and why it cannot validate the maps yet."
+description: "Checks of OpenUHI surface temperature against station air temperature in Chile and Rio de Janeiro, and why they cannot validate the maps yet."
 ---
 
 # Validation against air temperature
@@ -12,6 +12,10 @@ is no agreement at Pudahuel. At Rodelillo there is none with the 100 m sample an
 The other two stations have too few days to conclude.
 
 The surface was on average 16 to 19 °C hotter than the air. Do not read the maps as air temperature.
+
+A later check in Rio de Janeiro, with three INMET stations and three airport stations, still cannot conclude
+whether places with a hotter surface also have hotter air: no overpass series reaches the limits below.
+Those figures are in [Rio de Janeiro](#rio-de-janeiro).
 
 ## Results
 
@@ -77,6 +81,126 @@ figures are published.
 ### Changes to the plan
 
 None.
+
+## Rio de Janeiro
+
+**The Rio check cannot validate the maps either.** Combined, at most 6 stations had both values on one
+overpass, but only 2 overpasses had 5 or more stations with a containing-pixel pair (3 with the 100 m
+sample, 4 with the 250 m cell). The plan asks for 5 such overpasses. INMET alone never has more than 3
+stations on the same overpass.
+
+The composite surface was on average 14.18 °C hotter than period-mean air at the three INMET stations,
+and 16.64 °C hotter across all six stations. Period means include night hours, so that comparison is
+not the same as a late-morning overpass. Do not read the maps as air temperature.
+
+This run used the published `rio_de_janeiro` settings (`bbox: [-43.45, -23.02, -43.15, -22.80]`,
+`EPSG:32723`, 1 December 2024 to 15 March 2025, `max_cloud: 40`). `search_landsat()` returned 7 scenes,
+one per overpass, all around 12:52 UTC (09:52 local time). No station fell on a gap-filled LST pixel.
+
+### Stations
+
+| Source | Station | Position |
+|---|---|---|
+| INMET | A621 Vila Militar | INMET metadata |
+| INMET | A636 Jacarepaguá | INMET metadata |
+| INMET | A652 Forte de Copacabana | INMET metadata |
+| Meteostat | 83111 Jacarepaguá Airport | OurAirports SBJR |
+| Meteostat | 83746 Galeão Airport | OurAirports SBGL |
+| Meteostat | 83755 Santos Dumont Airport | OurAirports SBRJ |
+
+INMET readings came through the `inmet` connector. Meteostat readings were filtered to observed
+`isd_lite` and `metar` values, as in the Chile check, and loaded through `csv`. Only derived figures
+are published.
+
+### Composite LST and period-mean air temperature
+
+Water-masked composite LST at the containing pixel, against the period mean from `station_data()`.
+*Difference* is surface minus air.
+
+| Stations | n | Mean difference (°C) | RMSE (°C) | Pearson | Spearman |
+|---|---|---|---|---|---|
+| INMET only | 3 | 14.18 | 14.90 | 0.98 | 1.00 |
+| INMET + Meteostat | 6 | 16.64 | 17.13 | 0.84 | 0.94 |
+
+| Station | Period-mean air (°C) | Composite LST (°C) | Difference (°C) |
+|---|---|---|---|
+| A621 Vila Militar | 27.69 | 47.98 | 20.29 |
+| A636 Jacarepaguá | 26.63 | 39.53 | 12.90 |
+| A652 Forte de Copacabana | 25.35 | 34.71 | 9.36 |
+| 83111 Jacarepaguá Airport | 29.71 | 49.54 | 19.83 |
+| 83746 Galeão Airport | 27.54 | 46.12 | 18.58 |
+| 83755 Santos Dumont Airport | 26.31 | 45.18 | 18.87 |
+
+INMET alone has only 3 stations, below the 5-station minimum. The combined composite correlation is a
+spatial snapshot of six period means, not the same-day test in the [plan](#plan).
+
+### (b) Across stations on the same day: what a heat map claims
+
+| Stations | Sample | Usable stations | Overpasses with both values | Overpasses with ≥ 5 stations | Agreement |
+|---|---|---|---|---|---|
+| INMET only | pixel | 3 | 4 | 0 | Cannot be concluded |
+| | 100 m | 3 | 5 | 0 | Cannot be concluded |
+| | 250 m cell | 3 | 5 | 0 | Cannot be concluded |
+| INMET + Meteostat | pixel | 6 | 7 | 2 | Cannot be concluded |
+| | 100 m | 6 | 7 | 3 | Cannot be concluded |
+| | 250 m cell | 6 | 7 | 4 | Cannot be concluded |
+
+On the two combined overpasses with 6 containing-pixel pairs (16 and 24 February 2025), Spearman was
+0.83 and 0.77. That is a description of two days, not a validation.
+
+### (a) Across days at the same station: mostly weather
+
+This table does **not** validate the map. Every station has fewer than 10 overpasses.
+
+| Station | Sample | n | Mean difference (°C) | RMSE (°C) | Pearson | Spearman | Agreement |
+|---|---|---|---|---|---|---|---|
+| A621 Vila Militar | pixel | 3 | 13.79 | 14.27 | 0.71 | 1.00 | Cannot be concluded |
+| | 100 m | 4 | 12.24 | 12.76 | 0.78 | 1.00 | Cannot be concluded |
+| | 250 m cell | 5 | 10.97 | 11.42 | 0.87 | 0.90 | Cannot be concluded |
+| A636 Jacarepaguá | pixel | 2 | — | — | — | — | Cannot be concluded |
+| | 100 m | 3 | 6.89 | 6.89 | 0.99 | 1.00 | Cannot be concluded |
+| | 250 m cell | 3 | 6.97 | 6.97 | 1.00 | 1.00 | Cannot be concluded |
+| A652 Forte de Copacabana | pixel | 3 | 6.93 | 6.95 | 0.14 | -0.50 | Cannot be concluded |
+| | 100 m | 3 | 6.97 | 6.99 | 0.72 | 0.50 | Cannot be concluded |
+| | 250 m cell | 3 | 2.48 | 2.61 | 0.02 | -0.50 | Cannot be concluded |
+| 83111 Jacarepaguá Airport | pixel | 5 | 15.06 | 15.15 | 0.64 | 0.22 | Cannot be concluded |
+| | 100 m | 5 | 14.91 | 15.00 | 0.58 | 0.22 | Cannot be concluded |
+| | 250 m cell | 5 | 14.07 | 14.17 | 0.58 | 0.22 | Cannot be concluded |
+| 83746 Galeão Airport | pixel | 5 | 14.62 | 14.72 | 0.97 | 0.89 | Cannot be concluded |
+| | 100 m | 5 | 14.39 | 14.48 | 0.95 | 0.89 | Cannot be concluded |
+| | 250 m cell | 5 | 13.11 | 13.20 | 0.93 | 0.89 | Cannot be concluded |
+| 83755 Santos Dumont Airport | pixel | 6 | 16.78 | 16.88 | 0.71 | 0.79 | Cannot be concluded |
+| | 100 m | 6 | 16.84 | 16.95 | 0.72 | 0.79 | Cannot be concluded |
+| | 250 m cell | 6 | 14.18 | 14.29 | 0.75 | 0.79 | Cannot be concluded |
+
+A636 had no INMET reading on 23 January and 8 February 2025. Several station pixels were cloudy on
+individual overpasses even when the scene cloud cover was below 40%. The closest readings were 8
+minutes from the overpass.
+
+### Limits of the Rio check
+
+- Seven overpasses are below the 10-overpass minimum for question (a).
+- Cloud at the station pixel often left fewer than 5 stations on the same overpass.
+- Three of the six stations are airports. A652 is on the coast; its surface–air difference is smaller
+  than at the inland and airport sites.
+- Period-mean air temperature includes nights. Landsat sees late morning.
+- INMET automatic-station data are raw and not quality-controlled.
+
+### Reproduce the Rio figures
+
+```bash
+python scripts/validate_rio_air_temperature.py
+```
+
+It prints every Rio figure on this page. It needs internet, but no account or key. If Meteostat's
+yearly files cannot be downloaded, pass `--meteostat-dir` with local copies of those files. INMET and
+Meteostat can revise their files, so a later run may differ. The figures below were computed from
+INMET through the `inmet` connector and from the Meteostat hourly files for 2024 and 2025.
+
+Air temperature: INMET (Fonte: INMET) and [Meteostat](https://meteostat.net) with its data providers
+(NOAA), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Station positions for the airports:
+[OurAirports](https://ourairports.com/data/) (public domain). Changes made: Meteostat model values
+were removed and only derived figures are published.
 
 ## Plan
 

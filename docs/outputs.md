@@ -40,6 +40,20 @@ Built in `openuhi.pipeline.analyze()` (merging `openuhi.analysis.uhi.summary()` 
 | `n_landsat_scenes` | count or `null` | Number of Landsat scenes from `lst.attrs["n_scenes"]` (`null` if unset). |
 | `estimated_frac` | fraction (0–1) | **Estimated pixels only:** Mean `estimated` fraction over non-null `lst` pixels, rounded to 3 decimals. |
 | `estimated_rmse_c` | °C or `null` | **Estimated pixels only:** Gap-fill RMSE from `lst.attrs["gap_rmse_c"]` (not rounded in code). |
+| `validation` | object or `null` | **Stations only:** Agreement between water-masked composite LST and period-mean station air temperature. Omitted when the run has no station data. `null` when stations exist but fewer than 3 valid pairs remain. |
+
+When `validation` is an object it contains:
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `n` | count | Number of stations with a finite air temperature and a finite LST in the containing pixel. |
+| `mean_bias_c` | °C | Mean of LST minus air temperature. A positive value is expected: the surface is usually hotter than the air. |
+| `rmse_c` | °C | Root mean square of LST minus air temperature. |
+| `correlation` | Pearson r, or `null` | Pearson correlation of LST and air temperature. `null` if either series is constant. |
+| `spearman` | Spearman ρ, or `null` | Spearman correlation of the same pairs. `null` if either series is constant. |
+| `estimated_stations` | list of station ids | Stations whose containing LST pixel was gap-filled / estimated. Empty if none, or if gap-fill did not run. |
+
+Stations outside the raster, with missing air temperature, or on NaN / nodata / water-masked pixels are dropped. The containing pixel is used as-is: a missing pixel is not replaced by a neighbour. This comparison is not a validation of SUHI intensity. See [Methodology](methodology.md) and [Validation](validation.md).
 
 ## `cells.geojson`
 

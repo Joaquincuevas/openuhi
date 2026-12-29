@@ -138,4 +138,9 @@ def analyze(
     if estimated is not None:
         stats["estimated_frac"] = round(float(estimated.where(lst.notnull()).mean()), 3)
         stats["estimated_rmse_c"] = gap_rmse
+    if stations is not None:
+        from openuhi.analysis.validation import validate_stations
+
+        # LST ya enmascarada de agua. None (JSON null) si hay menos de 3 pares válidos.
+        stats["validation"] = validate_stations(lst, stations, crs=city.crs, estimated=estimated)
     return CityResult(city, lst, ndvi, uhi, cells, stations, stats)

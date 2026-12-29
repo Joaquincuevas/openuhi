@@ -89,6 +89,38 @@ against Chile's [INE 2024 census](https://censo2024.ine.gob.cl/resultados/) by b
 11.5 % higher across the Santiago bounding box and 18.6 % higher in Cerro Navia. In
 human-facing tables the figure is labelled "residents, modelled estimate" and rounded to the nearest hundred.
 
+## 8. Validation against station air temperature
+
+When a run has station data, OpenUHI can compare the water-masked composite LST with the period-mean
+air temperature at each station (`summary.json` field `validation`). The comparison samples the LST
+pixel that contains the station, without interpolating and without moving to a neighbouring pixel if
+that value is missing. Stations outside the raster, with missing air temperature, or on NaN, nodata
+or water-masked pixels are dropped. With fewer than 3 valid pairs the result is `null`.
+
+This comparison is **not** a check that the map is air temperature, and it is **not** a validation of
+the SUHI intensity against a reference area. It only asks how the mapped surface relates to nearby
+station air readings.
+
+What is compared, and what is not:
+
+- Landsat LST is a **radiative skin temperature** of roofs, pavement and vegetation. Station
+  `air_temp_c` is **near-surface air temperature**, nominally at 2 m. They are different quantities.
+- A **positive surface–air difference** (LST hotter than the air) is physically expected in the late
+  morning, especially over dry built surfaces. A large bias is not by itself an error of either
+  measurement.
+- Landsat captures **late-morning, mostly clear-sky** conditions. `station_data()` averages every
+  hour in the city period, including nights, so a period-mean comparison is distorted relative to
+  the overpass. A closer check pairs each Landsat pass with the nearest observed reading within
+  30 minutes ([validation](validation.md)).
+- A **30 m pixel**, resampled from the 100 m Landsat thermal band, represents an area around a
+  point measurement. The station is not a 30 m average of the same surface.
+- Pixels whose LST was **gap-filled / estimated** are identified in `validation.estimated_stations`
+  so those matches are not treated as USGS observations.
+- Matching LST to air temperature at stations does **not** validate the SUHI intensity itself: SUHI
+  is LST minus a cool reference over the scene, not a station air-temperature anomaly.
+
+Published checks and their limits are on the [validation](validation.md) page.
+
 ## Limitations
 
 - LST is the temperature of roofs and pavement, **not** of the air people breathe.
@@ -101,8 +133,8 @@ human-facing tables the figure is labelled "residents, modelled estimate" and ro
 - Population counts are modelled estimates of where people sleep, not a direct count and not where people are
   at 11 in the morning; surface heat alone does not measure health impact.
 - Settings differ per city (reference, grid, period), so cross-city comparisons are indicative only.
-- The maps are not validated against air temperature: a [first check](validation.md) with four airport stations was too
-  small to conclude whether places with a hotter surface also have hotter air.
+- The maps are not a map of air temperature. Station comparisons are described in
+  [section 8](#8-validation-against-station-air-temperature) and on the [validation](validation.md) page.
 
 ## Data sources
 
