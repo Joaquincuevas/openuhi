@@ -12,7 +12,8 @@ Access & endpoints (verified 2026-12-29 against real 2000 and 2024 archives):
 
   The current-year archive is republished as months close, so a station can
   appear twice with different end dates; the member with the latest end date is
-  used. A year that does not exist yet answers HTTP 404.
+  used. A year that does not exist yet answers HTTP 404; that year is skipped
+  with a warning.
 * Each ZIP holds one CSV per automatic station, either at the archive root
   (2000.zip, 2024.zip) or inside a ``<year>/`` folder (2025.zip). Files are
   ISO-8859-1, ``;`` separated and use a decimal comma. Eight metadata lines
@@ -57,6 +58,7 @@ from __future__ import annotations
 
 import datetime as dt
 import io
+import logging
 import math
 import os
 import re
@@ -71,13 +73,8 @@ from openuhi.connectors.base import COLUMNS, StationConnector, register
 
 BASE_URL = "https://portal.inmet.gov.br/uploads/dadoshistoricos"
 TIMEOUT = 120
-# INMET may drop connections that use the default requests/curl user agent.
-HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-        "(KHTML, like Gecko) Chrome/129.0 Safari/537.36"
-    )
-}
+HEADERS = {"User-Agent": "openuhi (+https://github.com/Joaquincuevas/openuhi)"}
+log = logging.getLogger("openuhi")
 _RECORD_COLUMNS = ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
 _MEMBER_END = re.compile(
     r"_(\d{2})-(\d{2})-(\d{4})_A_(\d{2})-(\d{2})-(\d{4})\.CSV$", re.IGNORECASE
@@ -426,7 +423,17 @@ class INMETConnector(StationConnector):
         else:
             for year in range(start.year, end.year + 1):
                 response = requests.get(zip_url(year), headers=HEADERS, timeout=TIMEOUT)
-                response.raise_for_status()
+                try:
+                    response.raise_for_status()
+                except requests.HTTPError as exc:
+                    if exc.response is None or exc.response.status_code != 404:
+                        raise
+                    log.warning(
+                        "INMET archive for %s is not available (HTTP 404): %s; skipping this year",
+                        year,
+                        zip_url(year),
+                    )
+                    continue
                 frames.append(
                     parse_annual_zip(
                         response.content,

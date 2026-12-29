@@ -1,6 +1,7 @@
 import datetime as dt
 import io
 import json
+import logging
 import zipfile
 
 import geopandas as gpd
@@ -764,6 +765,7 @@ def test_inmet_fetch_downloads_zip_and_filters(monkeypatch):
     g = connectors.get("inmet").fetch(SP_BBOX, dt.date(2024, 1, 1), dt.date(2024, 1, 2))
 
     assert calls == [(f"{BASE_URL}/2024.zip", HEADERS, 120)]
+    assert calls[0][1]["User-Agent"] == "openuhi (+https://github.com/Joaquincuevas/openuhi)"
     assert list(g.columns) == COLUMNS and g.crs.to_epsg() == 4326
     assert g.station_id.tolist() == ["A701"] * 3
     assert g.name.tolist() == ["SAO PAULO - MIRANTE"] * 3
@@ -830,7 +832,7 @@ def test_inmet_fetch_local_path_without_network(monkeypatch, tmp_path):
 
 
 def test_inmet_fetch_http_error(monkeypatch):
-    error = requests.HTTPError("404 Client Error")
+    error = requests.HTTPError("503 Server Error")
     monkeypatch.setattr(
         "requests.get", lambda *args, **kwargs: FakeBinaryResponse(b"", error=error)
     )
@@ -838,6 +840,79 @@ def test_inmet_fetch_http_error(monkeypatch):
     with pytest.raises(requests.HTTPError) as exc:
         connectors.get("inmet").fetch(SP_BBOX, dt.date(2024, 1, 1), dt.date(2024, 1, 1))
     assert exc.value is error
+
+
+def _inmet_http_response(url, status, content=b""):
+    response = requests.Response()
+    response.status_code = status
+    response._content = content
+    response.url = url
+    return response
+
+
+def test_inmet_fetch_skips_missing_year_with_warning(monkeypatch, caplog):
+    archive = _inmet_zip(
+        {
+            "2024/INMET_SE_SP_A701_SAO PAULO - MIRANTE_01-01-2024_A_31-12-2024.CSV": _inmet_csv(
+                "A701",
+                "SAO PAULO - MIRANTE",
+                "-23,49638888",
+                "-46,61999999",
+                [_inmet_row("2024/12/31", "2300 UTC", "23,1")],
+            )
+        }
+    )
+    calls = []
+
+    def fake_get(url, headers, timeout):
+        calls.append(url)
+        if url == f"{BASE_URL}/2024.zip":
+            return _inmet_http_response(url, 200, archive)
+        return _inmet_http_response(url, 404)
+
+    monkeypatch.setattr("requests.get", fake_get)
+    with caplog.at_level(logging.WARNING, logger="openuhi"):
+        g = connectors.get("inmet").fetch(
+            SP_BBOX, dt.date(2024, 12, 31), dt.date(2025, 1, 1)
+        )
+
+    assert calls == [f"{BASE_URL}/2024.zip", f"{BASE_URL}/2025.zip"]
+    assert g.station_id.tolist() == ["A701"]
+    assert g.air_temp_c.tolist() == [23.1]
+    assert g.time.tolist() == [pd.Timestamp("2024-12-31 23:00", tz="UTC")]
+    records = [record for record in caplog.records if record.levelno == logging.WARNING]
+    assert len(records) == 1
+    assert "2025" in records[0].getMessage() and "404" in records[0].getMessage()
+
+
+def test_inmet_fetch_all_years_missing_returns_empty(monkeypatch, caplog):
+    monkeypatch.setattr(
+        "requests.get",
+        lambda url, headers, timeout: _inmet_http_response(url, 404),
+    )
+
+    with caplog.at_level(logging.WARNING, logger="openuhi"):
+        g = connectors.get("inmet").fetch(
+            SP_BBOX, dt.date(2027, 12, 31), dt.date(2028, 1, 1)
+        )
+
+    assert isinstance(g, gpd.GeoDataFrame)
+    assert g.empty and list(g.columns) == COLUMNS
+    assert g.crs.to_epsg() == 4326
+    messages = [record.getMessage() for record in caplog.records]
+    assert len(messages) == 2
+    assert "2027" in messages[0] and "2028" in messages[1]
+
+
+@pytest.mark.parametrize("status", [403, 500])
+def test_inmet_fetch_other_http_errors_still_raise(monkeypatch, status):
+    monkeypatch.setattr(
+        "requests.get",
+        lambda url, headers, timeout: _inmet_http_response(url, status),
+    )
+
+    with pytest.raises(requests.HTTPError):
+        connectors.get("inmet").fetch(SP_BBOX, dt.date(2024, 1, 1), dt.date(2024, 1, 1))
 
 
 SMN_BBOX = (-59.0, -35.0, -58.0, -34.0)
