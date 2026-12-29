@@ -226,32 +226,36 @@ def _new_city(name: str, out: str | None, force: bool) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="openuhi", description="Monitor abierto de micro-islas de calor")
+    p = argparse.ArgumentParser(
+        prog="openuhi", description="Open monitor of urban heat micro-islands"
+    )
     p.add_argument("--version", action="version", version=f"openuhi {version('openuhi')}")
     sub = p.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run", help="Procesa una o más ciudades (slug o ruta .yaml)")
+    r = sub.add_parser("run", help="Process one or more cities (slug or .yaml path)")
     r.add_argument("cities", nargs="+")
     r.add_argument("-o", "--out", default="output")
-    r.add_argument("--no-osm", action="store_true", help="Omitir métricas OpenStreetMap")
+    r.add_argument("--no-osm", action="store_true", help="Skip OpenStreetMap metrics")
     pop = r.add_mutually_exclusive_group()
     pop.add_argument("--population", dest="population", action="store_const", const=True,
                      help="Download WorldPop population estimate even for large countries")
     pop.add_argument("--no-population", dest="population", action="store_const", const=False,
                      help="Skip WorldPop population estimate")
     r.set_defaults(population="auto")
-    r.add_argument("--no-stations", action="store_true")
+    r.add_argument("--no-stations", action="store_true", help="Skip weather station connectors")
     r.add_argument("--no-html", action="store_true", help="Do not write the interactive map (map.html)")
     r.add_argument("--no-png", action="store_true", help="Do not write the static map (map.png)")
-    sub.add_parser("cities", help="Lista ciudades incluidas")
-    info = sub.add_parser("info", help="Muestra la configuración de una ciudad")
-    info.add_argument("city", help="Slug de una ciudad incluida o ruta a un archivo YAML")
+    sub.add_parser("cities", help="List included cities")
+    info = sub.add_parser("info", help="Show the settings for a city")
+    info.add_argument("city", help="Slug of an included city or path to a YAML file")
     info.add_argument("--json", action="store_true", help="Print the settings as one JSON object")
-    sub.add_parser("connectors", help="Lista conectores de estaciones instalados")
-    nc = sub.add_parser("new-city", help="Genera el YAML de una ciudad a partir de su nombre")
-    nc.add_argument("name", help="Nombre del lugar, p. ej. 'Lima, Peru' (necesita internet)")
+    sub.add_parser("connectors", help="List installed weather station connectors")
+    nc = sub.add_parser("new-city", help="Generate a city YAML file from its name")
+    nc.add_argument(
+        "name", help="Place name, e.g. 'Lima, Peru' (requires internet)"
+    )
     nc.add_argument("-o", "--out", default=None,
-                    help="Ruta del YAML (por defecto: src/openuhi/cities/<slug>.yaml)")
-    nc.add_argument("--force", action="store_true", help="Sobrescribe el archivo si ya existe")
+                    help="YAML path (default: src/openuhi/cities/<slug>.yaml)")
+    nc.add_argument("--force", action="store_true", help="Overwrite the file if it already exists")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
