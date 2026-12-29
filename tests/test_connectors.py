@@ -113,6 +113,20 @@ def test_unknown():
         connectors.get("nope")
 
 
+def test_broken_connector_plugin(monkeypatch, caplog):
+    class BrokenEntryPoint:
+        name = "broken"
+        def load(self):
+            raise ImportError("No module named 'missing_package'")
+
+    monkeypatch.setattr("openuhi.connectors.base.entry_points", lambda group: [BrokenEntryPoint()])
+    conns = connectors.available()
+    assert "csv" in conns
+    assert "dmc" in conns
+    assert "broken" not in conns
+    assert any("broken" in record.message for record in caplog.records)
+
+
 def test_csv(tmp_path):
     f = tmp_path / "s.csv"
     f.write_text("station_id,lat,lon,time,air_temp_c\n"
