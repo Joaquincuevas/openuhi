@@ -46,11 +46,20 @@ def test_run_and_save(csv_city, scene, monkeypatch, tmp_path):
     assert res.stats["uhi_max_c"] > 8
     assert res.stations is not None and len(res.stations) == 2
 
-    out = res.save(tmp_path)
+    out = res.save(tmp_path, csv=True)
     assert out == tmp_path / csv_city.slug
-    for name in ("map.html", "map.png", "cells.geojson", "uhi.tif"):
+    for name in ("map.html", "map.png", "cells.geojson", "uhi.tif", "hotspots.csv"):
         assert (out / name).stat().st_size > 0
     assert json.loads((out / "summary.json").read_text()) == res.stats
+    csv_text = (out / "hotspots.csv").read_text(encoding="utf-8")
+    assert "lon,lat,lst,uhi,gi_star" in csv_text
+    lines = csv_text.strip().splitlines()
+    assert len(lines) > 1
+    for line in lines[1:]:
+        parts = line.split(",")
+        lon, lat = float(parts[0]), float(parts[1])
+        assert csv_city.bbox[0] <= lon <= csv_city.bbox[2]
+        assert csv_city.bbox[1] <= lat <= csv_city.bbox[3]
 
 
 def test_save_summary_uses_utf8(city, scene, monkeypatch, tmp_path):
