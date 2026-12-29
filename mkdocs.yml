@@ -33,6 +33,7 @@ nav:
   - Your first pull request: first-contribution.md
   - Station connectors: connectors.md
   - Methodology: methodology.md
+  - Landsat LST in Python: landsat-surface-temperature.md
   - Glossary: glossary.md
   - Validation: validation.md
   - Architecture: ARCHITECTURE.md

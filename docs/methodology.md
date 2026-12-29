@@ -7,7 +7,9 @@ description: "How OpenUHI measures the surface urban heat island: Landsat surfac
 ## 1. Land surface temperature (LST)
 
 Landsat 8/9 Collection 2 Level-2, band `ST_B10`. Clouds, cirrus, cloud shadow and snow are masked with
-`QA_PIXEL`. The result is the temporal median over the period:
+`QA_PIXEL`. The result is the temporal median over the period (see
+[Land surface temperature from Landsat 8/9 in Python](landsat-surface-temperature.md) for a standalone
+example):
 
 \[ T_{°C} = DN \times 0.00341802 + 149.0 - 273.15 \]
 
