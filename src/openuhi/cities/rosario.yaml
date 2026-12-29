@@ -1,0 +1,10 @@
+name: Rosario
+slug: rosario
+country: AR
+bbox: [-60.78, -33.03, -60.60, -32.87]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32720
+period: {start: 2024-12-01, end: 2025-03-15}
+max_cloud: 20
+analysis:
+  grid_size: 250
+  reference: {method: green}

@@ -29,6 +29,11 @@ from openuhi.connectors.inmet import (
     parse_temperature,
     select_latest_members,
 )
+from openuhi.connectors.smn import BASE as SMN_BASE
+from openuhi.connectors.smn import COLLECTIONS as SMN_COLLECTIONS
+from openuhi.connectors.smn import PAGE_SIZE as SMN_PAGE_SIZE
+from openuhi.connectors.smn import STATIONS_URL as SMN_STATIONS_URL
+from openuhi.connectors.smn import parse_observations as parse_smn_observations
 
 BBOX = (-71.0, -34.0, -70.0, -33.0)
 QUITO_BBOX = (-78.6, -0.3, -78.3, 0.0)
@@ -832,4 +837,239 @@ def test_inmet_fetch_http_error(monkeypatch):
 
     with pytest.raises(requests.HTTPError) as exc:
         connectors.get("inmet").fetch(SP_BBOX, dt.date(2024, 1, 1), dt.date(2024, 1, 1))
+    assert exc.value is error
+
+
+SMN_BBOX = (-59.0, -35.0, -58.0, -34.0)
+
+SMN_STATIONS = {
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "0-20000-0-87585",
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [-58.48397, -34.59022, 25.0]},
+            "properties": {
+                "name": "BUENOS AIRES OBSERVATORIO",
+                "wigos_station_identifier": "0-20000-0-87585",
+            },
+        },
+        {
+            "id": "0-32-0-0087587AUTO",
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [-58.48385, -34.59017]},
+            "properties": {
+                "name": "BUENOS AIRES OBSERVATORIO AUTO",
+                "wigos_station_identifier": "0-32-0-0087587AUTO",
+            },
+        },
+        {
+            "id": "0-32-0-0018346AUTO",
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [-59.79034, -37.70179, 210.0]},
+            "properties": {
+                "name": "BENITO JUAREZ AUTO",
+                "wigos_station_identifier": "0-32-0-0018346AUTO",
+            },
+        },
+    ],
+}
+
+
+def smn_feature(station, value, time, name="air_temperature", units="Celsius",
+                lon=-58.48, lat=-34.59):
+    return {
+        "type": "Feature",
+        "id": f"{station}-{time}-{name}",
+        "geometry": {"type": "Point", "coordinates": [lon, lat, 25.0]},
+        "properties": {
+            "description": None,
+            "name": name,
+            "phenomenonTime": time,
+            "reportTime": time,
+            "units": units,
+            "value": value,
+            "wigos_station_identifier": station,
+        },
+    }
+
+
+def test_smn_registered():
+    assert "smn" in connectors.available()
+    assert connectors.get("smn").description
+
+
+def test_smn_parse_observations():
+    payload = {
+        "type": "FeatureCollection",
+        "features": [
+            smn_feature("0-20000-0-87585", 27.2, "2026-12-20T12:00:00Z"),
+            smn_feature("0-32-0-0018346AUTO", 300.15, "2026-12-20T13:00:00Z",
+                        units="Kelvin", lon=-59.79, lat=-37.70),
+            smn_feature("0-20000-0-87585", 1012.0, "2026-12-20T12:00:00Z",
+                        name="non_coordinate_pressure", units="hPa"),
+            smn_feature("0-20000-0-99999", 21.5, "2026-12-20T14:00:00Z"),
+            smn_feature("0-20000-0-87585", None, "2026-12-20T15:00:00Z"),
+        ],
+    }
+
+    df = parse_smn_observations(payload, SMN_STATIONS)
+
+    assert list(df.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+    assert df.station_id.tolist() == [
+        "0-20000-0-87585",
+        "0-32-0-0018346AUTO",
+        "0-20000-0-99999",
+    ]
+    assert df.name.tolist() == [
+        "BUENOS AIRES OBSERVATORIO",
+        "BENITO JUAREZ AUTO",
+        "0-20000-0-99999",
+    ]
+    assert df.lat.tolist() == pytest.approx([-34.59, -37.70, -34.59])
+    assert df.lon.tolist() == pytest.approx([-58.48, -59.79, -58.48])
+    assert df.time.tolist() == [
+        pd.Timestamp("2026-12-20 12:00", tz="UTC"),
+        pd.Timestamp("2026-12-20 13:00", tz="UTC"),
+        pd.Timestamp("2026-12-20 14:00", tz="UTC"),
+    ]
+    assert df.air_temp_c.tolist() == pytest.approx([27.2, 27.0, 21.5])
+    assert str(df.time.dt.tz) == "UTC"
+
+
+def test_smn_parse_observations_empty_payload():
+    df = parse_smn_observations({"type": "FeatureCollection", "features": []})
+
+    assert df.empty
+    assert list(df.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+
+
+def test_smn_fetch(monkeypatch):
+    calls = []
+    next_page = (
+        "http://w2b.smn.gov.ar/oapi/collections/urn:wmo:md:ar-smn:slt0ci/items"
+        "?offset=2&limit=2&name=air_temperature"
+    )
+    pages = {
+        "urn:wmo:md:ar-smn:slt0ci": [
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    smn_feature("0-20000-0-87585", 27.2, "2026-12-20T12:00:00Z"),
+                    smn_feature("0-20000-0-87585", 5.0, "2026-12-18T12:00:00Z"),
+                    smn_feature("0-20000-0-87585", 1012.0, "2026-12-20T12:00:00Z",
+                                name="non_coordinate_pressure", units="hPa"),
+                ],
+                "links": [{"rel": "next", "href": next_page}],
+            },
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    smn_feature("0-20000-0-87585", 29.4, "2026-12-21T12:00:00Z"),
+                    smn_feature("0-20000-0-87453", 24.0, "2026-12-20T12:00:00Z",
+                                lon=-69.58, lat=-35.48),
+                ],
+                "links": [],
+            },
+        ],
+        "urn:wmo:md:ar-smn:autosmn": [
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    smn_feature("0-32-0-0087587AUTO", 27.44, "2026-12-20T17:00:00Z"),
+                ],
+                "links": [],
+            },
+        ],
+    }
+
+    def fake_get(url, params=None, timeout=60):
+        calls.append((url, params, timeout))
+        if url == SMN_STATIONS_URL:
+            return FakeResponse(SMN_STATIONS)
+        for key, collection_pages in pages.items():
+            if f"/{key}/items" in url:
+                if params is None:
+                    return FakeResponse(collection_pages[1])
+                return FakeResponse(collection_pages[0])
+        raise AssertionError(f"unexpected URL: {url}")
+
+    monkeypatch.setattr("requests.get", fake_get)
+
+    g = connectors.get("smn").fetch(
+        SMN_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+    )
+
+    expected_params = {
+        "f": "json",
+        "name": "air_temperature",
+        "datetime": "2026-12-20T00:00:00Z/2026-12-22T00:00:00Z",
+        "bbox": "-59,-35,-58,-34",
+        "limit": SMN_PAGE_SIZE,
+    }
+    assert calls[0] == (
+        f"{SMN_BASE}/collections/{SMN_COLLECTIONS[0]}/items",
+        expected_params,
+        60,
+    )
+    assert calls[1] == (next_page.replace("http://", "https://"), None, 60)
+    assert calls[2] == (
+        f"{SMN_BASE}/collections/{SMN_COLLECTIONS[1]}/items",
+        expected_params,
+        60,
+    )
+    assert calls[3] == (SMN_STATIONS_URL, {"f": "json", "limit": SMN_PAGE_SIZE}, 60)
+    assert len(calls) == 4
+    assert list(g.columns) == COLUMNS
+    assert g.crs.to_epsg() == 4326
+    assert g.station_id.tolist() == [
+        "0-20000-0-87585",
+        "0-20000-0-87585",
+        "0-32-0-0087587AUTO",
+    ]
+    assert g.name.tolist() == [
+        "BUENOS AIRES OBSERVATORIO",
+        "BUENOS AIRES OBSERVATORIO",
+        "BUENOS AIRES OBSERVATORIO AUTO",
+    ]
+    assert g.air_temp_c.tolist() == pytest.approx([27.2, 29.4, 27.44])
+    assert g.time.tolist() == [
+        pd.Timestamp("2026-12-20 12:00", tz="UTC"),
+        pd.Timestamp("2026-12-21 12:00", tz="UTC"),
+        pd.Timestamp("2026-12-20 17:00", tz="UTC"),
+    ]
+    assert str(g.time.dt.tz) == "UTC"
+
+
+def test_smn_fetch_empty(monkeypatch):
+    calls = []
+
+    def fake_get(url, params=None, timeout=60):
+        calls.append((url, params))
+        return FakeResponse({"type": "FeatureCollection", "features": []})
+
+    monkeypatch.setattr("requests.get", fake_get)
+
+    g = connectors.get("smn").fetch(
+        SMN_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 20)
+    )
+
+    assert isinstance(g, gpd.GeoDataFrame)
+    assert g.empty and list(g.columns) == COLUMNS
+    assert g.crs.to_epsg() == 4326
+    assert len(calls) == 2
+    assert calls[0][0].endswith(f"/{SMN_COLLECTIONS[0]}/items")
+    assert calls[1][0].endswith(f"/{SMN_COLLECTIONS[1]}/items")
+
+
+def test_smn_fetch_http_error(monkeypatch):
+    error = requests.HTTPError("503 Service Unavailable")
+    monkeypatch.setattr(
+        "requests.get", lambda url, params=None, timeout=60: FakeResponse(error=error)
+    )
+
+    with pytest.raises(requests.HTTPError) as exc:
+        connectors.get("smn").fetch(
+            SMN_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 20)
+        )
     assert exc.value is error

@@ -81,9 +81,13 @@ O Colab pede uma conta gratuita do Google.
 |---|---|---:|---:|---|---|
 | Belo Horizonte | 🇧🇷 Brasil | 5,29 °C | 38,30 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/belo_horizonte.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/belo_horizonte.yaml) |
 | Concepción | 🇨🇱 Chile | 9,25 °C | 10,25 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
+| Montevideo | 🇺🇾 Uruguai | 0,93 °C | 19,30 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/montevideo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/montevideo.yaml) |
+| Porto Alegre | 🇧🇷 Brasil | 5,83 °C | 30,12 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/porto-alegre.yaml) |
 | Recife | 🇧🇷 Brasil | 7,94 °C | 22,52 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/recife.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/recife.yaml) |
 | Rio de Janeiro | 🇧🇷 Brasil | 7,94 °C | 44,70 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/rio_de_janeiro.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rio_de_janeiro.yaml) |
+| Rosario | 🇦🇷 Argentina | 0,65 °C | 15,96 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/rosario.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rosario.yaml) |
 | Santiago | 🇨🇱 Chile | 5,05 °C | 80,64 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
+| São Paulo | 🇧🇷 Brasil | 5,78 °C | 154,14 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/sao_paulo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/sao_paulo.yaml) |
 | Valparaíso | 🇨🇱 Chile | 3,33 °C | 9,08 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
 | **Sua cidade** | 🌎 | | | [adicione](#adicione-sua-cidade-em-5-minutos) | |
 
@@ -237,6 +241,8 @@ Se o OpenUHI for útil para você, uma ⭐ ajuda mais cidades a encontrá-lo.
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/diosmentiras"><img src="https://avatars.githubusercontent.com/u/98366599?v=4?s=80" width="80px;" alt="diosmentiras"/><br /><sub><b>diosmentiras</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=diosmentiras" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=diosmentiras" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/CandiceLuo123"><img src="https://avatars.githubusercontent.com/u/275019566?v=4?s=80" width="80px;" alt="CandiceLuo123"/><br /><sub><b>CandiceLuo123</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=CandiceLuo123" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/naullukose"><img src="https://avatars.githubusercontent.com/u/13185704?v=4?s=80" width="80px;" alt="naullukose"/><br /><sub><b>naullukose</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=naullukose" title="Documentation">📖</a></td>
     </tr>
   </tbody>
 </table>

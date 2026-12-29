@@ -13,6 +13,7 @@ temperature.
 | `dmc` | Dirección Meteorológica de Chile | `OPENUHI_DMC_USER`, `OPENUHI_DMC_TOKEN` |
 | `inamhi` | Instituto Nacional de Meteorología e Hidrología (Ecuador) | None |
 | `inmet` | Instituto Nacional de Meteorologia (Brazil) | None |
+| `smn` | Servicio Meteorológico Nacional (Argentina) | None |
 
 `openuhi connectors` lists the installed ones.
 

@@ -225,6 +225,24 @@
         "code",
         "test"
       ]
+    },
+    {
+      "login": "CandiceLuo123",
+      "name": "CandiceLuo123",
+      "avatar_url": "https://avatars.githubusercontent.com/u/275019566?v=4",
+      "profile": "https://github.com/CandiceLuo123",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "naullukose",
+      "name": "naullukose",
+      "avatar_url": "https://avatars.githubusercontent.com/u/13185704?v=4",
+      "profile": "https://github.com/naullukose",
+      "contributions": [
+        "doc"
+      ]
     }
   ]
 }
