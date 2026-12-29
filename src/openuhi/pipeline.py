@@ -28,7 +28,7 @@ class CityResult:
     stations: gpd.GeoDataFrame | None = None
     stats: dict = field(default_factory=dict)
 
-    def save(self, out_dir: str | Path, html: bool = True, png: bool = True) -> Path:
+    def save(self, out_dir: str | Path, html: bool = True, png: bool = True, csv: bool = False) -> Path:
         import rioxarray  # noqa: F401
 
         from openuhi.viz import maps
@@ -38,6 +38,20 @@ class CityResult:
         self.cells.to_crs("EPSG:4326").to_file(out / "cells.geojson", driver="GeoJSON")
         self.uhi.rio.write_crs(self.city.crs).rio.to_raster(out / "uhi.tif")
         (out / "summary.json").write_text(json.dumps(self.stats, indent=2, ensure_ascii=False), encoding="utf-8")
+        if csv:
+            centroids = self.cells.to_crs(self.city.crs).copy()
+            centroids["geometry"] = centroids["geometry"].centroid
+            centroids = centroids.to_crs("EPSG:4326")
+            cols = ["lon", "lat", "lst", "uhi", "gi_star"]
+            centroids["lon"] = centroids.geometry.x
+            centroids["lat"] = centroids.geometry.y
+            if "pop" in centroids.columns:
+                cols.append("pop")
+            if "estimated_frac" in centroids.columns:
+                cols.append("estimated_frac")
+            available_cols = [c for c in cols if c in centroids.columns]
+            csv_df = centroids[available_cols].sort_values(by="gi_star", ascending=False)
+            csv_df.to_csv(out / "hotspots.csv", index=False, encoding="utf-8")
         if html:
             maps.interactive_map(self.city, self.uhi, self.cells, self.stations).save(out / "map.html")
         if png:

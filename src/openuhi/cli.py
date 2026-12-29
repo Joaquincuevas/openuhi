@@ -242,6 +242,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--no-stations", action="store_true")
     r.add_argument("--no-html", action="store_true", help="Do not write the interactive map (map.html)")
     r.add_argument("--no-png", action="store_true", help="Do not write the static map (map.png)")
+    r.add_argument("--csv", action="store_true", help="Write hotspots as a spreadsheet (hotspots.csv)")
     sub.add_parser("cities", help="Lista ciudades incluidas")
     info = sub.add_parser("info", help="Muestra la configuración de una ciudad")
     info.add_argument("city", help="Slug de una ciudad incluida o ruta a un archivo YAML")
@@ -313,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
                 with_stations=not a.no_stations,
                 with_population=a.population,
             )
-            out = res.save(a.out, html=not a.no_html, png=not a.no_png)
+            out = res.save(a.out, html=not a.no_html, png=not a.no_png, csv=a.csv)
             print(json.dumps(res.stats, indent=2, ensure_ascii=False))
             print(f"Resultados en {out}")
     return 0
