@@ -55,6 +55,12 @@ function searchUrl(cfg, query) {
   return `${cfg.search_url}?${new URLSearchParams(params)}`;
 }
 
+/** Credit links added to Leaflet's attribution control. */
+function attributionHtml(cfg) {
+  const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
+  return `<span class="uhi-credit">${link(cfg.project_url, "OpenUHI")} · ${link(cfg.add_city_url, "Map your city")}</span>`;
+}
+
 function addMapTools(map, layerControl, cfg) {
   const el = (tag, props, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
@@ -82,6 +88,10 @@ function addMapTools(map, layerControl, cfg) {
     layerControl.remove();
     layerControl.options.collapsed = true;
     layerControl.addTo(map);
+  }
+
+  if (map.attributionControl && cfg.project_url && cfg.add_city_url) {
+    map.attributionControl.addAttribution(attributionHtml(cfg));
   }
 
   // ---------- legend ----------
@@ -212,5 +222,5 @@ function addMapTools(map, layerControl, cfg) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { parseLatLon, parseHash, formatHash, surfaceAt, describe, searchUrl, addMapTools };
+  module.exports = { parseLatLon, parseHash, formatHash, surfaceAt, describe, searchUrl, attributionHtml, addMapTools };
 }

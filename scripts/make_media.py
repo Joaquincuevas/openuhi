@@ -12,9 +12,26 @@ import matplotlib
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-CITIES = ("santiago", "valparaiso", "concepcion")
+# 5 ciudades elegidas de docs/results.json por variedad de países y resultados:
+HERO_CITIES = (
+    "santiago",        # Chile: valle interior, SUHI urbano medio (5,05 °C) y 80,6 km² de focos
+    "sao_paulo",       # Brasil: mayor metrópoli y mayor superficie de focos (154,1 km²)
+    "rio_de_janeiro",  # Brasil: costa tropical, SUHI urbano alto (7,94 °C) y máximo más alto (26,2 °C)
+    "montevideo",      # Uruguay: costa del Río de la Plata, SUHI urbano bajo (0,93 °C)
+    "rosario",         # Argentina: ciudad ribereña, menor SUHI urbano medio (0,65 °C)
+)
 FONTS = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
 WIDTH, HEIGHT = 620, 620
+
+
+def select_hero_cities(results: dict) -> list[str]:
+    """Devuelve las ciudades del hero presentes en docs/results.json con PNG publicado."""
+    selected = [
+        slug for slug in HERO_CITIES if slug in results and (DOCS / "img" / f"{slug}.png").is_file()
+    ]
+    if not selected:
+        raise ValueError("No hero cities found in docs/results.json")
+    return selected
 
 
 def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
@@ -37,7 +54,7 @@ def frame(slug: str, stats: dict) -> Image.Image:
 
 
 def hero(results: dict) -> None:
-    keys = [frame(c, results[c]) for c in CITIES]
+    keys = [frame(c, results[c]) for c in select_hero_cities(results)]
     frames, durations = [], []
     for i, current in enumerate(keys):
         nxt = keys[(i + 1) % len(keys)]

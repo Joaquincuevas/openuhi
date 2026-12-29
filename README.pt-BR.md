@@ -14,7 +14,7 @@ Satélites abertos + OpenStreetMap → mapas de quais quarteirões esquentam mai
 
 [English](https://github.com/Joaquincuevas/openuhi/blob/main/README.md) · [Español](https://github.com/Joaquincuevas/openuhi/blob/main/README.es.md) · **Português**
 
-<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="680" alt="Mapas de ilha de calor de superfície de Santiago, Valparaíso e Concepción"/></a>
+<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="680" alt="Mapas de ilha de calor de superfície de Santiago, São Paulo, Rio de Janeiro, Montevideo e Rosario"/></a>
 
 **[Explore os mapas interativos →](https://joaquincuevas.github.io/openuhi/gallery/)**
 

@@ -157,6 +157,17 @@ def test_map_search_can_be_switched_off(city, rasters, monkeypatch):
     assert _tools_config(interactive_map(city, res.uhi, res.cells).get_root().render())["search_url"] is None
 
 
+def test_interactive_map_adds_project_attribution_links(city, rasters):
+    res = analyze(city, *rasters)
+    html = interactive_map(city, res.uhi, res.cells).get_root().render()
+    cfg = _tools_config(html)
+    assert cfg["project_url"] == "https://github.com/Joaquincuevas/openuhi"
+    assert cfg["add_city_url"] == "https://joaquincuevas.github.io/openuhi/add-city/"
+    assert "openstreetmap.org/copyright" in html
+    assert "addAttribution(attributionHtml(cfg))" in html
+    assert 'target="_blank" rel="noopener"' in html
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="necesita Node.js")
 def test_map_tools_javascript():
     """Lectura del enlace, celda bajo un punto, texto y consulta al buscador."""
@@ -187,6 +198,13 @@ def test_map_tools_javascript():
     const url = new URL(t.searchUrl(cfg, "Ñuñoa & 5"));
     assert.deepEqual(Object.fromEntries(url.searchParams),
       { q: "Ñuñoa & 5", format: "jsonv2", limit: "5", viewbox: "-70.8,-33.6,-70.5,-33.3", bounded: "1" });
+
+    const credit = t.attributionHtml({
+      project_url: "https://github.com/Joaquincuevas/openuhi",
+      add_city_url: "https://joaquincuevas.github.io/openuhi/add-city/",
+    });
+    assert.ok(credit.includes('<a href="https://github.com/Joaquincuevas/openuhi" target="_blank" rel="noopener">OpenUHI</a>'));
+    assert.ok(credit.includes('<a href="https://joaquincuevas.github.io/openuhi/add-city/" target="_blank" rel="noopener">Map your city</a>'));
     """
     tools = Path(maps.__file__).with_name("map_tools.js")
     done = subprocess.run(["node", "-e", script, str(tools)], check=False, capture_output=True, text=True, timeout=60)

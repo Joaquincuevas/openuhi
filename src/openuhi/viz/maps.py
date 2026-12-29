@@ -29,6 +29,9 @@ LABELS = {
 # Buscador de direcciones del mapa. Política de uso: https://operations.osmfoundation.org/policies/nominatim/
 # (sin autocompletar, 1 consulta por segundo, con atribución). ``None`` lo quita del mapa.
 SEARCH_URL: str | None = "https://nominatim.openstreetmap.org/search"
+# Enlaces al proyecto en la atribución de Leaflet (siempre visibles al compartir un mapa).
+PROJECT_URL = "https://github.com/Joaquincuevas/openuhi"
+ADD_CITY_URL = "https://joaquincuevas.github.io/openuhi/add-city/"
 
 
 def _to_wgs84(da: xr.DataArray, crs: str) -> xr.DataArray:
@@ -142,6 +145,8 @@ def _add_map_tools(
         "bbox": city.bbox,
         "period": f"{city.period.start} to {city.period.end}",
         "search_url": SEARCH_URL,
+        "project_url": PROJECT_URL,
+        "add_city_url": ADD_CITY_URL,
         "reference_c": round(float((cells["lst"] - cells["uhi"]).median()), 1),
         "scale": {
             "vmin": round(vmin, 2),

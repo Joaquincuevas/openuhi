@@ -16,3 +16,8 @@
 .leaflet-popup-content .uhi-place p { margin: 3px 0 6px; }
 .uhi-place button, .uhi-place input { margin-top: 8px; }
 .uhi-place input { width: 100%; box-sizing: border-box; }
+.uhi-credit { white-space: nowrap; }
+@media (max-width: 640px) {
+  .leaflet-bottom.leaflet-left { bottom: 36px; }
+  .leaflet-control-attribution { max-width: 100vw; box-sizing: border-box; font-size: 10.5px; line-height: 1.3; }
+}

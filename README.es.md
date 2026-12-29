@@ -14,7 +14,7 @@ Satélites abiertos + OpenStreetMap → mapas de qué manzanas se calientan más
 
 [English](https://github.com/Joaquincuevas/openuhi/blob/main/README.md) · **Español** · [Português](https://github.com/Joaquincuevas/openuhi/blob/main/README.pt-BR.md)
 
-<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="680" alt="Mapas de isla de calor superficial de Santiago, Valparaíso y Concepción"/></a>
+<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="680" alt="Mapas de isla de calor superficial de Santiago, São Paulo, Rio de Janeiro, Montevideo y Rosario"/></a>
 
 **[Explora los mapas interactivos →](https://joaquincuevas.github.io/openuhi/gallery/)**
 

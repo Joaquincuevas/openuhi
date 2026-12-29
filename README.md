@@ -14,7 +14,7 @@ Open satellite data + OpenStreetMap → maps of which blocks run hotter, and wha
 
 **English** · [Español](https://github.com/Joaquincuevas/openuhi/blob/main/README.es.md) · [Português](https://github.com/Joaquincuevas/openuhi/blob/main/README.pt-BR.md)
 
-<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="680" alt="Surface urban heat island maps of Santiago, Valparaíso and Concepción"/></a>
+<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="680" alt="Surface urban heat island maps of Santiago, São Paulo, Rio de Janeiro, Montevideo and Rosario"/></a>
 
 **[Explore the interactive maps →](https://joaquincuevas.github.io/openuhi/gallery/)**
 
