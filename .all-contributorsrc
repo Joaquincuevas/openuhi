@@ -243,6 +243,25 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "techkayacodes",
+      "name": "techkayacodes",
+      "avatar_url": "https://avatars.githubusercontent.com/u/74741855?v=4",
+      "profile": "https://github.com/techkayacodes",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "pranjalkandwal",
+      "name": "pranjalkandwal",
+      "avatar_url": "https://avatars.githubusercontent.com/u/220154576?v=4",
+      "profile": "https://github.com/pranjalkandwal",
+      "contributions": [
+        "code",
+        "test"
+      ]
     }
   ]
 }
