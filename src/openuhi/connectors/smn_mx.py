@@ -29,8 +29,9 @@ Access & endpoints:
   answers HTTP 200 with the plain-text body
   ``Error al generar el reporte: No se encontró la estación.``
 
-Coverage: each report is a rolling window of about 90 days. Older study
-periods are outside this source.
+Coverage: each report is a rolling window of about 90 days. If the requested
+``end`` date is older than that window, the connector logs a warning and
+returns an empty GeoDataFrame without downloading station reports.
 
 Licence/access: SMN terms (https://smn.conagua.gob.mx/es/terminos-y-condiciones)
 describe the data as public domain under open use, with explicit attribution
@@ -83,6 +84,7 @@ HEADERS = {"User-Agent": "openuhi (+https://github.com/Joaquincuevas/openuhi)"}
 CATALOG_TTL_S = 12 * 60 * 60
 REPORT_TTL_S = 15 * 60
 REPORT_TIPO = "3"
+ROLLING_WINDOW_DAYS = 90
 log = logging.getLogger("openuhi")
 _OUTPUT_COLUMNS = ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
 _CATALOG_COLUMNS = ["station_id", "name", "report_name", "lat", "lon"]
@@ -469,6 +471,48 @@ def clear_cache() -> None:
     _MEMORY_CACHE.clear()
 
 
+def utc_today() -> dt.date:
+    """Return today's date in UTC."""
+    return dt.datetime.now(dt.UTC).date()
+
+
+def rolling_window_start(today: dt.date | None = None) -> dt.date:
+    """First UTC date still expected to fall inside the ~90-day SIVEA window."""
+    current = today or utc_today()
+    return current - dt.timedelta(days=ROLLING_WINDOW_DAYS)
+
+
+def period_outside_rolling_window(end: dt.date, today: dt.date | None = None) -> bool:
+    """True when the whole requested period ends before the ~90-day window."""
+    return end < rolling_window_start(today)
+
+
+def _full_url(url: str, params: dict[str, str] | None = None) -> str:
+    return url if not params else f"{url}?{urlencode(params)}"
+
+
+def _drop_cache(url: str, cache_dir: Path | None = None) -> None:
+    _MEMORY_CACHE.pop(url, None)
+    if cache_dir is None:
+        return
+    path = cache_dir / _cache_filename(url)
+    path.unlink(missing_ok=True)
+
+
+def _store_cache(
+    url: str,
+    content: bytes,
+    *,
+    cache_dir: Path | None = None,
+    use_cache: bool = True,
+) -> None:
+    if not use_cache:
+        return
+    _memory_put(url, content)
+    if cache_dir is not None:
+        _write_disk_cache(cache_dir, url, content)
+
+
 def _http_get(
     url: str,
     *,
@@ -476,26 +520,24 @@ def _http_get(
     cache_dir: Path | None = None,
     ttl_s: float = REPORT_TTL_S,
     use_cache: bool = True,
-) -> tuple[int, bytes]:
+) -> tuple[int, bytes, bool]:
+    """Fetch ``url``. Cache is read here and written only after a successful parse.
+
+    Returns ``(status, content, from_cache)``.
+    """
     import requests
 
-    full_url = url if not params else f"{url}?{urlencode(params)}"
+    full_url = _full_url(url, params)
     if use_cache:
         cached = _memory_get(full_url, ttl_s)
         if cached is not None:
-            return 200, cached
+            return 200, cached, True
         if cache_dir is not None:
             disk = _read_disk_cache(cache_dir, full_url, ttl_s)
             if disk is not None:
-                _memory_put(full_url, disk)
-                return 200, disk
+                return 200, disk, True
     response = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
-    content = response.content or b""
-    if response.status_code == 200 and use_cache:
-        _memory_put(full_url, content)
-        if cache_dir is not None:
-            _write_disk_cache(cache_dir, full_url, content)
-    return response.status_code, content
+    return response.status_code, response.content or b"", False
 
 
 def _load_local_reports(path: Path) -> list[tuple[str, bytes]]:
@@ -552,6 +594,146 @@ class SMNMXConnector(StationConnector):
             return _empty()
         return clipped.reset_index(drop=True)
 
+    def _load_catalog(
+        self,
+        *,
+        cache_dir: Path | None,
+        use_cache: bool,
+    ) -> pd.DataFrame:
+        raw, from_cache = self._read_catalog_bytes(cache_dir=cache_dir, use_cache=use_cache)
+        try:
+            catalog = parse_catalog(raw)
+        except (json.JSONDecodeError, UnicodeDecodeError, TypeError, ValueError) as exc:
+            if from_cache:
+                log.warning(
+                    "SMN catalogue cache was invalid (%s); dropping it and retrying",
+                    exc,
+                )
+                _drop_cache(CATALOG_URL, cache_dir)
+                raw, from_cache = self._read_catalog_bytes(
+                    cache_dir=cache_dir, use_cache=False
+                )
+                try:
+                    catalog = parse_catalog(raw)
+                except (
+                    json.JSONDecodeError,
+                    UnicodeDecodeError,
+                    TypeError,
+                    ValueError,
+                ) as retry_exc:
+                    raise ValueError(
+                        f"SMN catalogue response is not valid JSON: {retry_exc}"
+                    ) from retry_exc
+            else:
+                raise ValueError(f"SMN catalogue response is not valid JSON: {exc}") from exc
+        if not from_cache:
+            _store_cache(CATALOG_URL, raw, cache_dir=cache_dir, use_cache=use_cache)
+        elif use_cache:
+            _memory_put(CATALOG_URL, raw)
+        return catalog
+
+    def _read_catalog_bytes(
+        self,
+        *,
+        cache_dir: Path | None,
+        use_cache: bool,
+    ) -> tuple[bytes, bool]:
+        status, raw, from_cache = _http_get(
+            CATALOG_URL,
+            cache_dir=cache_dir,
+            ttl_s=CATALOG_TTL_S,
+            use_cache=use_cache,
+        )
+        if status != 200:
+            raise RuntimeError(f"SMN catalogue request failed with HTTP {status}: {CATALOG_URL}")
+        return raw, from_cache
+
+    def _load_report(
+        self,
+        station: Any,
+        *,
+        cache_dir: Path | None,
+        use_cache: bool,
+    ) -> pd.DataFrame | None:
+        report_name = str(station.report_name)
+        params = report_params(report_name)
+        label = report_url(report_name)
+        full_url = _full_url(REPORT_URL, params)
+        metadata = {
+            "station_id": str(station.station_id),
+            "name": str(station.name),
+            "lat": float(station.lat),
+            "lon": float(station.lon),
+        }
+        parsed, raw, from_cache, cacheable = self._read_report(
+            params,
+            label=label,
+            metadata=metadata,
+            cache_dir=cache_dir,
+            use_cache=use_cache,
+        )
+        if from_cache and not cacheable:
+            log.warning("SMN station report cache %s was invalid; dropping it and retrying", label)
+            _drop_cache(full_url, cache_dir)
+            parsed, raw, from_cache, cacheable = self._read_report(
+                params,
+                label=label,
+                metadata=metadata,
+                cache_dir=cache_dir,
+                use_cache=False,
+            )
+        if cacheable and raw is not None and not from_cache:
+            _store_cache(full_url, raw, cache_dir=cache_dir, use_cache=use_cache)
+        elif cacheable and raw is not None and use_cache:
+            _memory_put(full_url, raw)
+        return parsed
+
+    def _read_report(
+        self,
+        params: dict[str, str],
+        *,
+        label: str,
+        metadata: dict[str, object],
+        cache_dir: Path | None,
+        use_cache: bool,
+    ) -> tuple[pd.DataFrame | None, bytes | None, bool, bool]:
+        try:
+            status, raw, from_cache = _http_get(
+                REPORT_URL,
+                params=params,
+                cache_dir=cache_dir,
+                ttl_s=REPORT_TTL_S,
+                use_cache=use_cache,
+            )
+        except Exception as exc:  # noqa: BLE001 - one station must not abort the rest
+            log.warning("SMN station report %s failed (%s); skipping", label, exc)
+            return None, None, False, False
+        if status == 404 or status >= 400:
+            log.warning(
+                "SMN station report %s is not available (HTTP %s); skipping",
+                label,
+                status,
+            )
+            return None, raw, from_cache, False
+        if status != 200:
+            log.warning(
+                "SMN station report %s returned HTTP %s; skipping",
+                label,
+                status,
+            )
+            return None, raw, from_cache, False
+        text = _decode(raw) if raw else ""
+        if not text.strip():
+            log.warning("SMN station report %s was empty; skipping", label)
+            return None, raw, from_cache, False
+        if _is_not_found(text):
+            log.warning("SMN station report %s was not found; skipping", label)
+            return None, raw, from_cache, False
+        parsed = _parse_report_or_skip(raw, label=label, metadata=metadata)
+        if parsed is None:
+            return None, raw, from_cache, False
+        return parsed, raw, from_cache, True
+
     def fetch(
         self,
         bbox: tuple[float, float, float, float],
@@ -572,18 +754,17 @@ class SMNMXConnector(StationConnector):
                 if parsed is not None and not parsed.empty:
                     frames.append(parsed)
         else:
-            status, catalog_raw = _http_get(
-                CATALOG_URL,
-                cache_dir=cache_dir,
-                ttl_s=CATALOG_TTL_S,
-                use_cache=use_cache,
-            )
-            if status != 200:
-                raise RuntimeError(f"SMN catalogue request failed with HTTP {status}: {CATALOG_URL}")
-            try:
-                catalog = parse_catalog(catalog_raw)
-            except (json.JSONDecodeError, UnicodeDecodeError, TypeError, ValueError) as exc:
-                raise ValueError(f"SMN catalogue response is not valid JSON: {exc}") from exc
+            if period_outside_rolling_window(end):
+                log.warning(
+                    "SMN Mexico period %s to %s is older than the ~%s-day SIVEA "
+                    "rolling window (from %s); skipping station report downloads",
+                    start.isoformat(),
+                    end.isoformat(),
+                    ROLLING_WINDOW_DAYS,
+                    rolling_window_start().isoformat(),
+                )
+                return _empty()
+            catalog = self._load_catalog(cache_dir=cache_dir, use_cache=use_cache)
             selected = filter_catalog_bbox(catalog, bbox=bbox, station_ids=codes)
             fetched_reports: set[str] = set()
             for station in selected.itertuples(index=False):
@@ -591,47 +772,11 @@ class SMNMXConnector(StationConnector):
                 if report_name in fetched_reports:
                     continue
                 fetched_reports.add(report_name)
-                params = report_params(report_name)
-                label = report_url(report_name)
-                try:
-                    status, raw = _http_get(
-                        REPORT_URL,
-                        params=params,
-                        cache_dir=cache_dir,
-                        ttl_s=REPORT_TTL_S,
-                        use_cache=use_cache,
-                    )
-                except Exception as exc:  # noqa: BLE001 - one station must not abort the rest
-                    log.warning("SMN station report %s failed (%s); skipping", label, exc)
-                    continue
-                if status == 404 or status >= 400:
-                    log.warning(
-                        "SMN station report %s is not available (HTTP %s); skipping",
-                        label,
-                        status,
-                    )
-                    continue
-                if status != 200:
-                    log.warning(
-                        "SMN station report %s returned HTTP %s; skipping",
-                        label,
-                        status,
-                    )
-                    continue
-                text = _decode(raw) if raw else ""
-                if not text.strip():
-                    log.warning("SMN station report %s was empty; skipping", label)
-                    continue
-                if _is_not_found(text):
-                    log.warning("SMN station report %s was not found; skipping", label)
-                    continue
-                metadata = {
-                    "station_id": str(station.station_id),
-                    "name": str(station.name),
-                    "lat": float(station.lat),
-                    "lon": float(station.lon),
-                }
-                parsed = _parse_report_or_skip(raw, label=label, metadata=metadata)
+                parsed = self._load_report(
+                    station,
+                    cache_dir=cache_dir,
+                    use_cache=use_cache,
+                )
                 if parsed is not None and not parsed.empty:
                     frames.append(parsed)
         frames = [frame for frame in frames if not frame.empty]

@@ -1291,8 +1291,11 @@ class FakeSMNMXResponse:
 
 
 @pytest.fixture(autouse=True)
-def _clear_smn_mx_cache():
+def _clear_smn_mx_cache(monkeypatch):
     clear_smn_mx_cache()
+    monkeypatch.setattr(
+        "openuhi.connectors.smn_mx.utc_today", lambda: dt.date(2026, 12, 30)
+    )
     yield
     clear_smn_mx_cache()
 
@@ -1526,3 +1529,118 @@ def test_smn_mx_fetch_catalog_http_error(monkeypatch):
         connectors.get("smn_mx").fetch(
             CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
         )
+
+
+SMN_MX_HTML_ERROR = "<html><body>This page can't be displayed</body></html>"
+
+
+def test_smn_mx_html_catalogue_is_not_cached(monkeypatch, tmp_path):
+    cache_dir = tmp_path / "cache"
+    calls = []
+    catalogue_bodies = [SMN_MX_HTML_ERROR, json.dumps([SMN_MX_CATALOG[0]])]
+
+    def fake_get(url, params=None, headers=None, timeout=60):
+        calls.append(url if params is None else (url, params["nombre_estacion"]))
+        if url == SMN_MX_CATALOG_URL:
+            return FakeSMNMXResponse(catalogue_bodies.pop(0))
+        return FakeSMNMXResponse(SMN_MX_CSV_TACUBAYA)
+
+    monkeypatch.setattr("requests.get", fake_get)
+    connector = connectors.get("smn_mx", cache_dir=str(cache_dir))
+
+    with pytest.raises(ValueError, match="not valid JSON"):
+        connector.fetch(CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21))
+    assert calls == [SMN_MX_CATALOG_URL]
+    cached = list(cache_dir.glob("*")) if cache_dir.exists() else []
+    assert cached == []
+    assert all(SMN_MX_HTML_ERROR.encode("utf-8") not in path.read_bytes() for path in cached)
+
+    g = connector.fetch(CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21))
+    assert g.air_temp_c.tolist() == [10.8, 12.4, 13.1]
+    assert calls == [
+        SMN_MX_CATALOG_URL,
+        SMN_MX_CATALOG_URL,
+        (SMN_MX_REPORT_URL, "TACUBAYA"),
+    ]
+    cached_text = " ".join(path.read_text(encoding="utf-8") for path in cache_dir.iterdir())
+    assert "TACUBAYA" in cached_text
+    assert "This page can't be displayed" not in cached_text
+
+    again = connector.fetch(CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21))
+    assert again.air_temp_c.tolist() == [10.8, 12.4, 13.1]
+    assert calls == [
+        SMN_MX_CATALOG_URL,
+        SMN_MX_CATALOG_URL,
+        (SMN_MX_REPORT_URL, "TACUBAYA"),
+    ]
+
+
+def test_smn_mx_invalid_report_is_not_cached(monkeypatch, tmp_path):
+    cache_dir = tmp_path / "cache"
+    report_bodies = [SMN_MX_HTML_ERROR, SMN_MX_CSV_TACUBAYA]
+    calls = []
+
+    def fake_get(url, params=None, headers=None, timeout=60):
+        calls.append(url if params is None else (url, params["nombre_estacion"]))
+        if url == SMN_MX_CATALOG_URL:
+            return FakeSMNMXResponse(json.dumps([SMN_MX_CATALOG[0]]))
+        return FakeSMNMXResponse(report_bodies.pop(0))
+
+    monkeypatch.setattr("requests.get", fake_get)
+    connector = connectors.get("smn_mx", cache_dir=str(cache_dir))
+
+    first = connector.fetch(CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21))
+    assert first.empty and list(first.columns) == COLUMNS
+    cached_text = " ".join(path.read_text(encoding="utf-8") for path in cache_dir.iterdir())
+    assert "This page can't be displayed" not in cached_text
+
+    second = connector.fetch(CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21))
+    assert second.air_temp_c.tolist() == [10.8, 12.4, 13.1]
+    assert calls == [
+        SMN_MX_CATALOG_URL,
+        (SMN_MX_REPORT_URL, "TACUBAYA"),
+        (SMN_MX_REPORT_URL, "TACUBAYA"),
+    ]
+
+
+def test_smn_mx_invalid_catalogue_cache_is_dropped(monkeypatch, tmp_path):
+    from openuhi.connectors.smn_mx import _cache_filename
+
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    stale = cache_dir / _cache_filename(SMN_MX_CATALOG_URL)
+    stale.write_text(SMN_MX_HTML_ERROR, encoding="utf-8")
+    calls = []
+
+    def fake_get(url, params=None, headers=None, timeout=60):
+        calls.append(url if params is None else (url, params["nombre_estacion"]))
+        if url == SMN_MX_CATALOG_URL:
+            return FakeSMNMXResponse(json.dumps([SMN_MX_CATALOG[0]]))
+        return FakeSMNMXResponse(SMN_MX_CSV_TACUBAYA)
+
+    monkeypatch.setattr("requests.get", fake_get)
+    g = connectors.get("smn_mx", cache_dir=str(cache_dir)).fetch(
+        CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+    )
+    assert g.air_temp_c.tolist() == [10.8, 12.4, 13.1]
+    assert calls[0] == SMN_MX_CATALOG_URL
+    assert "This page can't be displayed" not in stale.read_text(encoding="utf-8")
+
+
+def test_smn_mx_period_older_than_rolling_window_skips_downloads(monkeypatch, caplog):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network should not be called")
+
+    monkeypatch.setattr("requests.get", forbidden)
+    with caplog.at_level(logging.WARNING, logger="openuhi"):
+        g = connectors.get("smn_mx").fetch(
+            CDMX_BBOX, dt.date(2026, 1, 1), dt.date(2026, 1, 2)
+        )
+
+    assert isinstance(g, gpd.GeoDataFrame)
+    assert g.empty and list(g.columns) == COLUMNS
+    assert g.crs.to_epsg() == 4326
+    messages = [record.getMessage() for record in caplog.records]
+    assert len(messages) == 1
+    assert "90-day" in messages[0]
+    assert "2026-01-01" in messages[0] and "2026-01-02" in messages[0]
