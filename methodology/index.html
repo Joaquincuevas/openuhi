@@ -16,7 +16,7 @@
         <link rel="prev" href="../connectors/">
       
       
-        <link rel="next" href="../glossary/">
+        <link rel="next" href="../landsat-surface-temperature/">
       
       
         
@@ -660,6 +660,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../landsat-surface-temperature/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Landsat LST in Python
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../glossary/" class="md-nav__link">
         
   
@@ -925,7 +952,9 @@
 <h1 id="methodology">Methodology</h1>
 <h2 id="1-land-surface-temperature-lst">1. Land surface temperature (LST)</h2>
 <p>Landsat 8/9 Collection 2 Level-2, band <code>ST_B10</code>. Clouds, cirrus, cloud shadow and snow are masked with
-<code>QA_PIXEL</code>. The result is the temporal median over the period:</p>
+<code>QA_PIXEL</code>. The result is the temporal median over the period (see
+<a href="../landsat-surface-temperature/">Land surface temperature from Landsat 8/9 in Python</a> for a standalone
+example):</p>
 <div class="arithmatex">\[ T_{°C} = DN \times 0.00341802 + 149.0 - 273.15 \]</div>
 <p><strong>Gaps.</strong> The USGS product has no temperature where its emissivity source, ASTER GED, has none
 (<a href="https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature-data-gaps-due-missing-aster-ged">known issue</a>).
