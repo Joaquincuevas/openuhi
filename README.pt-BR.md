@@ -80,6 +80,7 @@ O Colab pede uma conta gratuita do Google.
 | Cidade | País | SUHI urbano médio | Área de hotspots | Mapa | Config |
 |---|---|---:|---:|---|---|
 | Belo Horizonte | 🇧🇷 Brasil | 5,29 °C | 38,30 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/belo_horizonte.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/belo_horizonte.yaml) |
+| Buenos Aires | 🇦🇷 Argentina | 1,13 °C | 39,63 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/buenos_aires.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/buenos_aires.yaml) |
 | Concepción | 🇨🇱 Chile | 9,25 °C | 10,25 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
 | Montevideo | 🇺🇾 Uruguai | 0,93 °C | 19,30 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/montevideo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/montevideo.yaml) |
 | Porto Alegre | 🇧🇷 Brasil | 5,83 °C | 30,12 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/porto-alegre.yaml) |
