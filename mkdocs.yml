@@ -26,6 +26,7 @@ extra_css: [stylesheets/maps.css]
 nav:
   - Home: index.md
   - Quickstart: quickstart.md
+  - FAQ: faq.md
   - City maps: gallery.md
   - Add your city: add-city.md
   - Station connectors: connectors.md
