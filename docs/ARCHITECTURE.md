@@ -1,3 +1,7 @@
+---
+description: "How the OpenUHI Python code is organised: data flow from Landsat, Sentinel-2 and OpenStreetMap downloads to the surface heat map, module by module."
+---
+
 # Architecture
 
 One page to find your way around the code. For the science behind each step, see
@@ -47,6 +51,7 @@ All paths are under `src/openuhi/`.
 | `analysis/uhi.py` | SUHI, grid cells, hotspots, summary | `uhi_intensity`, `grid_cells`, `getis_ord_gi_star`, `summary` | No |
 | `connectors/` | Station air temperature plugins (`csv`, `dmc`) | `StationConnector`, `register`, `get` | Depends on the connector |
 | `viz/maps.py` | Interactive and static maps | `interactive_map`, `static_map` | No |
+| `viz/map_tools.js`, `.css` | Address search, share link and legend of `map.html` | `addMapTools` | Only when someone presses Search (Nominatim, `SEARCH_URL` in `maps.py`) |
 
 Outside the package:
 

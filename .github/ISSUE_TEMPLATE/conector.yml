@@ -1,31 +1,31 @@
-name: 📡 Nuevo conector de estaciones · New station connector
-description: Propón una red de estaciones meteorológicas · Propose a weather station network
+name: 📡 New station connector · Nuevo conector de estaciones
+description: Propose a weather station network · Propón una red de estaciones meteorológicas
 labels: [conector, help wanted]
 body:
   - type: input
     id: net
     attributes:
-      label: Red / institución y país · Network / institution and country
+      label: Network / institution and country · Red / institución y país
     validations: {required: true}
   - type: input
     id: url
     attributes:
-      label: URL de datos o API · Data or API URL
+      label: Data or API URL · URL de datos o API
     validations: {required: true}
   - type: textarea
     id: access
     attributes:
-      label: Acceso · Access
-      description: "¿Abierto, con registro o con token? ¿Qué formato (CSV/JSON) y qué licencia? · Open, registration or token? Which format (CSV/JSON) and licence?"
+      label: Access · Acceso
+      description: "Open, registration or token? Which format (CSV/JSON) and licence? · ¿Abierto, con registro o con token? ¿Qué formato (CSV/JSON) y qué licencia?"
   - type: input
     id: cities
     attributes:
-      label: Ciudades que cubre · Cities it covers
+      label: Cities it covers · Ciudades que cubre
       placeholder: "Lima, Arequipa"
   - type: checkboxes
     id: pr
     attributes:
-      label: ¿Quieres hacer el PR? · Would you like to send the PR?
-      description: Si marcas la casilla, espera a que te asignemos el issue antes de abrir el PR (claim-first). · If you tick the box, wait to be assigned before opening the PR (claim-first).
+      label: Would you like to send the PR? · ¿Quieres hacer el PR?
+      description: If you tick the box, wait to be assigned before opening the PR (claim-first). · Si marcas la casilla, espera a que te asignemos el issue antes de abrir el PR (claim-first).
       options:
-        - label: Sí, quiero hacerlo · Yes, I would like to
+        - label: Yes, I would like to · Sí, quiero hacerlo

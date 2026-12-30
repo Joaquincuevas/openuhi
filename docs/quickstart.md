@@ -1,16 +1,30 @@
+---
+description: "Install OpenUHI and map the surface urban heat island of a city with Python and Landsat, on your computer or in the browser with Colab."
+---
+
 # Quickstart
 
-Requires Python 3.11 or newer and git. OpenUHI is not on PyPI yet, so install it from GitHub:
+## In the browser
+
+Type your city's name, check the box on a map and get its surface heat map and YAML file:
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb)
+
+Colab needs a free Google account.
+
+## On your computer
+
+Requires Python 3.11 or newer. Install it from [PyPI](https://pypi.org/project/openuhi/):
 
 ```bash
-pip install git+https://github.com/Joaquincuevas/openuhi
+pip install openuhi
 openuhi cities                 # list bundled cities
 openuhi run valparaiso         # writes output/valparaiso/
 ```
 
 A full run downloads imagery from Microsoft Planetary Computer and building and road data from
 OpenStreetMap. How long it takes depends on the city size and your connection. Add `--no-osm` to skip
-OpenStreetMap, which is usually the slowest step.
+OpenStreetMap, which is usually the slowest step. If you only need the data files, `--no-html` and
+`--no-png` leave out the two maps. Maps from an earlier run stay in the folder.
 
 ## Outputs
 

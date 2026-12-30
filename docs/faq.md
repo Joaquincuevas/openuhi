@@ -1,114 +1,49 @@
 # Frequently Asked Questions (FAQ)
 
-This page answers common questions about OpenUHI, including installation, usage, data sources, results, and contributions.
+## 1. What does OpenUHI measure?
 
-## General
+OpenUHI estimates the Surface Urban Heat Island (SUHI) using Landsat land surface temperature (LST). It compares urban surface temperatures with a cooler reference temperature. It measures the temperature of surfaces, not the air.
 
-### 1. What is OpenUHI?
+See [Land surface temperature](methodology.md#1-land-surface-temperature-lst) and [SUHI intensity](methodology.md#4-surface-urban-heat-island-intensity-suhi).
 
-OpenUHI is an open-source Python library and command-line tool that identifies urban heat islands using open satellite data and OpenStreetMap.
+## 2. Why summer?
 
-It helps users understand which areas of a city experience higher surface temperatures.
+Summer conditions are useful for examining strong surface heating. The methodology also notes that bare peri-urban soil can become hotter than urban areas during summer, which is why OpenUHI uses an urban mask to distinguish urban areas from their surroundings.
 
-### 2. What is an Urban Heat Island (UHI)?
+See [Land cover](methodology.md#3-land-cover) and [Limitations](methodology.md#limitations).
 
-An Urban Heat Island is an urban area that experiences higher temperatures than its surrounding areas, often due to buildings, roads, and limited vegetation.
+## 3. Why 250 m cells?
 
-### 3. Is OpenUHI free to use?
+The default grid size is 250 m. OpenUHI uses whole numbers of 30 m pixels, so the closest matching grid is 8 x 8 pixels, or approximately 240 m. This grid is used for identifying local heat patterns.
 
-Yes. OpenUHI is an open-source project released under the MIT License.
+See [Micro-islands: Getis-Ord Gi*](methodology.md#5-micro-islands-getis-ord-gi).
 
-## Installation and Setup
+## 4. Which data sources does OpenUHI use?
 
-### 4. How do I install OpenUHI?
+OpenUHI uses Landsat 8/9 for land surface temperature, Sentinel-2 for vegetation information, ESA WorldCover for land cover, OpenStreetMap for urban features, and optionally WorldPop for population estimates.
 
-You can install OpenUHI using pip:
+See [Land surface temperature](methodology.md#1-land-surface-temperature-lst), [Vegetation](methodology.md#2-vegetation-ndvi), [Land cover](methodology.md#3-land-cover), and [Data sources](methodology.md#data-sources).
 
-```bash
-pip install openuhi
-```
+## 5. How does OpenUHI identify heat hotspots?
 
-### 5. Which Python version is required?
+OpenUHI uses the Getis-Ord Gi* statistic over urban grid cells. Cells meeting the configured hotspot threshold are identified as hotspots. OpenStreetMap and optional population data help distinguish built-up areas from open land.
 
-OpenUHI requires Python 3.11 or later.
+See [Micro-islands: Getis-Ord Gi*](methodology.md#5-micro-islands-getis-ord-gi) and [Urban context](methodology.md#6-urban-context).
 
-### 6. Do I need an API key to use OpenUHI?
+## 6. Does OpenUHI measure air temperature or nighttime heat?
 
-No. OpenUHI uses open data sources and does not require accounts or API keys.
+No. OpenUHI measures land surface temperature from late-morning Landsat observations. It does not directly measure the air temperature people breathe or capture nighttime heat patterns.
 
-## Usage
+See [Validation against station air temperature](methodology.md#8-validation-against-station-air-temperature) and [Limitations](methodology.md#limitations).
 
-### 7. How do I list the available cities?
+## 7. Can OpenUHI estimate population exposure?
 
-Run the following command:
+Yes. When population data is enabled, OpenUHI uses WorldPop estimates to calculate population per grid cell and report estimated residents in hotspot areas.
 
-```bash
-openuhi cities
-```
+See [Population exposure](methodology.md#7-population-exposure).
 
-It displays the included cities, their country, and their names.
+## 8. Are all temperature values directly observed?
 
-### 8. How do I generate a heat island map?
+No. Some Landsat pixels may have missing temperature values because of gaps in the underlying emissivity data. OpenUHI estimates temperatures for some of these pixels and marks them as estimated in the map and summary output.
 
-Use the following command:
-
-```bash
-openuhi run valparaiso -o output
-```
-
-This generates the analysis results in the specified output directory.
-
-### 9. Can I analyze my own city?
-
-Yes. You can add a new city by creating a YAML configuration file containing its name, country, geographical boundaries, coordinate reference system, and analysis settings.
-
-Refer to the [Add Your City](add-city.md) guide for detailed instructions.
-
-### 10. Can I run OpenUHI without OpenStreetMap data?
-
-Yes. You can use the `--no-osm` option to skip OpenStreetMap data retrieval for a faster initial run.
-
-## Data and Results
-
-### 11. Which data sources does OpenUHI use?
-
-OpenUHI uses:
-
-- Landsat 8/9 for land surface temperature.
-- Sentinel-2 for vegetation information.
-- ESA WorldCover for land-cover information.
-- OpenStreetMap for urban features.
-
-### 12. What output files are generated?
-
-OpenUHI generates:
-
-- `map.html` â€“ Interactive heat map.
-- `map.png` â€“ Static map image.
-- `cells.geojson` â€“ Grid cells and related information.
-- `uhi.tif` â€“ Heat intensity raster.
-- `summary.json` â€“ Summary statistics.
-
-### 13. Does OpenUHI measure air temperature?
-
-No. OpenUHI primarily measures land surface temperature, which represents the temperature of surfaces such as roofs and roads rather than the air temperature.
-
-### 14. Can OpenUHI detect nighttime urban heat islands?
-
-Not currently. Landsat observations used by OpenUHI are collected during late-morning satellite passes, so nighttime heat patterns are not captured.
-
-## Contributing
-
-### 15. Can beginners contribute to OpenUHI?
-
-Yes! OpenUHI welcomes open-source contributions, including documentation improvements, bug fixes, and new features.
-
-Check the [Contributing Guide](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md) to get started.
-
-### 16. How can I report a bug or request a feature?
-
-You can open an issue in the OpenUHI GitHub repository with a clear description of the problem or proposed improvement.
-
-### 17. Where can I get more help?
-
-You can explore the project documentation, open a GitHub issue, or participate in project discussions.
+See [Land surface temperature](methodology.md#1-land-surface-temperature-lst) and [Limitations](methodology.md#limitations).

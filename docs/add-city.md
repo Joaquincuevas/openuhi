@@ -1,10 +1,46 @@
+---
+description: "Add a city to the OpenUHI heat island maps with one YAML file: bounding box, UTM zone, summer period and cool reference. No code changes."
+---
+
 # Add your city
+
+**English** · [Español](add-city.es.md) · [Português](add-city.pt-BR.md)
 
 A city is a single YAML file. No code changes.
 
+**Optional: get the YAML from the browser.** This notebook finds the bounding box and UTM zone from the
+city's name, makes the map and writes the file for you. Then go to [step 4](#4-open-the-pull-request).
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb)
+
+Colab needs a free Google account.
+
 ## 1. Create the file
 
-`src/openuhi/cities/<slug>.yaml`:
+The quickest way is the `new-city` command (after `pip install -e ".[dev]"`; it needs internet for
+one OpenStreetMap lookup):
+
+```bash
+openuhi new-city "Lima, Peru" -o src/openuhi/cities/lima.yaml
+```
+
+It geocodes the place with Nominatim, writes its bounding box, local UTM zone and a suggested
+summer period (December–March in the south, June–August in the north; in the tropics use your dry
+season), and prints the values so you can check them:
+
+```text
+Escrito src/openuhi/cities/lima.yaml
+  slug: lima
+  país: PE
+  bbox: [-77.1906, -12.206, -76.8706, -11.886]
+  CRS: EPSG:32718
+  período sugerido: 2025-12-01 a 2026-03-15
+  aviso: latitud tropical; ajusta el período a la estación seca local.
+```
+
+Without `-o` it writes `src/openuhi/cities/<slug>.yaml`; it will not overwrite an existing file
+unless you add `--force`.
+
+Or write `src/openuhi/cities/<slug>.yaml` by hand:
 
 ```yaml
 name: Lima

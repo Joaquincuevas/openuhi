@@ -1,32 +1,32 @@
-name: ✨ Idea o mejora · Feature request
-description: Propón una mejora · Suggest an improvement
+name: ✨ Feature request · Idea o mejora
+description: Suggest an improvement · Propón una mejora
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Qué problema resuelve · What problem does it solve
-      description: ¿Quién lo necesita y para qué? Si aplica, cuenta cómo ayuda a una ciudad concreta. · Who needs it and why? If it applies, say how it helps a specific city.
+      label: What problem does it solve · Qué problema resuelve
+      description: Who needs it and why? If it applies, say how it helps a specific city. · ¿Quién lo necesita y para qué? Si aplica, cuenta cómo ayuda a una ciudad concreta.
     validations: {required: true}
   - type: textarea
     id: proposal
     attributes:
-      label: Propuesta · Proposal
-      description: Cómo debería funcionar; un ejemplo de comando o de código ayuda. · How it should work; an example command or snippet helps.
+      label: Proposal · Propuesta
+      description: How it should work; an example command or snippet helps. · Cómo debería funcionar; un ejemplo de comando o de código ayuda.
     validations: {required: true}
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternativas · Alternatives considered
+      label: Alternatives considered · Alternativas
   - type: textarea
     id: done
     attributes:
-      label: Listo cuando · Done when
-      description: Cómo sabremos que está terminado (algo que se pueda comprobar). · How we will know it is finished (something that can be checked).
+      label: Done when · Listo cuando
+      description: How we will know it is finished (something that can be checked). · Cómo sabremos que está terminado (algo que se pueda comprobar).
   - type: checkboxes
     id: pr
     attributes:
-      label: ¿Quieres hacer el PR? · Would you like to send the PR?
-      description: Si marcas la casilla, comenta en el issue y espera la asignación (claim-first). · If you tick the box, comment on the issue and wait to be assigned (claim-first).
+      label: Would you like to send the PR? · ¿Quieres hacer el PR?
+      description: If you tick the box, comment on the issue and wait to be assigned (claim-first). · Si marcas la casilla, comenta en el issue y espera la asignación (claim-first).
       options:
-        - label: Sí, quiero hacerlo · Yes, I would like to
+        - label: Yes, I would like to · Sí, quiero hacerlo

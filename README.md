@@ -3,58 +3,58 @@
 # 🌡️ OpenUHI
 
 **Find your city's urban heat micro-islands.**
-Open satellite data + OpenStreetMap → maps of where your city runs hotter, and what is around it.
+
+Open satellite data + OpenStreetMap → maps of which blocks run hotter, and what is around them.
 
 [![CI](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml/badge.svg)](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/openuhi)](https://pypi.org/project/openuhi/)
+[![Docs](https://img.shields.io/badge/docs-online-orange)](https://joaquincuevas.github.io/openuhi/)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Joaquincuevas/openuhi/blob/main/LICENSE)
-[![Stars](https://img.shields.io/github/stars/Joaquincuevas/openuhi?style=flat)](https://github.com/Joaquincuevas/openuhi/stargazers)
-[![Docs](https://img.shields.io/badge/docs-online-orange)](https://joaquincuevas.github.io/openuhi/)
 [![good first issues](https://img.shields.io/github/issues/Joaquincuevas/openuhi/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue)
-
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Joaquincuevas/openuhi/main?labpath=examples%2Fquickstart.ipynb)
 
 **English** · [Español](https://github.com/Joaquincuevas/openuhi/blob/main/README.es.md) · [Português](https://github.com/Joaquincuevas/openuhi/blob/main/README.pt-BR.md)
 
-<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="620" alt="Surface urban heat island maps of Santiago, Valparaíso and Concepción"/></a>
+<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="680" alt="Surface urban heat island maps of Santiago, São Paulo, Rio de Janeiro, Montevideo and Rosario"/></a>
 
 **[Explore the interactive maps →](https://joaquincuevas.github.io/openuhi/gallery/)**
 
+[Quickstart](#quickstart) · [Cities](#cities) · [Add your city](#add-your-city-in-5-minutes) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [Contributing](#contributing)
+
 </div>
 
-## Your first contribution in 3 steps
+## What is OpenUHI?
 
-1. **Pick an issue.** Choose an unassigned
-   [`first-timers-only` issue](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3Afirst-timers-only%20no%3Aassignee), comment *"I'd like to work on this"* (or `/take`) and a bot assigns it to you right away.
-2. **Set up.** Fork and clone the repo, then run the three commands in
-   [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md#preparar-el-entorno), or open a ready-made
-   [Codespace](https://codespaces.new/Joaquincuevas/openuhi). No accounts or API keys.
-3. **Send it.** Make the change, run `python -m pytest -q` (the tests run offline) and open a pull
-   request with `Closes #N`.
+OpenUHI is a Python library and CLI that turns a city described in one YAML file into a map of its
+surface urban heat island. It combines Landsat 8/9 land surface temperature, Sentinel-2 vegetation,
+ESA WorldCover land cover and OpenStreetMap, and flags the ~250 m cells that form statistically
+significant hot clusters. All data is open: no accounts or API keys.
 
-New to the code? [Architecture](https://github.com/Joaquincuevas/openuhi/blob/main/docs/ARCHITECTURE.md) maps the modules and the data flow on one page.
+For each city you get:
+
+- `map.html`: interactive map of heat intensity and hotspots.
+- `map.png`: static map for reports.
+- `cells.geojson`: grid cells with heat intensity, hotspot flag, NDVI, green and built fractions.
+- `uhi.tif`: heat intensity raster.
+- `summary.json`: mean, p95 and max intensity, hotspot count and area.
 
 ## Why it matters
 
 Heat killed about 489,000 people a year worldwide between 2000 and 2019, and its effects are worse in
-cities because of the urban heat island effect ([WHO](https://www.who.int/health-topics/heatwaves)). Daytime temperatures in urban areas run
-about 1–7 °F (roughly 0.5–4 °C) above those of surrounding areas ([US EPA](https://www.epa.gov/heatislands/learn-about-heat-island-effects)). OpenUHI shows
+cities because of the urban heat island effect ([WHO](https://www.who.int/health-topics/heatwaves)).
+Daytime temperatures in urban areas run about 1–7 °F (roughly 0.5–4 °C) above those of surrounding
+areas ([US EPA](https://www.epa.gov/heatislands/learn-about-heat-island-effects)). OpenUHI shows
 *which blocks* run hottest, so trees, shade and cool roofs can go where they help most.
 
 ## Quickstart
 
 ```bash
-pip install git+https://github.com/Joaquincuevas/openuhi
-openuhi cities                      # concepcion, santiago, valparaiso
+pip install openuhi
+openuhi cities                      # included cities: slug, country, name
 openuhi run valparaiso -o output    # → output/valparaiso/map.html
 ```
 
-OpenUHI is not on PyPI yet, so install it from GitHub (needs Python 3.11+ and git).
-
-No accounts or API keys: imagery comes from
-[Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/). Add `--no-osm` for a faster
+Needs Python 3.11+. Imagery comes from
+[Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/); add `--no-osm` for a faster
 first run without OpenStreetMap.
 
 ```python
@@ -67,16 +67,36 @@ res.cells.query("hotspot").head()   # hot cells with NDVI, green and built fract
 res.save("output")                  # map.html, map.png, cells.geojson, uhi.tif, summary.json
 ```
 
+In the browser, map your own city:
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb)
+
+Or follow the Valparaíso example:
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/quickstart.ipynb)
+
+Colab needs a free Google account.
+
+### Examples
+
+- [Compare cities](examples/compare_cities.ipynb) using the published OpenUHI results offline.
+
 ## Cities
 
 | City | Country | Mean urban SUHI | Hotspot area | Map | Config |
 |---|---|---:|---:|---|---|
-| Concepción | 🇨🇱 | 7.95 °C | 3.97 km² | [open](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
-| Santiago | 🇨🇱 | 5.06 °C | 81.68 km² | [open](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
-| Valparaíso | 🇨🇱 | 3.32 °C | 9.04 km² | [open](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
+| Belo Horizonte | 🇧🇷 Brazil | 5.29 °C | 38.30 km² | [open](https://joaquincuevas.github.io/openuhi/maps/belo_horizonte.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/belo_horizonte.yaml) |
+| Concepción | 🇨🇱 Chile | 9.25 °C | 10.25 km² | [open](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
+| Montevideo | 🇺🇾 Uruguay | 0.93 °C | 19.30 km² | [open](https://joaquincuevas.github.io/openuhi/maps/montevideo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/montevideo.yaml) |
+| Porto Alegre | 🇧🇷 Brazil | 5.83 °C | 30.12 km² | [open](https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/porto-alegre.yaml) |
+| Recife | 🇧🇷 Brazil | 7.94 °C | 22.52 km² | [open](https://joaquincuevas.github.io/openuhi/maps/recife.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/recife.yaml) |
+| Rio de Janeiro | 🇧🇷 Brazil | 7.94 °C | 44.70 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rio_de_janeiro.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rio_de_janeiro.yaml) |
+| Rosario | 🇦🇷 Argentina | 0.65 °C | 15.96 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rosario.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rosario.yaml) |
+| Santiago | 🇨🇱 Chile | 5.05 °C | 80.64 km² | [open](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
+| São Paulo | 🇧🇷 Brazil | 5.78 °C | 154.14 km² | [open](https://joaquincuevas.github.io/openuhi/maps/sao_paulo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/sao_paulo.yaml) |
+| Valparaíso | 🇨🇱 Chile | 3.33 °C | 9.08 km² | [open](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
 | **Your city** | 🌎 | | | [add it](#add-your-city-in-5-minutes) | |
 
-<sub>Summer 2024–25, Landsat 8/9. Reference temperature and grid settings differ per city, so
+<sub>Summer 2024–25, except Belo Horizonte (Aug–Oct 2024) and Recife (Oct 2024–Jan 2025), Landsat 8/9. About half of Concepción is
+[estimated](https://joaquincuevas.github.io/openuhi/methodology/#1-land-surface-temperature-lst): the satellite product has a gap there. Reference temperature and grid settings differ per city, so
 cross-city comparisons are indicative only. Source:
 [`docs/results.json`](https://github.com/Joaquincuevas/openuhi/blob/main/docs/results.json).</sub>
 
@@ -101,9 +121,8 @@ analysis:
 
 **2.** Try it (optional, needs a local clone): `openuhi run src/openuhi/cities/lima.yaml --no-osm`
 
-**3.** Open a pull request. Full guide:
-[Add your city](https://joaquincuevas.github.io/openuhi/add-city/). Open city issues:
-[good first issues](https://github.com/Joaquincuevas/openuhi/labels/ciudad).
+**3.** Open a pull request. Full guide: [Add your city](https://joaquincuevas.github.io/openuhi/add-city/).
+Cities waiting for someone: [`ciudad` issues](https://github.com/Joaquincuevas/openuhi/labels/ciudad).
 
 ## How it works
 
@@ -128,12 +147,13 @@ flowchart LR
 5. **Micro-islands**: ~250 m cells with significant hot clusters (Getis-Ord Gi\*), urban cells only.
 6. **Urban context** from OpenStreetMap: building and green fractions, road density.
 
-Details in [Methodology](https://joaquincuevas.github.io/openuhi/methodology/).
+Details in [Methodology](https://joaquincuevas.github.io/openuhi/methodology/) and
+[Architecture](https://github.com/Joaquincuevas/openuhi/blob/main/docs/ARCHITECTURE.md).
 
-## Local weather stations
+### Local weather stations
 
-Connectors add air temperature from local networks. Included: `csv` and `dmc` (Chile). Write your own
-as a plugin:
+Connectors add air temperature from local networks. Included: `csv` and `dmc` (Chile). Write your
+own as a plugin:
 
 ```python
 from openuhi.connectors import StationConnector, register
@@ -148,28 +168,43 @@ class MyNetwork(StationConnector):
 ## Limitations
 
 - Surface temperature is **not** air temperature: it measures roofs and pavement.
-- Landsat passes around 10:30 local time, so the night-time heat island is not observed.
+- Landsat passes in the late morning, so the night-time heat island is not observed.
 - Results have not yet been validated against station measurements
   ([#29](https://github.com/Joaquincuevas/openuhi/issues/29)).
 
 ## Roadmap
 
-- [x] **Phase 1, Chile:** Santiago, Valparaíso, Concepción
-- [ ] **Phase 2, Latin America:** more cities; SINCA, SMN, SENAMHI and INMET connectors
-- [ ] **Phase 3, global:** periodic monitoring
+| Milestone | Scope |
+|---|---|
+| ✅ Phase 1, Chile | Santiago, Valparaíso, Concepción |
+| 🚧 [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | Friendlier CLI, more tests |
+| 🚧 [Phase 2, Latin America](https://github.com/Joaquincuevas/openuhi/milestone/1) | More cities; SINCA, SMN, SENAMHI, INMET and other station connectors |
+| 🔭 [Phase 3, global](https://github.com/Joaquincuevas/openuhi/milestone/2) | Periodic monitoring, automatic gallery, new data sources |
 
-Issues by pillar and milestone: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md).
+Issues by pillar: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md).
 
 ## Contributing
 
-Your city is not on the map? **Adding it takes one YAML file.**
+Your city is not on the map? **Adding it takes one YAML file.** The tests run offline, with no
+accounts or API keys.
 
-- 🐣 [First-timers-only](https://github.com/Joaquincuevas/openuhi/labels/first-timers-only): your very first open source PR.
-- 🟢 [Good first issues](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue): cities, translations, tests.
-- 📡 [Station connectors](https://github.com/Joaquincuevas/openuhi/labels/conector).
-- 🗺️ [Roadmap](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md) · 💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) · 📖 [Contributing guide](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.md)
+**Easiest: [add your city from the browser](https://joaquincuevas.github.io/openuhi/first-contribution/)**, with nothing to install. The pull
+request draws your map.
 
-Comment on an issue (`/take` works) and a bot assigns it to you right away if it's free (claim-first).
+Or work on any issue:
+
+1. **Pick an issue.** Comment *"I'd like to work on this"* (or `/take`) on a free
+   [`good first issue`](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue) and a bot
+   assigns it to you (claim-first). First open source PR? Start with
+   [`first-timers-only`](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3Afirst-timers-only%20no%3Aassignee).
+2. **Set up.** Fork and clone, then run the three commands in
+   [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.en.md#set-up-the-environment),
+   or open a ready-made [Codespace](https://codespaces.new/Joaquincuevas/openuhi).
+3. **Send it.** Run `python -m pytest -q` and open a pull request with `Closes #N`.
+
+More ways in: 📡 [station connectors](https://github.com/Joaquincuevas/openuhi/labels/conector) ·
+💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) ·
+📖 [Contributing guide](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.en.md)
 
 If OpenUHI is useful to you, a ⭐ helps more cities find it.
 
@@ -185,6 +220,34 @@ If OpenUHI is useful to you, a ⭐ helps more cities find it.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Alberto7131"><img src="https://avatars.githubusercontent.com/u/175469031?v=4?s=80" width="80px;" alt="Alberto7131"/><br /><sub><b>Alberto7131</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Alberto7131" title="Tests">⚠️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/SamDevlab"><img src="https://avatars.githubusercontent.com/u/186682077?v=4?s=80" width="80px;" alt="SamDevlab"/><br /><sub><b>SamDevlab</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=SamDevlab" title="Tests">⚠️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/h55n"><img src="https://avatars.githubusercontent.com/u/144530465?v=4?s=80" width="80px;" alt="h55n"/><br /><sub><b>h55n</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=h55n" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/SUP-18"><img src="https://avatars.githubusercontent.com/u/276301088?v=4?s=80" width="80px;" alt="SUP-18"/><br /><sub><b>SUP-18</b></sub></a><br /><a href="#infra-SUP-18" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/bhumika-231206"><img src="https://avatars.githubusercontent.com/u/351443745?v=4?s=80" width="80px;" alt="bhumika-231206"/><br /><sub><b>bhumika-231206</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=bhumika-231206" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=bhumika-231206" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Terru03"><img src="https://avatars.githubusercontent.com/u/40764258?v=4?s=80" width="80px;" alt="Terru03"/><br /><sub><b>Terru03</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Terru03" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Terru03" title="Tests">⚠️</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/exitliqllm"><img src="https://avatars.githubusercontent.com/u/350709677?v=4?s=80" width="80px;" alt="exitliqllm"/><br /><sub><b>exitliqllm</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=exitliqllm" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/viswasdumpala98-sketch"><img src="https://avatars.githubusercontent.com/u/227645599?v=4?s=80" width="80px;" alt="viswasdumpala98-sketch"/><br /><sub><b>viswasdumpala98-sketch</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=viswasdumpala98-sketch" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=viswasdumpala98-sketch" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/rajvveer"><img src="https://avatars.githubusercontent.com/u/121601167?v=4?s=80" width="80px;" alt="rajvveer"/><br /><sub><b>rajvveer</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=rajvveer" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/gardemia-desing"><img src="https://avatars.githubusercontent.com/u/73251899?v=4?s=80" width="80px;" alt="gardemia-desing"/><br /><sub><b>gardemia-desing</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=gardemia-desing" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/ismoilovmuhammadaziz59-dotcom"><img src="https://avatars.githubusercontent.com/u/368949063?v=4?s=80" width="80px;" alt="ismoilovmuhammadaziz59-dotcom"/><br /><sub><b>ismoilovmuhammadaziz59-dotcom</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=ismoilovmuhammadaziz59-dotcom" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Kartikey22196"><img src="https://avatars.githubusercontent.com/u/266803699?v=4?s=80" width="80px;" alt="Kartikey22196"/><br /><sub><b>Kartikey22196</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Kartikey22196" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Kartikey22196" title="Documentation">📖</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Kartikey22196" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Mahdere2"><img src="https://avatars.githubusercontent.com/u/120842516?v=4?s=80" width="80px;" alt="Mahdere2"/><br /><sub><b>Mahdere2</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Mahdere2" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Mahdere2" title="Tests">⚠️</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/leofratu"><img src="https://avatars.githubusercontent.com/u/181772404?v=4?s=80" width="80px;" alt="leofratu"/><br /><sub><b>leofratu</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=leofratu" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=leofratu" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Shreshtha-ai"><img src="https://avatars.githubusercontent.com/u/228975801?v=4?s=80" width="80px;" alt="Shreshtha-ai"/><br /><sub><b>Shreshtha-ai</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Shreshtha-ai" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Shreshtha-ai" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/CODEwthJit"><img src="https://avatars.githubusercontent.com/u/199438642?v=4?s=80" width="80px;" alt="CODEwthJit"/><br /><sub><b>CODEwthJit</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=CODEwthJit" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=CODEwthJit" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/xingyueweiwei"><img src="https://avatars.githubusercontent.com/u/329614481?v=4?s=80" width="80px;" alt="xingyueweiwei"/><br /><sub><b>xingyueweiwei</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=xingyueweiwei" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=xingyueweiwei" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/flaviomartil"><img src="https://avatars.githubusercontent.com/u/60192455?v=4?s=80" width="80px;" alt="flaviomartil"/><br /><sub><b>flaviomartil</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=flaviomartil" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=flaviomartil" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Sunny77711"><img src="https://avatars.githubusercontent.com/u/182663603?v=4?s=80" width="80px;" alt="Sunny77711"/><br /><sub><b>Sunny77711</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Sunny77711" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/guirbmuller"><img src="https://avatars.githubusercontent.com/u/72175592?v=4?s=80" width="80px;" alt="guirbmuller"/><br /><sub><b>guirbmuller</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=guirbmuller" title="Data">🔣</a> <a href="https://github.com/Joaquincuevas/openuhi/issues?q=author%3Aguirbmuller" title="Bug reports">🐛</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/diosmentiras"><img src="https://avatars.githubusercontent.com/u/98366599?v=4?s=80" width="80px;" alt="diosmentiras"/><br /><sub><b>diosmentiras</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=diosmentiras" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=diosmentiras" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/CandiceLuo123"><img src="https://avatars.githubusercontent.com/u/275019566?v=4?s=80" width="80px;" alt="CandiceLuo123"/><br /><sub><b>CandiceLuo123</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=CandiceLuo123" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/naullukose"><img src="https://avatars.githubusercontent.com/u/13185704?v=4?s=80" width="80px;" alt="naullukose"/><br /><sub><b>naullukose</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=naullukose" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?v=4?s=80" width="80px;" alt="techkayacodes"/><br /><sub><b>techkayacodes</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=techkayacodes" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/pranjalkandwal"><img src="https://avatars.githubusercontent.com/u/220154576?v=4?s=80" width="80px;" alt="pranjalkandwal"/><br /><sub><b>pranjalkandwal</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=pranjalkandwal" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=pranjalkandwal" title="Tests">⚠️</a></td>
     </tr>
   </tbody>
 </table>

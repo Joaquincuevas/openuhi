@@ -1,0 +1,42 @@
+# Genera el mapa de cada ciudad nueva o modificada en un PR. Corre código y datos de quien abre
+# el PR: solo con `pull_request` (token de lectura, sin secretos), nunca `pull_request_target`.
+name: City preview
+on:
+  pull_request:
+    paths:
+      - "src/openuhi/cities/*.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: city-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # HEAD^1 es la base del PR
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e .
+      - name: Preview changed cities
+        # Los nombres de archivo pasan separados por NUL, nunca interpolados en el shell.
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff -z --name-only --no-renames --diff-filter=AM HEAD^1 HEAD \
+            -- ':(glob)src/openuhi/cities/*.yaml' > "$RUNNER_TEMP/cities"
+          mapfile -d '' -t cities < "$RUNNER_TEMP/cities"
+          python scripts/city_preview.py "${cities[@]}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: city-preview
+          path: preview/
+          if-no-files-found: ignore

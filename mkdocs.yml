@@ -8,6 +8,7 @@ strict: true
 
 theme:
   name: material
+  custom_dir: overrides
   features: [navigation.sections, navigation.top, content.code.copy, content.action.edit]
   palette:
     - media: "(prefers-color-scheme: light)"
@@ -27,15 +28,22 @@ nav:
   - Home: index.md
   - Quickstart: quickstart.md
   - FAQ: faq.md
+  - Outputs: outputs.md
   - City maps: gallery.md
   - Add your city: add-city.md
+  - Your first pull request: first-contribution.md
   - Station connectors: connectors.md
   - Methodology: methodology.md
+  - Landsat LST in Python: landsat-surface-temperature.md
+  - Glossary: glossary.md
+  - Validation: validation.md
   - Architecture: ARCHITECTURE.md
   - API reference: api.md
 
 not_in_nav: |
   /releases/
+  /cities/
+  /es/ciudades/
 
 hooks:
   - scripts/mkdocs_hooks.py

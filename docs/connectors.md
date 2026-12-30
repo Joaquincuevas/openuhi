@@ -1,3 +1,7 @@
+---
+description: "Show weather station air temperature next to the satellite surface temperature map: use the CSV and DMC connectors, or write your own in Python."
+---
+
 # Station connectors
 
 Connectors bring local air-temperature observations onto the map, next to the satellite surface
@@ -7,6 +11,9 @@ temperature.
 |---|---|---|
 | `csv` | Local file or URL with `station_id, lat, lon, time, air_temp_c` | None |
 | `dmc` | Dirección Meteorológica de Chile | `OPENUHI_DMC_USER`, `OPENUHI_DMC_TOKEN` |
+| `inamhi` | Instituto Nacional de Meteorología e Hidrología (Ecuador) | None |
+| `inmet` | Instituto Nacional de Meteorologia (Brazil) | None |
+| `smn` | Servicio Meteorológico Nacional (Argentina; recent data only, since July 2026) | None |
 
 `openuhi connectors` lists the installed ones.
 

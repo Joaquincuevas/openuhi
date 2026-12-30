@@ -6,6 +6,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 import geopandas as gpd
 import xarray as xr
@@ -36,7 +37,7 @@ class CityResult:
         out.mkdir(parents=True, exist_ok=True)
         self.cells.to_crs("EPSG:4326").to_file(out / "cells.geojson", driver="GeoJSON")
         self.uhi.rio.write_crs(self.city.crs).rio.to_raster(out / "uhi.tif")
-        (out / "summary.json").write_text(json.dumps(self.stats, indent=2, ensure_ascii=False))
+        (out / "summary.json").write_text(json.dumps(self.stats, indent=2, ensure_ascii=False), encoding="utf-8")
         if html:
             maps.interactive_map(self.city, self.uhi, self.cells, self.stations).save(out / "map.html")
         if png:
@@ -62,20 +63,39 @@ def station_data(city: CityConfig) -> gpd.GeoDataFrame | None:
     return gpd.GeoDataFrame(agg, geometry="geometry", crs="EPSG:4326")
 
 
-def run(city: CityConfig, with_osm: bool = True, with_stations: bool = True) -> CityResult:
+def run(
+    city: CityConfig,
+    with_osm: bool = True,
+    with_stations: bool = True,
+    with_population: bool | Literal["auto"] = "auto",
+) -> CityResult:
     from openuhi.data import satellite as S
 
     log.info("[%s] LST Landsat…", city.slug)
     lst = S.load_lst(city)
     log.info("[%s] NDVI Sentinel-2…", city.slug)
     ndvi = S.align(lst, S.load_ndvi(city))
+    try:
+        lst, estimated = S.fill_lst_gaps(city, lst, ndvi)
+    except Exception as e:  # noqa: BLE001 - sin las bandas intermedias el mapa sale con el hueco
+        log.warning("[%s] No se pudo estimar la LST que falta (%s)", city.slug, e)
+        estimated = None
     log.info("[%s] ESA WorldCover…", city.slug)
     try:
         landcover = S.align(lst, S.load_landcover(city, like=lst))
     except Exception as e:  # noqa: BLE001 - sin cobertura se analiza toda la escena
         log.warning("[%s] WorldCover no disponible (%s); sin máscara urbana", city.slug, e)
         landcover = None
-    return analyze(city, lst, ndvi, landcover, with_osm=with_osm, with_stations=with_stations)
+    return analyze(
+        city,
+        lst,
+        ndvi,
+        landcover,
+        with_osm=with_osm,
+        with_stations=with_stations,
+        estimated=estimated,
+        with_population=with_population,
+    )
 
 
 def analyze(
@@ -85,17 +105,42 @@ def analyze(
     landcover: xr.DataArray | None = None,
     with_osm: bool = False,
     with_stations: bool = False,
+    estimated: xr.DataArray | None = None,
+    with_population: bool | Literal["auto"] = False,
 ) -> CityResult:
     """Análisis puro a partir de rásters ya cargados (útil para tests y datos propios)."""
+    gap_rmse = lst.attrs.get("gap_rmse_c")
     lst = A.mask_water(lst, ndvi, landcover)
     uhi = A.uhi_intensity(lst, ndvi, city.analysis.reference)
-    cells = A.grid_cells(lst, ndvi, uhi, city.analysis, city.crs, landcover)
+    cells = A.grid_cells(lst, ndvi, uhi, city.analysis, city.crs, landcover, estimated)
     if with_osm:
         from openuhi.data.osm import load_urban_layers
 
         log.info("[%s] OpenStreetMap…", city.slug)
-        cells = A.add_urban_metrics(cells, load_urban_layers(city))
+        # La grilla en UTM sobresale un poco del bbox: sin esto, las celdas del borde parecen vacías.
+        extent = tuple(float(v) for v in cells.to_crs("EPSG:4326").total_bounds)
+        cells = A.add_urban_metrics(cells, load_urban_layers(city, extent))
+    if with_population:
+        from openuhi.data.population import AUTO_DOWNLOAD_MAX_BYTES, load_population
+
+        log.info("[%s] Población WorldPop…", city.slug)
+        try:
+            extent = tuple(float(v) for v in cells.to_crs("EPSG:4326").total_bounds)
+            max_bytes = AUTO_DOWNLOAD_MAX_BYTES if with_population == "auto" else None
+            pop = load_population(city, extent, max_bytes=max_bytes)
+            if pop is not None:
+                cells = A.add_population(cells, pop)
+        except Exception as e:  # noqa: BLE001 - la población es opcional
+            log.warning("[%s] Población no disponible (%s); se omite", city.slug, e)
     stations = station_data(city) if with_stations and city.stations else None
-    stats = {"city": city.name, "period": city.period.stac, **A.summary(uhi, cells)}
+    stats = {"city": city.name, "period": city.period.stac, **A.summary(uhi, cells, city.analysis)}
     stats["n_landsat_scenes"] = lst.attrs.get("n_scenes")
+    if estimated is not None:
+        stats["estimated_frac"] = round(float(estimated.where(lst.notnull()).mean()), 3)
+        stats["estimated_rmse_c"] = gap_rmse
+    if stations is not None:
+        from openuhi.analysis.validation import validate_stations
+
+        # LST ya enmascarada de agua. None (JSON null) si hay menos de 3 pares válidos.
+        stats["validation"] = validate_stations(lst, stations, crs=city.crs, estimated=estimated)
     return CityResult(city, lst, ndvi, uhi, cells, stations, stats)

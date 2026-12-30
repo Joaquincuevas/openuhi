@@ -1,9 +1,16 @@
 import geopandas as gpd
 import numpy as np
+import pytest
+import xarray as xr
 from shapely.geometry import LineString, box
 
-from openuhi.analysis.uhi import add_urban_metrics, getis_ord_gi_star, reference_temperature
-from openuhi.config import ReferenceConfig
+from openuhi.analysis.uhi import (
+    add_urban_metrics,
+    getis_ord_gi_star,
+    reference_temperature,
+    split_hotspots,
+)
+from openuhi.config import AnalysisConfig, ReferenceConfig
 from openuhi.data.osm import UrbanLayers
 from openuhi.pipeline import analyze
 
@@ -20,6 +27,17 @@ def test_reference_fallback_percentile(rasters):
     assert abs(t - np.nanpercentile(lst, 10)) < 1e-9
 
 
+def test_summary_says_which_reference_was_used(city, rasters, caplog):
+    lst, ndvi = rasters
+    res = analyze(city, lst, ndvi)
+    assert res.stats["reference_method"] == res.uhi.attrs["reference_method"] == "green"
+    assert not caplog.records
+
+    res = analyze(city, lst, ndvi * 0)  # sin vegetación: cae al percentil
+    assert res.stats["reference_method"] == res.uhi.attrs["reference_method"] == "percentile"
+    assert "10th percentile" in caplog.text
+
+
 def test_gi_star_detects_cluster():
     a = np.zeros((10, 10)); a[4:6, 4:6] = 10
     gi = getis_ord_gi_star(a)
@@ -30,6 +48,44 @@ def test_gi_star_nan():
     a = np.ones((5, 5)); a[0, 0] = np.nan; a[2, 2] = 5
     gi = getis_ord_gi_star(a)
     assert np.isnan(gi[0, 0]) and np.isfinite(gi[2, 2])
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("temperature", [20.0, 20.3, 20.4])
+def test_gi_star_uniform_grid(temperature):
+    values = np.full((10, 10), temperature)
+    gi = getis_ord_gi_star(values)
+    assert gi.shape == values.shape
+    np.testing.assert_array_equal(gi, np.zeros_like(values))
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_gi_star_insufficient_valid_cells():
+    values = np.full((10, 10), np.nan)
+    values[0, 0], values[1, 1] = 20.0, 20.3
+    gi = getis_ord_gi_star(values)
+    assert gi.shape == values.shape
+    assert np.isnan(gi).all()
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_gi_star_uniform_grid_with_missing_cell():
+    values = np.full((10, 10), 20.3)
+    values[0, 0] = np.nan
+    gi = getis_ord_gi_star(values)
+    assert gi.shape == values.shape
+    assert np.isnan(gi[0, 0])
+    np.testing.assert_array_equal(gi[np.isfinite(values)], 0.0)
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_gi_star_preserves_small_temperature_variation():
+    values = np.zeros((10, 10))
+    values[4:6, 4:6] = 1e-6
+    reference = getis_ord_gi_star(values)
+    shifted = getis_ord_gi_star(values + 20.3)
+    np.testing.assert_allclose(shifted, reference, rtol=1e-7, atol=1e-7)
+    assert shifted[4, 4] > 3
 
 
 def test_analyze_end_to_end(city, rasters, tmp_path):
@@ -58,8 +114,6 @@ def test_urban_metrics():
 
 
 def test_water_masked_and_urban_only(city, rasters):
-    import xarray as xr
-
     lst, ndvi = rasters
     lc = xr.full_like(lst, 50, dtype="uint8")  # todo construido
     lc[:, :15] = 80  # franja de agua fría
@@ -76,6 +130,20 @@ def test_water_masked_and_urban_only(city, rasters):
     assert not hot.empty and hot.urban.all()  # cerro caliente no es micro-isla
 
 
+def test_hot_roof_with_negative_ndvi_is_not_water(city, rasters):
+    """Un techo o una losa con NDVI algo negativo no es agua si WorldCover dice que está construido."""
+    lst, ndvi = (r.copy() for r in rasters)
+    lst[8:16, 8:16], ndvi[8:16, 8:16] = 55.0, -0.03
+    lc = xr.full_like(lst, 50, dtype="uint8")
+    assert float(analyze(city, lst, ndvi, lc).cells.lst.max()) == 55.0
+
+    lc[8:16, 8:16] = 80
+    assert float(analyze(city, lst, ndvi, lc).lst.max()) < 55  # WorldCover dice agua
+    lc[8:16, 8:16] = 0
+    assert float(analyze(city, lst, ndvi, lc).lst.max()) < 55  # WorldCover sin dato: decide el NDVI
+    assert float(analyze(city, lst, ndvi).lst.max()) < 55  # sin WorldCover: decide el NDVI
+
+
 def test_ndvi_gap_keeps_lst(city, rasters):
     import numpy as np
 
@@ -84,3 +152,49 @@ def test_ndvi_gap_keeps_lst(city, rasters):
     ndvi[:30, :30] = np.nan
     res = analyze(city, lst, ndvi)
     assert np.isfinite(res.uhi.values[:30, :30]).all()
+
+
+def test_osm_covers_every_cell(city, rasters, monkeypatch):
+    from openuhi.data import osm
+
+    empty = gpd.GeoDataFrame(geometry=[], crs=city.crs)
+    seen = []
+    monkeypatch.setattr(osm, "load_urban_layers", lambda c, bbox: seen.append(bbox) or UrbanLayers(empty, empty, empty))
+    res = analyze(city, *rasters, with_osm=True)
+    assert np.allclose(seen[0], res.cells.to_crs("EPSG:4326").total_bounds)
+
+
+def test_split_hotspots_open_land_needs_few_buildings_and_few_streets():
+    import pandas as pd
+
+    cells = pd.DataFrame(
+        {
+            "hotspot": [True, True, True, False],
+            "building_frac": [0.4, 0.0, 0.0, 0.0],
+            "road_density_km_km2": [2.0, 1.0, 22.0, 0.0],  # industria, pista, barrio sin casas mapeadas, no caliente
+        }
+    )
+    urban, open_land = split_hotspots(cells, AnalysisConfig())
+    assert urban.tolist() == [True, False, True, False]
+    assert open_land.tolist() == [False, True, False, False]
+
+
+def test_split_hotspots_unknown_without_osm():
+    import pandas as pd
+
+    empty = pd.DataFrame({"hotspot": [True], "building_frac": [0.0], "road_density_km_km2": [0.0]})
+    assert split_hotspots(empty, AnalysisConfig()) is None
+    assert split_hotspots(empty[["hotspot"]], AnalysisConfig()) is None
+
+
+def test_summary_counts_hotspots_on_open_land(city, rasters):
+    from openuhi.analysis.uhi import summary
+
+    lst, ndvi = rasters
+    res = analyze(city, lst, ndvi)
+    assert "n_hotspots_open_land" not in res.stats  # sin OSM no se inventa el dato
+    frac, roads = np.full(len(res.cells), 0.3), np.full(len(res.cells), 15.0)
+    first = np.flatnonzero(res.cells["hotspot"])[0]
+    frac[first] = roads[first] = 0.0
+    s = summary(res.uhi, res.cells.assign(building_frac=frac, road_density_km_km2=roads), city.analysis)
+    assert s["n_hotspots_open_land"] == 1 and s["n_hotspots"] == res.stats["n_hotspots"]

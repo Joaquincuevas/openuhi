@@ -1,0 +1,10 @@
+name: Montevideo
+slug: montevideo
+country: UY
+bbox: [-56.30, -34.93, -56.05, -34.78]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32721
+period: {start: 2024-12-15, end: 2025-03-15}
+max_cloud: 20
+analysis:
+  grid_size: 250
+  reference: {method: green}

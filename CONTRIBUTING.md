@@ -1,3 +1,5 @@
+[Español](CONTRIBUTING.md) · [English](CONTRIBUTING.en.md) · [Português (Brasil)](CONTRIBUTING.pt-BR.md)
+
 # Contribuir a OpenUHI
 
 ¡Gracias! 🌡️ Toda ayuda suma: una ciudad, una traducción, un test o una idea.
@@ -6,6 +8,8 @@
 [docs](https://joaquincuevas.github.io/openuhi/) explain how to
 [add a city](https://joaquincuevas.github.io/openuhi/add-city/) and
 [write a connector](https://joaquincuevas.github.io/openuhi/connectors/).*
+
+*New here? [Your first pull request](docs/first-contribution.md), from the browser.*
 
 1. Elige un issue: [first-timers-only](https://github.com/Joaquincuevas/openuhi/labels/first-timers-only) · [good first issue](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue) · [help wanted](https://github.com/Joaquincuevas/openuhi/labels/help%20wanted) · [hoja de ruta](ROADMAP.md).
 2. Comenta en el issue (*"I'd like to work on this"* o `/take` basta): un bot te lo **asigna al instante** si está libre.
@@ -69,6 +73,33 @@ python -m pytest -q
 ```
 
 Opcional: `pre-commit install` hace que los chequeos corran solos en cada commit.
+
+## Correr con Docker · Run with Docker
+
+Con Docker instalado, desde la raíz del repositorio:
+
+```bash
+docker build -t openuhi .
+docker run --rm --network none openuhi cities
+docker run --rm -v "$PWD/output:/output" openuhi run valparaiso --no-osm -o /output
+```
+
+El último comando necesita internet para descargar las imágenes de satélite y deja
+`output/valparaiso/map.html` y los otros archivos en tu máquina. No requiere cuentas ni
+credenciales. La imagen usa una base Python slim con GDAL; su entrypoint es `openuhi`.
+Por defecto Docker ejecuta la imagen como root para permitir escribir en un volumen recién
+creado. En Linux, para evitar archivos de salida de root, crea el directorio y
+ejecuta con tu UID/GID: añade `--user "$(id -u):$(id -g)"` antes de `-v`.
+
+La imagen de ejecución no incluye las dependencias de desarrollo. El objetivo opcional
+`test` extiende esa misma imagen y permite ejecutar la suite sin red:
+
+```bash
+docker build --target test -t openuhi:test .
+docker run --rm --network none --entrypoint pytest openuhi:test -q
+```
+
+El `.devcontainer` sigue disponible y no cambia.
 
 ## Tests sin red
 

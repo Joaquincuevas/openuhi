@@ -42,14 +42,15 @@ jobs:
                 if (idle >= 7 && warned) {
                   await github.rest.issues.removeAssignees({owner, repo, issue_number: i.number, assignees: [a.login]});
                   await github.rest.issues.createComment({owner, repo, issue_number: i.number, body:
-                    `Liberamos este issue para que otra persona pueda tomarlo. @${a.login}, si sigues en ello comenta y te lo reasignamos 🙌\n\n` +
-                    `*Released after 7 days without activity. Comment if you're still on it.*`});
+                    `We're releasing this issue after 7 days without activity so someone else can take it. @${a.login}, if you're still on it, comment and we'll reassign it to you 🙌\n\n` +
+                    `*Liberamos este issue para que otra persona pueda tomarlo. Si sigues en ello comenta y te lo reasignamos.*`});
                   core.info(`released #${i.number} from ${a.login}`);
                 } else if (idle >= 5 && !warned) {
                   await github.rest.issues.createComment({owner, repo, issue_number: i.number, body:
-                    `${WARN}\n@${a.login} ¿cómo vas? Si necesitas ayuda, pregunta aquí o abre un PR en borrador. ` +
-                    `Sin actividad en 2 días lo liberamos para otra persona.\n\n` +
-                    `*How is it going? Ask here or open a draft PR. Without activity in 2 days we'll free it for someone else.*`});
+                    `${WARN}\n@${a.login} how is it going? What's blocking you? Ask here, open a draft PR, or check [your first pull request](https://joaquincuevas.github.io/openuhi/first-contribution/). ` +
+                    `Without activity in 2 days we'll free this issue for someone else.\n\n` +
+                    `*¿Cómo vas? ¿Qué te está bloqueando? Pregunta aquí, abre un PR en borrador o revisa la [guía](https://joaquincuevas.github.io/openuhi/first-contribution/). ` +
+                    `Sin actividad en 2 días lo liberamos para otra persona.*`});
                   core.info(`warned #${i.number} ${a.login}`);
                 }
               }
