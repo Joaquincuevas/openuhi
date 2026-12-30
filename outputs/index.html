@@ -871,8 +871,56 @@
 <td>°C or <code>null</code></td>
 <td><strong>Estimated pixels only:</strong> Gap-fill RMSE from <code>lst.attrs["gap_rmse_c"]</code> (not rounded in code).</td>
 </tr>
+<tr>
+<td><code>validation</code></td>
+<td>object or <code>null</code></td>
+<td><strong>Stations only:</strong> Agreement between water-masked composite LST and period-mean station air temperature. Omitted when the run has no station data. <code>null</code> when stations exist but fewer than 3 valid pairs remain.</td>
+</tr>
 </tbody>
 </table>
+<p>When <code>validation</code> is an object it contains:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>n</code></td>
+<td>count</td>
+<td>Number of stations with a finite air temperature and a finite LST in the containing pixel.</td>
+</tr>
+<tr>
+<td><code>mean_bias_c</code></td>
+<td>°C</td>
+<td>Mean of LST minus air temperature. A positive value is expected: the surface is usually hotter than the air.</td>
+</tr>
+<tr>
+<td><code>rmse_c</code></td>
+<td>°C</td>
+<td>Root mean square of LST minus air temperature.</td>
+</tr>
+<tr>
+<td><code>correlation</code></td>
+<td>Pearson r, or <code>null</code></td>
+<td>Pearson correlation of LST and air temperature. <code>null</code> if either series is constant.</td>
+</tr>
+<tr>
+<td><code>spearman</code></td>
+<td>Spearman ρ, or <code>null</code></td>
+<td>Spearman correlation of the same pairs. <code>null</code> if either series is constant.</td>
+</tr>
+<tr>
+<td><code>estimated_stations</code></td>
+<td>list of station ids</td>
+<td>Stations whose containing LST pixel was gap-filled / estimated. Empty if none, or if gap-fill did not run.</td>
+</tr>
+</tbody>
+</table>
+<p>Stations outside the raster, with missing air temperature, or on NaN / nodata / water-masked pixels are dropped. The containing pixel is used as-is: a missing pixel is not replaced by a neighbour. This comparison is not a validation of SUHI intensity. See <a href="../methodology/">Methodology</a> and <a href="../validation/">Validation</a>.</p>
 <h2 id="cellsgeojson"><code>cells.geojson</code></h2>
 <p>Created by <code>grid_cells()</code>, optionally enriched by <code>add_urban_metrics()</code> and <code>add_population()</code>, reprojected to <code>EPSG:4326</code>, and written by <code>CityResult.save()</code>.</p>
 <table>

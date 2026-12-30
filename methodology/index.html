@@ -613,6 +613,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#8-validation-against-station-air-temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Validation against station air temperature
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -854,6 +865,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#8-validation-against-station-air-temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Validation against station air temperature
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -965,6 +987,34 @@ blocks) are never classified as open land, even when OpenStreetMap lacks buildin
 against Chile's <a href="https://censo2024.ine.gob.cl/resultados/">INE 2024 census</a> by block, WorldPop 2025 is
 11.5 % higher across the Santiago bounding box and 18.6 % higher in Cerro Navia. In
 human-facing tables the figure is labelled "residents, modelled estimate" and rounded to the nearest hundred.</p>
+<h2 id="8-validation-against-station-air-temperature">8. Validation against station air temperature</h2>
+<p>When a run has station data, OpenUHI can compare the water-masked composite LST with the period-mean
+air temperature at each station (<code>summary.json</code> field <code>validation</code>). The comparison samples the LST
+pixel that contains the station, without interpolating and without moving to a neighbouring pixel if
+that value is missing. Stations outside the raster, with missing air temperature, or on NaN, nodata
+or water-masked pixels are dropped. With fewer than 3 valid pairs the result is <code>null</code>.</p>
+<p>This comparison is <strong>not</strong> a check that the map is air temperature, and it is <strong>not</strong> a validation of
+the SUHI intensity against a reference area. It only asks how the mapped surface relates to nearby
+station air readings.</p>
+<p>What is compared, and what is not:</p>
+<ul>
+<li>Landsat LST is a <strong>radiative skin temperature</strong> of roofs, pavement and vegetation. Station
+  <code>air_temp_c</code> is <strong>near-surface air temperature</strong>, nominally at 2 m. They are different quantities.</li>
+<li>A <strong>positive surface–air difference</strong> (LST hotter than the air) is physically expected in the late
+  morning, especially over dry built surfaces. A large bias is not by itself an error of either
+  measurement.</li>
+<li>Landsat captures <strong>late-morning, mostly clear-sky</strong> conditions. <code>station_data()</code> averages every
+  hour in the city period, including nights, so a period-mean comparison is distorted relative to
+  the overpass. A closer check pairs each Landsat pass with the nearest observed reading within
+  30 minutes (<a href="../validation/">validation</a>).</li>
+<li>A <strong>30 m pixel</strong>, resampled from the 100 m Landsat thermal band, represents an area around a
+  point measurement. The station is not a 30 m average of the same surface.</li>
+<li>Pixels whose LST was <strong>gap-filled / estimated</strong> are identified in <code>validation.estimated_stations</code>
+  so those matches are not treated as USGS observations.</li>
+<li>Matching LST to air temperature at stations does <strong>not</strong> validate the SUHI intensity itself: SUHI
+  is LST minus a cool reference over the scene, not a station air-temperature anomaly.</li>
+</ul>
+<p>Published checks and their limits are on the <a href="../validation/">validation</a> page.</p>
 <h2 id="limitations">Limitations</h2>
 <ul>
 <li>LST is the temperature of roofs and pavement, <strong>not</strong> of the air people breathe.</li>
@@ -977,8 +1027,8 @@ human-facing tables the figure is labelled "residents, modelled estimate" and ro
 <li>Population counts are modelled estimates of where people sleep, not a direct count and not where people are
   at 11 in the morning; surface heat alone does not measure health impact.</li>
 <li>Settings differ per city (reference, grid, period), so cross-city comparisons are indicative only.</li>
-<li>The maps are not validated against air temperature: a <a href="../validation/">first check</a> with four airport stations was too
-  small to conclude whether places with a hotter surface also have hotter air.</li>
+<li>The maps are not validated against air temperature. Station comparisons are described in
+  <a href="#8-validation-against-station-air-temperature">section 8</a> and on the <a href="../validation/">validation</a> page.</li>
 </ul>
 <h2 id="data-sources">Data sources</h2>
 <p>USGS/NASA Landsat, ESA Copernicus Sentinel-2 and ESA WorldCover via

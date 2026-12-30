@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="First check of OpenUHI surface temperature against weather station air temperature in Chile: what it shows, and why it cannot validate the maps yet.">
+        <meta name="description" content="Checks of OpenUHI surface temperature against station air temperature in Chile and Rio de Janeiro, and why they cannot validate the maps yet.">
       
       
       
@@ -74,13 +74,13 @@
     <meta property="og:site_name" content="OpenUHI">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="Validation">
-    <meta property="og:description" content="First check of OpenUHI surface temperature against weather station air temperature in Chile: what it shows, and why it cannot validate the maps yet.">
+    <meta property="og:description" content="Checks of OpenUHI surface temperature against station air temperature in Chile and Rio de Janeiro, and why they cannot validate the maps yet.">
     <meta property="og:url" content="https://joaquincuevas.github.io/openuhi/validation/">
     <meta property="og:image" content="https://joaquincuevas.github.io/openuhi/img/social-preview.png">
     <meta property="og:image:alt" content="OpenUHI: surface urban heat island map from open satellite data">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Validation">
-    <meta name="twitter:description" content="First check of OpenUHI surface temperature against weather station air temperature in Chile: what it shows, and why it cannot validate the maps yet.">
+    <meta name="twitter:description" content="Checks of OpenUHI surface temperature against station air temperature in Chile and Rio de Janeiro, and why they cannot validate the maps yet.">
     <meta name="twitter:image" content="https://joaquincuevas.github.io/openuhi/img/social-preview.png">
     <meta name="twitter:image:alt" content="OpenUHI: surface urban heat island map from open satellite data">
     
@@ -662,6 +662,89 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rio-de-janeiro" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rio de Janeiro
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rio de Janeiro">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#composite-lst-and-period-mean-air-temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Composite LST and period-mean air temperature
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-across-stations-on-the-same-day-what-a-heat-map-claims_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (b) Across stations on the same day: what a heat map claims
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-across-days-at-the-same-station-mostly-weather_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (a) Across days at the same station: mostly weather
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limits-of-the-rio-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits of the Rio check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reproduce-the-rio-figures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce the Rio figures
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#plan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -696,7 +779,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stations" class="md-nav__link">
+  <a href="#stations_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Stations
@@ -894,6 +977,89 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rio-de-janeiro" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rio de Janeiro
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rio de Janeiro">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#composite-lst-and-period-mean-air-temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Composite LST and period-mean air temperature
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-across-stations-on-the-same-day-what-a-heat-map-claims_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (b) Across stations on the same day: what a heat map claims
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-across-days-at-the-same-station-mostly-weather_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (a) Across days at the same station: mostly weather
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limits-of-the-rio-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits of the Rio check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reproduce-the-rio-figures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce the Rio figures
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#plan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -928,7 +1094,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stations" class="md-nav__link">
+  <a href="#stations_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Stations
@@ -997,6 +1163,9 @@ concluded: Santiago has two usable stations, Valparaíso and Concepción have on
 is no agreement at Pudahuel. At Rodelillo there is none with the 100 m sample and partial agreement with the 250 m cell.
 The other two stations have too few days to conclude.</p>
 <p>The surface was on average 16 to 19 °C hotter than the air. Do not read the maps as air temperature.</p>
+<p>A later check in Rio de Janeiro, with three INMET stations and three airport stations, still cannot conclude
+whether places with a hotter surface also have hotter air: no overpass series reaches the limits below.
+Those figures are in <a href="#rio-de-janeiro">Rio de Janeiro</a>.</p>
 <h2 id="results">Results</h2>
 <p>One value per overpass and station, from 1 December 2024 to 15 March 2025. <em>Difference</em> is surface minus air. How each
 figure is obtained is in the <a href="#plan">plan</a>.</p>
@@ -1160,6 +1329,475 @@ run may differ.</p>
 figures are published.</p>
 <h3 id="changes-to-the-plan">Changes to the plan</h3>
 <p>None.</p>
+<h2 id="rio-de-janeiro">Rio de Janeiro</h2>
+<p><strong>The Rio check cannot validate the maps either.</strong> Combined, at most 6 stations had both values on one
+overpass, but only 2 overpasses had 5 or more stations with a containing-pixel pair (3 with the 100 m
+sample, 4 with the 250 m cell). The plan asks for 5 such overpasses. INMET alone never has more than 3
+stations on the same overpass.</p>
+<p>On the hours that every station in the comparison has, the composite surface was on average 14.13 °C
+hotter than the air at the three INMET stations, and 15.45 °C hotter across all six stations. Those
+means still include night hours where every station reported, so the comparison is not the same as a
+late-morning overpass. Do not read the maps as air temperature.</p>
+<p>This run used the published <code>rio_de_janeiro</code> settings (<code>bbox: [-43.45, -23.02, -43.15, -22.80]</code>,
+<code>EPSG:32723</code>, 1 December 2024 to 15 March 2025, <code>max_cloud: 40</code>). <code>search_landsat()</code> returned 7 scenes,
+one per overpass, all around 12:52 UTC (09:52 local time). No station fell on a gap-filled LST pixel.</p>
+<h3 id="stations">Stations</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Station</th>
+<th>Position</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INMET</td>
+<td>A621 Vila Militar</td>
+<td>INMET metadata</td>
+</tr>
+<tr>
+<td>INMET</td>
+<td>A636 Jacarepaguá</td>
+<td>INMET metadata</td>
+</tr>
+<tr>
+<td>INMET</td>
+<td>A652 Forte de Copacabana</td>
+<td>INMET metadata</td>
+</tr>
+<tr>
+<td>Meteostat</td>
+<td>83111 Jacarepaguá Airport</td>
+<td>OurAirports SBJR</td>
+</tr>
+<tr>
+<td>Meteostat</td>
+<td>83746 Galeão Airport</td>
+<td>OurAirports SBGL</td>
+</tr>
+<tr>
+<td>Meteostat</td>
+<td>83755 Santos Dumont Airport</td>
+<td>OurAirports SBRJ</td>
+</tr>
+</tbody>
+</table>
+<p>INMET readings came through the <code>inmet</code> connector. Meteostat readings were filtered to observed
+<code>isd_lite</code> and <code>metar</code> values, as in the Chile check, and loaded through <code>csv</code>. Only derived figures
+are published.</p>
+<h3 id="composite-lst-and-period-mean-air-temperature">Composite LST and period-mean air temperature</h3>
+<p>Water-masked composite LST at the containing pixel, against air temperature averaged over the
+timestamps that every station in that table has. <em>Difference</em> is surface minus air.</p>
+<p>A plain period mean is not comparable across these stations. Jacarepaguá Airport (83111) has 1,568
+observed readings and none from 01 to 09 UTC, so its unrestricted mean (29.71 °C) leaves out the
+night. Jacarepaguá INMET (A636) has 1,787 readings: 14 days with none and 24 days with only some
+hours, all from 7 January to 13 February 2025. The other four stations have all 2,520 hours. The
+tables below therefore use 1,787 common timestamps for INMET alone, and 1,174 for the six stations
+together. On those 1,174 hours, 83111 is 1.42 °C warmer than A636, not the 3.07 °C of the unrestricted
+means.</p>
+<table>
+<thead>
+<tr>
+<th>Stations</th>
+<th>Common hours</th>
+<th>n</th>
+<th>Mean difference (°C)</th>
+<th>RMSE (°C)</th>
+<th>Pearson</th>
+<th>Spearman</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INMET only</td>
+<td>1,787</td>
+<td>3</td>
+<td>14.13</td>
+<td>14.79</td>
+<td>0.99</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>INMET + Meteostat</td>
+<td>1,174</td>
+<td>6</td>
+<td>15.45</td>
+<td>15.97</td>
+<td>0.85</td>
+<td>0.89</td>
+</tr>
+</tbody>
+</table>
+<p>INMET only, on the 1,787 timestamps that all three INMET stations have:</p>
+<table>
+<thead>
+<tr>
+<th>Station</th>
+<th>Air mean (°C)</th>
+<th>Composite LST (°C)</th>
+<th>Difference (°C)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A621 Vila Militar</td>
+<td>27.97</td>
+<td>47.98</td>
+<td>20.01</td>
+</tr>
+<tr>
+<td>A636 Jacarepaguá</td>
+<td>26.63</td>
+<td>39.53</td>
+<td>12.90</td>
+</tr>
+<tr>
+<td>A652 Forte de Copacabana</td>
+<td>25.24</td>
+<td>34.71</td>
+<td>9.47</td>
+</tr>
+</tbody>
+</table>
+<p>INMET + Meteostat, on the 1,174 timestamps that all six stations have:</p>
+<table>
+<thead>
+<tr>
+<th>Station</th>
+<th>Air mean (°C)</th>
+<th>Composite LST (°C)</th>
+<th>Difference (°C)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A621 Vila Militar</td>
+<td>29.80</td>
+<td>47.98</td>
+<td>18.18</td>
+</tr>
+<tr>
+<td>A636 Jacarepaguá</td>
+<td>28.37</td>
+<td>39.53</td>
+<td>11.16</td>
+</tr>
+<tr>
+<td>A652 Forte de Copacabana</td>
+<td>26.00</td>
+<td>34.71</td>
+<td>8.71</td>
+</tr>
+<tr>
+<td>83111 Jacarepaguá Airport</td>
+<td>29.79</td>
+<td>49.54</td>
+<td>19.75</td>
+</tr>
+<tr>
+<td>83746 Galeão Airport</td>
+<td>29.12</td>
+<td>46.12</td>
+<td>17.00</td>
+</tr>
+<tr>
+<td>83755 Santos Dumont Airport</td>
+<td>27.31</td>
+<td>45.18</td>
+<td>17.87</td>
+</tr>
+</tbody>
+</table>
+<p>INMET alone has only 3 stations, below the 5-station minimum. The combined composite correlation is a
+spatial snapshot, not the same-day test in the <a href="#plan">plan</a>.</p>
+<h3 id="b-across-stations-on-the-same-day-what-a-heat-map-claims_1">(b) Across stations on the same day: what a heat map claims</h3>
+<table>
+<thead>
+<tr>
+<th>Stations</th>
+<th>Sample</th>
+<th>Usable stations</th>
+<th>Overpasses with both values</th>
+<th>Overpasses with ≥ 5 stations</th>
+<th>Agreement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INMET only</td>
+<td>pixel</td>
+<td>3</td>
+<td>4</td>
+<td>0</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>100 m</td>
+<td>3</td>
+<td>5</td>
+<td>0</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>250 m cell</td>
+<td>3</td>
+<td>5</td>
+<td>0</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td>INMET + Meteostat</td>
+<td>pixel</td>
+<td>6</td>
+<td>7</td>
+<td>2</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>100 m</td>
+<td>6</td>
+<td>7</td>
+<td>3</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>250 m cell</td>
+<td>6</td>
+<td>7</td>
+<td>4</td>
+<td>Cannot be concluded</td>
+</tr>
+</tbody>
+</table>
+<p>On the two combined overpasses with 6 containing-pixel pairs (16 and 24 February 2025), Spearman was
+0.83 and 0.77. That is a description of two days, not a validation.</p>
+<h3 id="a-across-days-at-the-same-station-mostly-weather_1">(a) Across days at the same station: mostly weather</h3>
+<p>This table does <strong>not</strong> validate the map. Every station has fewer than 10 overpasses.</p>
+<table>
+<thead>
+<tr>
+<th>Station</th>
+<th>Sample</th>
+<th>n</th>
+<th>Mean difference (°C)</th>
+<th>RMSE (°C)</th>
+<th>Pearson</th>
+<th>Spearman</th>
+<th>Agreement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A621 Vila Militar</td>
+<td>pixel</td>
+<td>3</td>
+<td>13.79</td>
+<td>14.27</td>
+<td>0.71</td>
+<td>1.00</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>100 m</td>
+<td>4</td>
+<td>12.24</td>
+<td>12.76</td>
+<td>0.78</td>
+<td>1.00</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>250 m cell</td>
+<td>5</td>
+<td>10.97</td>
+<td>11.42</td>
+<td>0.87</td>
+<td>0.90</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td>A636 Jacarepaguá</td>
+<td>pixel</td>
+<td>2</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>100 m</td>
+<td>3</td>
+<td>6.89</td>
+<td>6.89</td>
+<td>0.99</td>
+<td>1.00</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>250 m cell</td>
+<td>3</td>
+<td>6.97</td>
+<td>6.97</td>
+<td>1.00</td>
+<td>1.00</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td>A652 Forte de Copacabana</td>
+<td>pixel</td>
+<td>3</td>
+<td>6.93</td>
+<td>6.95</td>
+<td>0.14</td>
+<td>-0.50</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>100 m</td>
+<td>3</td>
+<td>6.97</td>
+<td>6.99</td>
+<td>0.72</td>
+<td>0.50</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>250 m cell</td>
+<td>3</td>
+<td>2.48</td>
+<td>2.61</td>
+<td>0.02</td>
+<td>-0.50</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td>83111 Jacarepaguá Airport</td>
+<td>pixel</td>
+<td>5</td>
+<td>15.06</td>
+<td>15.15</td>
+<td>0.64</td>
+<td>0.22</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>100 m</td>
+<td>5</td>
+<td>14.91</td>
+<td>15.00</td>
+<td>0.58</td>
+<td>0.22</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>250 m cell</td>
+<td>5</td>
+<td>14.07</td>
+<td>14.17</td>
+<td>0.58</td>
+<td>0.22</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td>83746 Galeão Airport</td>
+<td>pixel</td>
+<td>5</td>
+<td>14.62</td>
+<td>14.72</td>
+<td>0.97</td>
+<td>0.89</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>100 m</td>
+<td>5</td>
+<td>14.39</td>
+<td>14.48</td>
+<td>0.95</td>
+<td>0.89</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>250 m cell</td>
+<td>5</td>
+<td>13.11</td>
+<td>13.20</td>
+<td>0.93</td>
+<td>0.89</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td>83755 Santos Dumont Airport</td>
+<td>pixel</td>
+<td>6</td>
+<td>16.78</td>
+<td>16.88</td>
+<td>0.71</td>
+<td>0.79</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>100 m</td>
+<td>6</td>
+<td>16.84</td>
+<td>16.95</td>
+<td>0.72</td>
+<td>0.79</td>
+<td>Cannot be concluded</td>
+</tr>
+<tr>
+<td></td>
+<td>250 m cell</td>
+<td>6</td>
+<td>14.18</td>
+<td>14.29</td>
+<td>0.75</td>
+<td>0.79</td>
+<td>Cannot be concluded</td>
+</tr>
+</tbody>
+</table>
+<p>A636 had no INMET reading on 23 January and 8 February 2025. Several station pixels were cloudy on
+individual overpasses even when the scene cloud cover was below 40%. The closest readings were 8
+minutes from the overpass.</p>
+<h3 id="limits-of-the-rio-check">Limits of the Rio check</h3>
+<ul>
+<li>Seven overpasses are below the 10-overpass minimum for question (a).</li>
+<li>Cloud at the station pixel often left fewer than 5 stations on the same overpass.</li>
+<li>Three of the six stations are airports. A652 is on the coast; its surface–air difference is smaller
+  than at the inland and airport sites.</li>
+<li>The composite comparison uses only timestamps shared by the stations in that table, because 83111
+  has no night readings and A636 is missing many days. Landsat still sees only the late morning.</li>
+<li>INMET automatic-station data are raw and not quality-controlled.</li>
+</ul>
+<h3 id="reproduce-the-rio-figures">Reproduce the Rio figures</h3>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>scripts/validate_rio_air_temperature.py
+</code></pre></div>
+<p>It prints every Rio figure on this page. It needs internet, but no account or key. If Meteostat's
+yearly files cannot be downloaded, pass <code>--meteostat-dir</code> with local copies of those files. INMET and
+Meteostat can revise their files, so a later run may differ. The figures above were computed from
+INMET through the <code>inmet</code> connector and from the Meteostat hourly files for 2024 and 2025.</p>
+<p>Air temperature: INMET (Fonte: INMET) and <a href="https://meteostat.net">Meteostat</a> with its data providers
+(NOAA), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Station positions for the airports:
+<a href="https://ourairports.com/data/">OurAirports</a> (public domain). Changes made: Meteostat model values
+were removed and only derived figures are published.</p>
 <h2 id="plan">Plan</h2>
 <p>This plan was written and committed before any comparison was computed. Changes made after seeing the results are
 listed under "Changes to the plan".</p>
@@ -1203,7 +1841,7 @@ they are not estimated here.</p>
 </ul>
 <p><strong>Station position.</strong> The airport reference point in <a href="https://ourairports.com/data/">OurAirports</a> (public domain),
 because Meteostat rounds some positions by more than the 100 m used here.</p>
-<h3 id="stations">Stations</h3>
+<h3 id="stations_1">Stations</h3>
 <p>Every station inside each city's bounding box in the
 <a href="https://meteostat.net/docs/data/weather-stations">Meteostat list</a> or in
 <a href="https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv">NOAA's station history</a>. Only the availability and the source
