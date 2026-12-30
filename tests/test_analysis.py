@@ -1,5 +1,6 @@
 import geopandas as gpd
 import numpy as np
+import pytest
 import xarray as xr
 from shapely.geometry import LineString, box
 
@@ -47,6 +48,44 @@ def test_gi_star_nan():
     a = np.ones((5, 5)); a[0, 0] = np.nan; a[2, 2] = 5
     gi = getis_ord_gi_star(a)
     assert np.isnan(gi[0, 0]) and np.isfinite(gi[2, 2])
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("temperature", [20.0, 20.3, 20.4])
+def test_gi_star_uniform_grid(temperature):
+    values = np.full((10, 10), temperature)
+    gi = getis_ord_gi_star(values)
+    assert gi.shape == values.shape
+    np.testing.assert_array_equal(gi, np.zeros_like(values))
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_gi_star_insufficient_valid_cells():
+    values = np.full((10, 10), np.nan)
+    values[0, 0], values[1, 1] = 20.0, 20.3
+    gi = getis_ord_gi_star(values)
+    assert gi.shape == values.shape
+    assert np.isnan(gi).all()
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_gi_star_uniform_grid_with_missing_cell():
+    values = np.full((10, 10), 20.3)
+    values[0, 0] = np.nan
+    gi = getis_ord_gi_star(values)
+    assert gi.shape == values.shape
+    assert np.isnan(gi[0, 0])
+    np.testing.assert_array_equal(gi[np.isfinite(values)], 0.0)
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_gi_star_preserves_small_temperature_variation():
+    values = np.zeros((10, 10))
+    values[4:6, 4:6] = 1e-6
+    reference = getis_ord_gi_star(values)
+    shifted = getis_ord_gi_star(values + 20.3)
+    np.testing.assert_allclose(shifted, reference, rtol=1e-7, atol=1e-7)
+    assert shifted[4, 4] > 3
 
 
 def test_analyze_end_to_end(city, rasters, tmp_path):

@@ -74,11 +74,15 @@ def getis_ord_gi_star(values: np.ndarray) -> np.ndarray:
     n = int(valid.sum())
     if n < 3:
         return np.full_like(x, np.nan)
-    mean = x[valid].mean()
-    s = np.sqrt((x[valid] ** 2).mean() - mean**2)
+    # Shift by a valid cell before taking moments to avoid cancellation on nearly flat grids.
+    centered = x[valid]
+    origin = centered[0]
+    centered = centered - origin
+    mean = centered.mean()
+    s = centered.std()
     if s == 0:
-        return np.zeros_like(x)
-    xz = np.where(valid, x, 0.0)
+        return np.where(valid, 0.0, np.nan)
+    xz = np.where(valid, x - origin, 0.0)
     w = valid.astype("float64")
     sum_x = _window_sum(xz)
     sum_w = _window_sum(w)
