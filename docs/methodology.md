@@ -133,7 +133,7 @@ Published checks and their limits are on the [validation](validation.md) page.
 - Population counts are modelled estimates of where people sleep, not a direct count and not where people are
   at 11 in the morning; surface heat alone does not measure health impact.
 - Settings differ per city (reference, grid, period), so cross-city comparisons are indicative only.
-- The maps are not a map of air temperature. Station comparisons are described in
+- The maps are not validated against air temperature. Station comparisons are described in
   [section 8](#8-validation-against-station-air-temperature) and on the [validation](validation.md) page.
 
 ## Data sources

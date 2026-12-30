@@ -89,9 +89,10 @@ overpass, but only 2 overpasses had 5 or more stations with a containing-pixel p
 sample, 4 with the 250 m cell). The plan asks for 5 such overpasses. INMET alone never has more than 3
 stations on the same overpass.
 
-The composite surface was on average 14.18 °C hotter than period-mean air at the three INMET stations,
-and 16.64 °C hotter across all six stations. Period means include night hours, so that comparison is
-not the same as a late-morning overpass. Do not read the maps as air temperature.
+On the hours that every station in the comparison has, the composite surface was on average 14.13 °C
+hotter than the air at the three INMET stations, and 15.45 °C hotter across all six stations. Those
+means still include night hours where every station reported, so the comparison is not the same as a
+late-morning overpass. Do not read the maps as air temperature.
 
 This run used the published `rio_de_janeiro` settings (`bbox: [-43.45, -23.02, -43.15, -22.80]`,
 `EPSG:32723`, 1 December 2024 to 15 March 2025, `max_cloud: 40`). `search_landsat()` returned 7 scenes,
@@ -114,25 +115,43 @@ are published.
 
 ### Composite LST and period-mean air temperature
 
-Water-masked composite LST at the containing pixel, against the period mean from `station_data()`.
-*Difference* is surface minus air.
+Water-masked composite LST at the containing pixel, against air temperature averaged over the
+timestamps that every station in that table has. *Difference* is surface minus air.
 
-| Stations | n | Mean difference (°C) | RMSE (°C) | Pearson | Spearman |
-|---|---|---|---|---|---|
-| INMET only | 3 | 14.18 | 14.90 | 0.98 | 1.00 |
-| INMET + Meteostat | 6 | 16.64 | 17.13 | 0.84 | 0.94 |
+A plain period mean is not comparable across these stations. Jacarepaguá Airport (83111) has 1,568
+observed readings and none from 01 to 09 UTC, so its unrestricted mean (29.71 °C) leaves out the
+night. Jacarepaguá INMET (A636) has 1,787 readings: 14 days with none and 24 days with only some
+hours, all from 7 January to 13 February 2025. The other four stations have all 2,520 hours. The
+tables below therefore use 1,787 common timestamps for INMET alone, and 1,174 for the six stations
+together. On those 1,174 hours, 83111 is 1.42 °C warmer than A636, not the 3.07 °C of the unrestricted
+means.
 
-| Station | Period-mean air (°C) | Composite LST (°C) | Difference (°C) |
+| Stations | Common hours | n | Mean difference (°C) | RMSE (°C) | Pearson | Spearman |
+|---|---|---|---|---|---|---|
+| INMET only | 1,787 | 3 | 14.13 | 14.79 | 0.99 | 1.00 |
+| INMET + Meteostat | 1,174 | 6 | 15.45 | 15.97 | 0.85 | 0.89 |
+
+INMET only, on the 1,787 timestamps that all three INMET stations have:
+
+| Station | Air mean (°C) | Composite LST (°C) | Difference (°C) |
 |---|---|---|---|
-| A621 Vila Militar | 27.69 | 47.98 | 20.29 |
+| A621 Vila Militar | 27.97 | 47.98 | 20.01 |
 | A636 Jacarepaguá | 26.63 | 39.53 | 12.90 |
-| A652 Forte de Copacabana | 25.35 | 34.71 | 9.36 |
-| 83111 Jacarepaguá Airport | 29.71 | 49.54 | 19.83 |
-| 83746 Galeão Airport | 27.54 | 46.12 | 18.58 |
-| 83755 Santos Dumont Airport | 26.31 | 45.18 | 18.87 |
+| A652 Forte de Copacabana | 25.24 | 34.71 | 9.47 |
+
+INMET + Meteostat, on the 1,174 timestamps that all six stations have:
+
+| Station | Air mean (°C) | Composite LST (°C) | Difference (°C) |
+|---|---|---|---|
+| A621 Vila Militar | 29.80 | 47.98 | 18.18 |
+| A636 Jacarepaguá | 28.37 | 39.53 | 11.16 |
+| A652 Forte de Copacabana | 26.00 | 34.71 | 8.71 |
+| 83111 Jacarepaguá Airport | 29.79 | 49.54 | 19.75 |
+| 83746 Galeão Airport | 29.12 | 46.12 | 17.00 |
+| 83755 Santos Dumont Airport | 27.31 | 45.18 | 17.87 |
 
 INMET alone has only 3 stations, below the 5-station minimum. The combined composite correlation is a
-spatial snapshot of six period means, not the same-day test in the [plan](#plan).
+spatial snapshot, not the same-day test in the [plan](#plan).
 
 ### (b) Across stations on the same day: what a heat map claims
 
@@ -183,7 +202,8 @@ minutes from the overpass.
 - Cloud at the station pixel often left fewer than 5 stations on the same overpass.
 - Three of the six stations are airports. A652 is on the coast; its surface–air difference is smaller
   than at the inland and airport sites.
-- Period-mean air temperature includes nights. Landsat sees late morning.
+- The composite comparison uses only timestamps shared by the stations in that table, because 83111
+  has no night readings and A636 is missing many days. Landsat still sees only the late morning.
 - INMET automatic-station data are raw and not quality-controlled.
 
 ### Reproduce the Rio figures
@@ -194,7 +214,7 @@ python scripts/validate_rio_air_temperature.py
 
 It prints every Rio figure on this page. It needs internet, but no account or key. If Meteostat's
 yearly files cannot be downloaded, pass `--meteostat-dir` with local copies of those files. INMET and
-Meteostat can revise their files, so a later run may differ. The figures below were computed from
+Meteostat can revise their files, so a later run may differ. The figures above were computed from
 INMET through the `inmet` connector and from the Meteostat hourly files for 2024 and 2025.
 
 Air temperature: INMET (Fonte: INMET) and [Meteostat](https://meteostat.net) with its data providers

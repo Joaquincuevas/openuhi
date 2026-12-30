@@ -151,16 +151,57 @@ def period_means(city, inmet: gpd.GeoDataFrame, csv_path: Path) -> tuple[gpd.Geo
     return inmet_mean, station_data(ms_city)
 
 
+def hourly_series(frame: gpd.GeoDataFrame) -> dict[str, pd.Series]:
+    out = {}
+    for station, group in frame.groupby("station_id"):
+        series = group.set_index("time")["air_temp_c"].sort_index()
+        out[str(station)] = series[~series.index.duplicated(keep="last")]
+    return out
+
+
+def common_timestamps(series_by_id: dict[str, pd.Series]) -> pd.DatetimeIndex:
+    common = None
+    for series in series_by_id.values():
+        times = series.dropna().index
+        common = times if common is None else common.intersection(times)
+    return pd.DatetimeIndex([] if common is None else common)
+
+
+def means_on_timestamps(stations: gpd.GeoDataFrame, series_by_id: dict[str, pd.Series], times) -> gpd.GeoDataFrame:
+    """Period mean using only timestamps that every station in ``series_by_id`` has."""
+    out = stations.copy()
+    means = {
+        str(station): float(series_by_id[str(station)].reindex(times).mean())
+        for station in out["station_id"]
+    }
+    out["air_temp_c"] = out["station_id"].astype(str).map(means)
+    return out
+
+
 def report_composite(label: str, lst, stations, estimated, crs: str) -> None:
     result = validate_stations(lst, stations, crs=crs, estimated=estimated)
-    print(f"\n## Composite LST vs period-mean air ({label})")
+    print(f"\n## Composite LST vs air on common hours ({label})")
     if result is None:
         print("validation: null")
         return
+    projected = stations.to_crs(crs)
+    surface, air = [], []
+    for _, row in projected.iterrows():
+        pixel = sample_pixel(lst, row.geometry.x, row.geometry.y)
+        air_c = round(float(row["air_temp_c"]), 2)
+        lst_c = None if pixel is None else round(pixel, 2)
+        print(
+            f"{row['station_id']} air={air_c:.2f} lst={'none' if lst_c is None else f'{lst_c:.2f}'} "
+            f"diff={'none' if lst_c is None else f'{lst_c - air_c:.2f}'}"
+        )
+        if lst_c is not None:
+            surface.append(lst_c)
+            air.append(air_c)
+    published = agreement(surface, air)
     print(
-        f"n={result['n']} mean_bias_c={show(result['mean_bias_c'])} "
-        f"rmse_c={show(result['rmse_c'])} pearson={show(result['correlation'])} "
-        f"spearman={show(result['spearman'])} estimated={result['estimated_stations']}"
+        f"n={published['n']} mean_bias_c={show(published['mean_diff'])} "
+        f"rmse_c={show(published['rmse'])} pearson={show(published['pearson'])} "
+        f"spearman={show(published['spearman'])} estimated={result['estimated_stations']}"
     )
 
 
@@ -246,6 +287,22 @@ def main() -> None:
     combined = gpd.GeoDataFrame(
         pd.concat([inmet_mean, ms_mean], ignore_index=True), geometry="geometry", crs="EPSG:4326"
     )
+    ms_obs = pd.read_csv(csv_path)
+    ms_obs["time"] = pd.to_datetime(ms_obs["time"], utc=True)
+    ms_frame = gpd.GeoDataFrame(
+        ms_obs, geometry=gpd.points_from_xy(ms_obs["lon"], ms_obs["lat"]), crs="EPSG:4326"
+    )
+    inmet_hourly_all = hourly_series(inmet)
+    ms_hourly_all = hourly_series(ms_frame)
+    inmet_times = common_timestamps(inmet_hourly_all)
+    combined_hourly = {**inmet_hourly_all, **ms_hourly_all}
+    combined_times = common_timestamps(combined_hourly)
+    print(
+        f"composite hours: INMET common {len(inmet_times)}, "
+        f"six-station common {len(combined_times)}"
+    )
+    inmet_mean = means_on_timestamps(inmet_mean, inmet_hourly_all, inmet_times)
+    combined = means_on_timestamps(combined, combined_hourly, combined_times)
     report_composite("INMET", lst, inmet_mean, estimated, city.crs)
     report_composite("INMET + Meteostat", lst, combined, estimated, city.crs)
 
