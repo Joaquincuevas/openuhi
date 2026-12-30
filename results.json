@@ -18,7 +18,7 @@
     "green_frac_rest_urban": 0.038,
     "n_landsat_scenes": 8,
     "osm": true,
-    "updated_utc": "2026-12-28"
+    "updated_utc": "2026-12-30"
   },
   "concepcion": {
     "city": "Concepción",
@@ -43,7 +43,7 @@
     "estimated_frac": 0.495,
     "estimated_rmse_c": 0.84,
     "osm": true,
-    "updated_utc": "2026-12-28"
+    "updated_utc": "2026-12-30"
   },
   "montevideo": {
     "city": "Montevideo",
@@ -68,7 +68,7 @@
     "estimated_frac": 0.0,
     "estimated_rmse_c": 0.62,
     "osm": true,
-    "updated_utc": "2026-12-29"
+    "updated_utc": "2026-12-30"
   },
   "porto-alegre": {
     "city": "Porto Alegre",
@@ -91,7 +91,7 @@
     "estimated_frac": 0.014,
     "estimated_rmse_c": 0.54,
     "osm": true,
-    "updated_utc": "2026-12-28"
+    "updated_utc": "2026-12-30"
   },
   "recife": {
     "city": "Recife",
@@ -114,7 +114,7 @@
     "estimated_frac": 0.0,
     "estimated_rmse_c": 0.53,
     "osm": true,
-    "updated_utc": "2026-12-28"
+    "updated_utc": "2026-12-30"
   },
   "rio_de_janeiro": {
     "city": "Rio de Janeiro",
@@ -135,7 +135,7 @@
     "green_frac_rest_urban": 0.081,
     "n_landsat_scenes": 7,
     "osm": true,
-    "updated_utc": "2026-12-28"
+    "updated_utc": "2026-12-30"
   },
   "rosario": {
     "city": "Rosario",
@@ -158,7 +158,7 @@
     "pop_exposed": 70911,
     "n_landsat_scenes": 12,
     "osm": true,
-    "updated_utc": "2026-12-29"
+    "updated_utc": "2026-12-30"
   },
   "santiago": {
     "city": "Santiago",
@@ -181,7 +181,7 @@
     "pop_exposed": 388224,
     "n_landsat_scenes": 10,
     "osm": true,
-    "updated_utc": "2026-12-28"
+    "updated_utc": "2026-12-30"
   },
   "sao_paulo": {
     "city": "São Paulo",
@@ -200,7 +200,7 @@
     "green_frac_rest_urban": 0.054,
     "n_landsat_scenes": 5,
     "osm": true,
-    "updated_utc": "2026-12-28"
+    "updated_utc": "2026-12-30"
   },
   "valparaiso": {
     "city": "Valparaíso",
@@ -223,6 +223,6 @@
     "pop_exposed": 76397,
     "n_landsat_scenes": 15,
     "osm": true,
-    "updated_utc": "2026-12-28"
+    "updated_utc": "2026-12-30"
   }
 }
