@@ -14,6 +14,7 @@ temperature.
 | `inamhi` | Instituto Nacional de Meteorología e Hidrología (Ecuador) | None |
 | `inmet` | Instituto Nacional de Meteorologia (Brazil) | None |
 | `smn` | Servicio Meteorológico Nacional (Argentina; recent data only, since July 2026) | None |
+| `smn_mx` | Servicio Meteorológico Nacional / CONAGUA (Mexico; ~90-day rolling window) | None |
 
 `openuhi connectors` lists the installed ones.
 

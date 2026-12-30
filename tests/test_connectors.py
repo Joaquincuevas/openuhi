@@ -3,6 +3,7 @@ import io
 import json
 import logging
 import zipfile
+from importlib.metadata import entry_points
 
 import geopandas as gpd
 import pandas as pd
@@ -35,6 +36,18 @@ from openuhi.connectors.smn import COLLECTIONS as SMN_COLLECTIONS
 from openuhi.connectors.smn import PAGE_SIZE as SMN_PAGE_SIZE
 from openuhi.connectors.smn import STATIONS_URL as SMN_STATIONS_URL
 from openuhi.connectors.smn import parse_observations as parse_smn_observations
+from openuhi.connectors.smn_mx import CATALOG_URL as SMN_MX_CATALOG_URL
+from openuhi.connectors.smn_mx import HEADERS as SMN_MX_HEADERS
+from openuhi.connectors.smn_mx import REPORT_URL as SMN_MX_REPORT_URL
+from openuhi.connectors.smn_mx import clear_cache as clear_smn_mx_cache
+from openuhi.connectors.smn_mx import (
+    filter_catalog_bbox,
+    parse_catalog,
+)
+from openuhi.connectors.smn_mx import parse_station_csv as parse_smn_mx_csv
+from openuhi.connectors.smn_mx import parse_station_metadata as parse_smn_mx_metadata
+from openuhi.connectors.smn_mx import parse_temperature as parse_smn_mx_temperature
+from openuhi.connectors.smn_mx import report_params as smn_mx_report_params
 
 BBOX = (-71.0, -34.0, -70.0, -33.0)
 QUITO_BBOX = (-78.6, -0.3, -78.3, 0.0)
@@ -99,7 +112,7 @@ INAMHI_CONVENTIONAL = {
 
 
 def test_builtin_registered():
-    assert {"csv", "dmc", "inamhi", "inmet"} <= set(connectors.available())
+    assert {"csv", "dmc", "inamhi", "inmet", "smn", "smn_mx"} <= set(connectors.available())
 
 
 def test_custom_plugin():
@@ -1148,3 +1161,368 @@ def test_smn_fetch_http_error(monkeypatch):
             SMN_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 20)
         )
     assert exc.value is error
+
+
+CDMX_BBOX = (-99.30, 19.20, -99.05, 19.55)
+SMN_MX_CATALOG = [
+    {
+        "estacion_m": "TACUBAYA",
+        "nombre_estacion": "TACUBAYA",
+        "longitud": "-99.19664722",
+        "latitud": "19.40375",
+        "organismo": "SMN",
+        "tipoestacion": "ESMA",
+        "fecha_local": "2026-10-01 04:20:00",
+    },
+    {
+        "estacion_m": "ACAPONETASMN",
+        "nombre_estacion": "ACAPONETA",
+        "longitud": "-105.38527778",
+        "latitud": "22.46638889",
+        "organismo": "SMN",
+        "tipoestacion": "EMA",
+        "fecha_local": "2026-12-30 09:50:00",
+    },
+    {
+        "estacion_m": "PRESAMADINSMN",
+        "nombre_estacion": "PRESA MADÍN",
+        "longitud": "-99.26393056",
+        "latitud": "19.5277",
+        "organismo": "SMN",
+        "tipoestacion": "EMA",
+        "fecha_local": "2026-10-01 04:20:00",
+    },
+    {
+        "estacion_m": "CABOS",
+        "nombre_estacion": "LOS CABOS",
+        "longitud": "-109.717405",
+        "latitud": "23.078611",
+        "organismo": "SMN",
+        "tipoestacion": "ESMA",
+        "fecha_local": "2026-10-01 04:20:05",
+    },
+    {
+        "estacion_m": "CABOS",
+        "nombre_estacion": "LOS CABOS",
+        "longitud": "-109.717405",
+        "latitud": "23.078611",
+        "organismo": "SMN",
+        "tipoestacion": "ESMA",
+        "fecha_local": "2026-10-01 04:20:05",
+    },
+]
+
+
+def _smn_mx_csv(
+    name,
+    lat,
+    lon,
+    rows,
+    *,
+    ema=False,
+):
+    if ema:
+        header = (
+            '"Fecha Local","Fecha UTC","Dirección del Viento","Dirección de ráfaga (grados)",'
+            '"Rapidez de viento (km/h)","Rapidez de ráfaga (km/h)","Temperatura del Aire (°C)",'
+            '"Humedad relativa (%)","Presión Atmosférica (hpa)","Precipitación (mm)",'
+            '"Radiación Solar (W/m²)"'
+        )
+    else:
+        header = (
+            '"Fecha Local","Fecha UTC","Temperatura del Aire (°C)","Precipitación (mm)",'
+            '"Humedad relativa (%)","Presión Atmosférica (hpa)","Radiación Solar (W/m²)",'
+            '"Dirección del Viento (grados)","Rapidez de viento (km/h)",'
+            '"Dirección de ráfaga (grados)","Rapidez de ráfaga (km/h)"'
+        )
+    body = "\n".join(rows)
+    return (
+        '\ufeff"Servicio Meteorológico Nacional"\n'
+        "\n"
+        f"Estación,{name}\n"
+        'Estado,"Ciudad de México"\n'
+        'Municipio,"Miguel Hidalgo"\n'
+        f"Latitud,{lat}\n"
+        f"Longitud,{lon}\n"
+        "Altitud,2303\n"
+        "\n"
+        f"{header}\n"
+        f"{body}\n"
+    )
+
+
+def _smn_mx_row(local, utc, temp, *, ema=False):
+    if ema:
+        return f'"{local}","{utc}",179.0,5.0,7.1,12.2,{temp},93,1010.5,0,'
+    return f'"{local}","{utc}",{temp},0,56,773.2,0,277.6,5.4,206.0,12.6'
+
+
+SMN_MX_CSV_TACUBAYA = _smn_mx_csv(
+    "TACUBAYA",
+    "19.40375",
+    "-99.19664722",
+    [
+        _smn_mx_row("2026-12-19 17:50:00", "2026-12-19 23:50:00", "11.0"),  # previous UTC day
+        _smn_mx_row("2026-12-19 18:00:00", "2026-12-20 00:00:00", "10.8"),
+        _smn_mx_row("2026-12-20 12:00:00", "2026-12-20 18:00:00", ""),  # missing
+        _smn_mx_row("2026-12-20 12:10:00", "2026-12-20 18:10:00", r"\N"),  # invalid
+        _smn_mx_row("2026-12-20 12:20:00", "2026-12-20 18:20:00", "n/a"),
+        _smn_mx_row("2026-12-20 13:00:00", "2026-12-20 19:00:00", "12.4"),
+        _smn_mx_row("2026-12-21 17:50:00", "2026-12-21 23:50:00", "13.1"),
+        _smn_mx_row("2026-12-21 18:00:00", "2026-12-22 00:00:00", "13.0"),  # next UTC day
+    ],
+)
+SMN_MX_CSV_PRESA = _smn_mx_csv(
+    "PRESA MADÍN",
+    "19.5277",
+    "-99.26393056",
+    [_smn_mx_row("2026-12-20 12:00:00", "2026-12-20 18:00:00", "14.2", ema=True)],
+    ema=True,
+)
+SMN_MX_NOT_FOUND = "Error al generar el reporte: No se encontró la estación."
+
+
+class FakeSMNMXResponse:
+    def __init__(self, content=b"", status_code=200):
+        if isinstance(content, str):
+            content = content.encode("utf-8")
+        self.content = content
+        self.status_code = status_code
+
+
+@pytest.fixture(autouse=True)
+def _clear_smn_mx_cache():
+    clear_smn_mx_cache()
+    yield
+    clear_smn_mx_cache()
+
+
+def test_smn_mx_registered():
+    assert "smn_mx" in connectors.available()
+    assert connectors.get("smn_mx").description
+    registered = {
+        ep.name: ep.value for ep in entry_points(group="openuhi.connectors")
+    }
+    assert registered["smn_mx"] == "openuhi.connectors.smn_mx:SMNMXConnector"
+
+
+def test_smn_mx_parse_catalog_and_bbox_ignores_stale_timestamps():
+    catalog = parse_catalog(SMN_MX_CATALOG)
+    assert list(catalog.columns) == ["station_id", "name", "report_name", "lat", "lon"]
+    assert catalog.station_id.tolist() == [
+        "TACUBAYA",
+        "ACAPONETASMN",
+        "PRESAMADINSMN",
+        "CABOS",
+    ]
+    assert catalog.loc[catalog.station_id == "ACAPONETASMN", "report_name"].iloc[0] == "ACAPONETA"
+    assert catalog.loc[catalog.station_id == "PRESAMADINSMN", "name"].iloc[0] == "PRESA MADÍN"
+
+    selected = filter_catalog_bbox(catalog, CDMX_BBOX)
+    assert selected.station_id.tolist() == ["TACUBAYA", "PRESAMADINSMN"]
+    # TACUBAYA and PRESA MADÍN keep stale October catalogue timestamps, but they
+    # are still selected because their coordinates fall inside the bbox.
+    stale_in_bbox = [
+        row["estacion_m"]
+        for row in SMN_MX_CATALOG
+        if row["estacion_m"] in set(selected.station_id) and row["fecha_local"].startswith("2026-10")
+    ]
+    assert stale_in_bbox == ["TACUBAYA", "PRESAMADINSMN"]
+    outside = filter_catalog_bbox(catalog, (-106.0, 22.0, -105.0, 23.0))
+    assert outside.station_id.tolist() == ["ACAPONETASMN"]
+
+
+def test_smn_mx_parse_station_csv_header_utc_and_invalid_temps():
+    meta = parse_smn_mx_metadata(SMN_MX_CSV_TACUBAYA)
+    assert meta["station_id"] == "TACUBAYA"
+    assert meta["lat"] == pytest.approx(19.40375)
+    assert meta["lon"] == pytest.approx(-99.19664722)
+    assert parse_smn_mx_temperature("10.8") == 10.8
+    for missing in ("", "  ", r"\N", "n/a", "Null"):
+        assert pd.isna(parse_smn_mx_temperature(missing))
+
+    df = parse_smn_mx_csv(SMN_MX_CSV_TACUBAYA)
+    assert list(df.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+    assert df.air_temp_c.tolist() == [11.0, 10.8, 12.4, 13.1, 13.0]
+    assert df.time.tolist() == [
+        pd.Timestamp("2026-12-19 23:50", tz="UTC"),
+        pd.Timestamp("2026-12-20 00:00", tz="UTC"),
+        pd.Timestamp("2026-12-20 19:00", tz="UTC"),
+        pd.Timestamp("2026-12-21 23:50", tz="UTC"),
+        pd.Timestamp("2026-12-22 00:00", tz="UTC"),
+    ]
+    assert str(df.time.dt.tz) == "UTC"
+
+    ema = parse_smn_mx_csv(SMN_MX_CSV_PRESA)
+    assert ema.station_id.tolist() == ["PRESA MADÍN"]
+    assert ema.air_temp_c.tolist() == [14.2]
+    assert ema.time.iloc[0] == pd.Timestamp("2026-12-20 18:00", tz="UTC")
+
+
+def test_smn_mx_fetch_filters_bbox_dates_and_schema(monkeypatch):
+    calls = []
+
+    def fake_get(url, params=None, headers=None, timeout=60):
+        calls.append((url, params, headers, timeout))
+        if url == SMN_MX_CATALOG_URL:
+            return FakeSMNMXResponse(json.dumps(SMN_MX_CATALOG))
+        name = (params or {}).get("nombre_estacion")
+        if name == "TACUBAYA":
+            return FakeSMNMXResponse(SMN_MX_CSV_TACUBAYA)
+        if name == "PRESA MADÍN":
+            return FakeSMNMXResponse(SMN_MX_CSV_PRESA)
+        raise AssertionError(f"unexpected station request: {url} {params}")
+
+    monkeypatch.setattr("requests.get", fake_get)
+    g = connectors.get("smn_mx").fetch(
+        CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+    )
+
+    assert calls[0][0] == SMN_MX_CATALOG_URL
+    assert calls[0][2] == SMN_MX_HEADERS
+    assert calls[0][2]["User-Agent"] == "openuhi (+https://github.com/Joaquincuevas/openuhi)"
+    requested = [call[1]["nombre_estacion"] for call in calls[1:]]
+    assert requested == ["TACUBAYA", "PRESA MADÍN"]
+    assert all(call[0] == SMN_MX_REPORT_URL for call in calls[1:])
+    assert all(call[1] == smn_mx_report_params(call[1]["nombre_estacion"]) for call in calls[1:])
+    assert all(call[2]["User-Agent"] == SMN_MX_HEADERS["User-Agent"] for call in calls)
+    assert "Mozilla" not in calls[0][2]["User-Agent"]
+
+    assert list(g.columns) == COLUMNS
+    assert g.crs.to_epsg() == 4326
+    assert g.station_id.tolist() == ["TACUBAYA", "TACUBAYA", "TACUBAYA", "PRESAMADINSMN"]
+    assert g.name.tolist() == ["TACUBAYA", "TACUBAYA", "TACUBAYA", "PRESA MADÍN"]
+    assert g.air_temp_c.tolist() == [10.8, 12.4, 13.1, 14.2]
+    assert g.time.tolist() == [
+        pd.Timestamp("2026-12-20 00:00", tz="UTC"),
+        pd.Timestamp("2026-12-20 19:00", tz="UTC"),
+        pd.Timestamp("2026-12-21 23:50", tz="UTC"),
+        pd.Timestamp("2026-12-20 18:00", tz="UTC"),
+    ]
+    assert str(g.time.dt.tz) == "UTC"
+    assert g.geometry.geom_type.tolist() == ["Point"] * 4
+    assert g.geometry.iloc[0].x == pytest.approx(-99.19664722)
+    assert g.geometry.iloc[0].y == pytest.approx(19.40375)
+
+
+def test_smn_mx_fetch_skips_404_empty_and_malformed(monkeypatch, caplog):
+    catalog = [
+        SMN_MX_CATALOG[0],
+        {
+            "estacion_m": "TEZONTLE",
+            "nombre_estacion": "TEZONTLE",
+            "longitud": "-99.09963889",
+            "latitud": "19.38490278",
+            "fecha_local": "2026-10-01 04:20:00",
+        },
+        {
+            "estacion_m": "MOLINODELREY",
+            "nombre_estacion": "MOLINO DEL REY",
+            "longitud": "-99.19226389",
+            "latitud": "19.41641667",
+            "fecha_local": "2026-10-01 04:20:00",
+        },
+        {
+            "estacion_m": "CCA",
+            "nombre_estacion": "CCA",
+            "longitud": "-99.175523",
+            "latitud": "19.315222",
+            "fecha_local": "2026-10-01 04:20:05",
+        },
+        SMN_MX_CATALOG[2],
+    ]
+
+    def fake_get(url, params=None, headers=None, timeout=60):
+        if url == SMN_MX_CATALOG_URL:
+            return FakeSMNMXResponse(json.dumps(catalog))
+        name = (params or {}).get("nombre_estacion")
+        if name == "TACUBAYA":
+            return FakeSMNMXResponse(SMN_MX_CSV_TACUBAYA)
+        if name == "TEZONTLE":
+            return FakeSMNMXResponse(b"", status_code=404)
+        if name == "MOLINO DEL REY":
+            return FakeSMNMXResponse(b"")
+        if name == "CCA":
+            return FakeSMNMXResponse("not,a,valid,sivea,report\n1,2,3\n")
+        if name == "PRESA MADÍN":
+            return FakeSMNMXResponse(SMN_MX_NOT_FOUND)
+        raise AssertionError(f"unexpected station request: {name}")
+
+    monkeypatch.setattr("requests.get", fake_get)
+    with caplog.at_level(logging.WARNING, logger="openuhi"):
+        g = connectors.get("smn_mx").fetch(
+            CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+        )
+
+    assert g.station_id.tolist() == ["TACUBAYA", "TACUBAYA", "TACUBAYA"]
+    assert g.air_temp_c.tolist() == [10.8, 12.4, 13.1]
+    messages = [record.getMessage() for record in caplog.records]
+    assert len(messages) == 4
+    assert any("404" in message and "TEZONTLE" in message for message in messages)
+    assert any("empty" in message and "MOLINO" in message for message in messages)
+    assert any("could not be parsed" in message and "CCA" in message for message in messages)
+    assert any("not found" in message and "PRESA" in message for message in messages)
+
+
+def test_smn_mx_fetch_local_path_and_cache(monkeypatch, tmp_path):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network should not be called")
+
+    station = tmp_path / "TACUBAYA_90_dias.csv"
+    station.write_text(SMN_MX_CSV_TACUBAYA, encoding="utf-8")
+    monkeypatch.setattr("requests.get", forbidden)
+    g = connectors.get("smn_mx", path=str(station)).fetch(
+        CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+    )
+    assert g.air_temp_c.tolist() == [10.8, 12.4, 13.1]
+    assert list(g.columns) == COLUMNS and g.crs.to_epsg() == 4326
+
+    folder = tmp_path / "reports"
+    folder.mkdir()
+    (folder / "TACUBAYA.csv").write_text(SMN_MX_CSV_TACUBAYA, encoding="utf-8")
+    (folder / "PRESA.csv").write_text(SMN_MX_CSV_PRESA, encoding="utf-8")
+    g = connectors.get("smn_mx", path=str(folder)).fetch(
+        CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+    )
+    assert sorted(g.station_id.unique()) == ["PRESA MADÍN", "TACUBAYA"]
+    assert sorted(g.air_temp_c.tolist()) == [10.8, 12.4, 13.1, 14.2]
+
+    empty = connectors.get("smn_mx", path=str(station)).fetch(
+        (-106.0, 22.0, -105.0, 23.0), dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+    )
+    assert isinstance(empty, gpd.GeoDataFrame)
+    assert empty.empty and list(empty.columns) == COLUMNS
+    assert empty.crs.to_epsg() == 4326
+
+    calls = []
+
+    def fake_get(url, params=None, headers=None, timeout=60):
+        calls.append(url if params is None else (url, params["nombre_estacion"]))
+        if url == SMN_MX_CATALOG_URL:
+            return FakeSMNMXResponse(json.dumps([SMN_MX_CATALOG[0]]))
+        return FakeSMNMXResponse(SMN_MX_CSV_TACUBAYA)
+
+    cache_dir = tmp_path / "cache"
+    monkeypatch.setattr("requests.get", fake_get)
+    first = connectors.get("smn_mx", cache_dir=str(cache_dir)).fetch(
+        CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+    )
+    second = connectors.get("smn_mx", cache_dir=str(cache_dir)).fetch(
+        CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+    )
+    assert first.air_temp_c.tolist() == second.air_temp_c.tolist() == [10.8, 12.4, 13.1]
+    assert calls == [SMN_MX_CATALOG_URL, (SMN_MX_REPORT_URL, "TACUBAYA")]
+    assert any(cache_dir.iterdir())
+
+
+def test_smn_mx_fetch_catalog_http_error(monkeypatch):
+    monkeypatch.setattr(
+        "requests.get",
+        lambda url, params=None, headers=None, timeout=60: FakeSMNMXResponse(
+            b"nope", status_code=503
+        ),
+    )
+    with pytest.raises(RuntimeError, match="HTTP 503"):
+        connectors.get("smn_mx").fetch(
+            CDMX_BBOX, dt.date(2026, 12, 20), dt.date(2026, 12, 21)
+        )
