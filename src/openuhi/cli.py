@@ -288,12 +288,12 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(data, indent=2, ensure_ascii=False))
             return 0
 
-        print(f"Ciudad: {city.name}")
-        print(f"País: {city.country}")
-        print(f"BBox: {city.bbox}")
+        print(f"City: {city.name}")
+        print(f"Country: {city.country}")
+        print(f"Bounding box: {city.bbox}")
         print(f"CRS: {city.crs}")
-        print(f"Período de análisis: {city.period.start} a {city.period.end}")
-        print(f"Cobertura máxima de nubes: {city.max_cloud}%")
+        print(f"Period: {city.period.start} to {city.period.end}")
+        print(f"Max cloud cover: {city.max_cloud}%")
     elif a.cmd == "connectors":
         from openuhi.connectors import available
 

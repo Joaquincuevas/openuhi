@@ -60,12 +60,12 @@ def test_info_santiago(capsys):
 
     captured = capsys.readouterr()
     assert captured.out.splitlines() == [
-        "Ciudad: Santiago",
-        "País: CL",
-        "BBox: (-70.82, -33.62, -70.5, -33.33)",
+        "City: Santiago",
+        "Country: CL",
+        "Bounding box: (-70.82, -33.62, -70.5, -33.33)",
         "CRS: EPSG:32719",
-        "Período de análisis: 2024-12-01 a 2025-03-15",
-        "Cobertura máxima de nubes: 15%",
+        "Period: 2024-12-01 to 2025-03-15",
+        "Max cloud cover: 15%",
     ]
     assert captured.err == ""
 
@@ -122,12 +122,12 @@ def test_info_yaml_path(tmp_path, capsys):
 
     captured = capsys.readouterr()
     assert captured.out.splitlines() == [
-        "Ciudad: Ciudad de prueba",
-        "País: AR",
-        "BBox: (-58.5, -34.7, -58.3, -34.5)",
+        "City: Ciudad de prueba",
+        "Country: AR",
+        "Bounding box: (-58.5, -34.7, -58.3, -34.5)",
         "CRS: EPSG:32721",
-        "Período de análisis: 2025-01-01 a 2025-02-01",
-        "Cobertura máxima de nubes: 12.5%",
+        "Period: 2025-01-01 to 2025-02-01",
+        "Max cloud cover: 12.5%",
     ]
     assert captured.err == ""
 
