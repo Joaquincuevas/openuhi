@@ -1,3 +1,8 @@
+---
+title: FAQ
+description: Answers to common questions about OpenUHI, its methodology, data sources, heat hotspots, and population exposure.
+---
+
 # Frequently Asked Questions (FAQ)
 
 ## 1. What does OpenUHI measure?
