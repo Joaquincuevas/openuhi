@@ -5,6 +5,7 @@ from openuhi.connectors import (  # noqa: F401
     ideam,
     inamhi,
     inmet,
+    senamhi,
     sinca,
     smn,
     smn_mx,

@@ -31,6 +31,7 @@ from openuhi.connectors.inmet import (
     parse_temperature,
     select_latest_members,
 )
+from openuhi.connectors.senamhi import parse_senamhi_csv
 from openuhi.connectors.sinca import parse_sinca_csv
 from openuhi.connectors.smn import BASE as SMN_BASE
 from openuhi.connectors.smn import COLLECTIONS as SMN_COLLECTIONS
@@ -276,6 +277,73 @@ def test_dmc_fetch_http_error(monkeypatch, dmc_credentials):
     with pytest.raises(requests.HTTPError) as exc:
         connectors.get("dmc", codes=["330020"]).fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 2))
     assert exc.value is error
+
+
+SENAMHI_CSV = (
+    b"ID,ESTACION,FECHA,HORA,LONGITUD,LATITUD,TEMP,HR,RED,FECHA_CORTE\n"
+    b"1,TEST_A,20240131,185959,-76.5,-12,20,65,RBON,20240630\n"
+    b"2,TEST_A,20240131,190000,-76.5,-12,18.5,68,RBON,20240630\n"
+    b"3,TEST_A,20240201,00000,-76.5,-12,0,75,RBON,20240630\n"
+    b"4,TEST_A,20240201,10000,-76.5,-12,,66,RBON,20240630\n"
+    b"5,TEST_B,20240201,020000,-70,-17,8.5,80,GBON,20240630\n"
+    b"6,TEST_A,20240201,190000,-76.5,-12,15,60,RBON,20240630\n"
+)
+
+
+def test_senamhi_registered():
+    registered = {ep.name: ep.value for ep in entry_points(group="openuhi.connectors")}
+    assert registered["senamhi"] == "openuhi.connectors.senamhi:SENAMHIConnector"
+    assert connectors.get("senamhi").description
+
+
+def test_senamhi_utc_day_and_bbox(tmp_path):
+    path = tmp_path / "stations.csv"
+    path.write_bytes(SENAMHI_CSV)
+    day = dt.date(2024, 2, 1)
+    connector = connectors.get("senamhi", path=path, source_tz="America/Lima")
+    g = connector.fetch((-77, -13, -76, -11), day, day)
+    assert list(g.columns) == COLUMNS
+    assert g.crs.to_epsg() == 4326
+    assert list(g.station_id) == ["RBON:TEST_A", "RBON:TEST_A"]
+    assert list(g.air_temp_c) == [18.5, 0.0]
+    assert list(g.time) == [pd.Timestamp("2024-02-01T00:00Z"), pd.Timestamp("2024-02-01T05:00Z")]
+    assert list(g.geometry.x) == [-76.5, -76.5]
+    assert list(g.geometry.y) == [-12, -12]
+
+
+def test_senamhi_download(monkeypatch):
+    def download(url, *, timeout):
+        assert url.startswith("https://catalogo.datosabiertos.gob.pe/")
+        assert timeout > 0
+        response = requests.Response()
+        response.status_code = 200
+        response._content = SENAMHI_CSV
+        return response
+
+    monkeypatch.setattr(requests, "get", download)
+    day = dt.date(2024, 2, 1)
+    g = connectors.get("senamhi", source_tz="UTC").fetch((-71, -18, -69, -16), day, day)
+    assert list(g.name) == ["TEST_B"]
+    assert g.time.iloc[0] == pd.Timestamp("2024-02-01T02:00Z")
+
+
+def test_senamhi_discard_invalid_observations():
+    header = b"ESTACION,FECHA,HORA,LONGITUD,LATITUD,TEMP,RED\n"
+    text = (
+        header
+        + b"A,20240230,10000,-76,-12,15,RBON\n"
+        + b"A,20240101,246000,-76,-12,15,RBON\n"
+        + b"A,20240101,110000,-76,-12,-999,RBON\n"
+        + b"A,20240101,120000,-76,,14,RBON\n"
+        + b"A,20240101,130000,-76,-12,,RBON\n"
+    )
+    assert parse_senamhi_csv(text, source_tz=dt.UTC).empty
+
+
+def test_senamhi_requires_a_clock_before_downloading():
+    day = dt.date(2024, 2, 1)
+    with pytest.raises(ValueError, match="source_tz"):
+        connectors.get("senamhi").fetch(BBOX, day, day)
 
 
 def test_sinca_registered():
