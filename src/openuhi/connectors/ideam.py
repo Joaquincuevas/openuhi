@@ -3,8 +3,9 @@
 The public Socrata endpoint https://www.datos.gov.co/resource/sbwg-7ju4.json
 returns JSON arrays. Light use needs no account or token and can be throttled.
 Use the nominally hourly series (0068) to avoid counting overlapping GPRS
-observations (0071) at the same station. We assume floating timestamps are
-Bogotá local time and select complete UTC days. Keep the reported times,
+observations (0071) at the same station. From 10 August 2026 we interpret
+floating timestamps as Bogotá time. Earlier timestamps have no reliable
+common time zone across stations and are excluded. Keep the reported times,
 including occasional sub-hourly observations. Count exact repeats once
 and omit conflicting observations for the same station and instant.
 
@@ -17,6 +18,7 @@ are provisional, may be delayed or erroneous and cannot serve as legal evidence.
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import math
 from collections.abc import Iterable, Iterator
 from zoneinfo import ZoneInfo
@@ -27,14 +29,17 @@ import requests
 
 from openuhi.connectors.base import StationConnector, clip_bbox, register
 
+log = logging.getLogger("openuhi")
 URL = "https://www.datos.gov.co/resource/sbwg-7ju4.json"
 PAGE_SIZE = 5000
+_FIRST_LOCAL = dt.datetime(2026, 8, 10)
 _OUTPUT_COLUMNS = ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
 
 
 def parse_observations(payload: Iterable[dict]) -> pd.DataFrame:
     """Convert IDEAM observations to air temperatures with UTC timestamps."""
     bogota = ZoneInfo("America/Bogota")
+    first = _FIRST_LOCAL.replace(tzinfo=bogota)
     rows = []
     for obs in payload:
         if not isinstance(obs, dict):
@@ -52,15 +57,17 @@ def parse_observations(payload: Iterable[dict]) -> pd.DataFrame:
             continue
         if stamp.tzinfo is None:
             stamp = stamp.replace(tzinfo=bogota)
+        if stamp < first:
+            continue
         name = obs.get("nombreestacion") or code
         rows.append((code, name, lat, lon, stamp.astimezone(dt.UTC), temp))
     return pd.DataFrame(rows, columns=_OUTPUT_COLUMNS)
 
 
-def _utc_day_boundary(day: dt.date) -> str:
+def _utc_day_boundary(day: dt.date) -> dt.datetime:
     """Express a UTC day boundary as a floating timestamp for IDEAM."""
     midnight = dt.datetime.combine(day, dt.time(), tzinfo=dt.UTC)
-    return midnight.astimezone(ZoneInfo("America/Bogota")).replace(tzinfo=None).isoformat()
+    return midnight.astimezone(ZoneInfo("America/Bogota")).replace(tzinfo=None)
 
 
 def _observations(where: str) -> Iterator[dict]:
@@ -97,11 +104,23 @@ class IDEAMConnector(StationConnector):
     def fetch(
         self, bbox: tuple[float, float, float, float], start: dt.date, end: dt.date
     ) -> gpd.GeoDataFrame:
+        start_local = _utc_day_boundary(start)
+        stop_local = _utc_day_boundary(end + dt.timedelta(days=1))
+        if start_local < _FIRST_LOCAL:
+            log.warning(
+                "IDEAM skips observations before %s 00:00 Bogotá time (05:00 UTC) "
+                "because earlier timestamps may use local time or UTC.",
+                _FIRST_LOCAL.date(),
+            )
+            if stop_local <= _FIRST_LOCAL:
+                return self.to_standard(parse_observations(()))
+            start_local = _FIRST_LOCAL
+
         west, south, east, north = map(float, bbox)
         where = (
             "codigosensor = '0068' "
-            f"AND fechaobservacion >= '{_utc_day_boundary(start)}' "
-            f"AND fechaobservacion < '{_utc_day_boundary(end + dt.timedelta(days=1))}' "
+            f"AND fechaobservacion >= '{start_local.isoformat()}' "
+            f"AND fechaobservacion < '{stop_local.isoformat()}' "
             f"AND latitud BETWEEN {south} AND {north} "
             f"AND longitud BETWEEN {west} AND {east}"
         )

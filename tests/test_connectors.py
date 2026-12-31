@@ -1652,13 +1652,13 @@ IDEAM_ROW = {
     "nombreestacion": "Estación de prueba",
     "latitud": "4.5",
     "longitud": "-74.1",
-    "fechaobservacion": "2025-12-31T19:00:00.000",
+    "fechaobservacion": "2026-12-31T19:00:00.000",
     "codigosensor": "0068",
     "valorobservado": "0.0",
     "unidadmedida": "°C",
 }
 IDEAM_BBOX = (-74.1, 4.5, -74.0, 4.6)
-IDEAM_DAY = dt.date(2026, 1, 1)
+IDEAM_DAY = dt.date(2027, 1, 1)
 
 
 def test_ideam_parse_observations():
@@ -1667,7 +1667,8 @@ def test_ideam_parse_observations():
     df = parse_observations(
         [
             IDEAM_ROW,
-            dict(IDEAM_ROW, nombreestacion=None, fechaobservacion="2026-01-01T01:00:00Z"),
+            dict(IDEAM_ROW, nombreestacion=None, fechaobservacion="2027-01-01T01:00:00Z"),
+            dict(IDEAM_ROW, fechaobservacion="2026-08-10T04:59:59Z"),  # before local midnight
             dict(IDEAM_ROW, codigosensor="0071"),  # overlapping, higher-frequency sensor
             dict(IDEAM_ROW, unidadmedida="K"),
             dict(IDEAM_ROW, codigoestacion=""),
@@ -1684,26 +1685,26 @@ def test_ideam_parse_observations():
     assert df.station_id.tolist() == ["0000112233", "0000112233"]
     assert df.name.tolist() == ["Estación de prueba", "0000112233"]
     assert df.time.tolist() == [
-        pd.Timestamp("2026-01-01T00:00:00Z"),
-        pd.Timestamp("2026-01-01T01:00:00Z"),
+        pd.Timestamp("2027-01-01T00:00:00Z"),
+        pd.Timestamp("2027-01-01T01:00:00Z"),
     ]
     assert df.air_temp_c.tolist() == [0.0, 0.0]
 
 
-def test_ideam_fetch(monkeypatch):
+def test_ideam_fetch(monkeypatch, caplog):
     # Include both corners, plus out-of-bounds rows to check the local filter.
     rows = [
-        dict(IDEAM_ROW, fechaobservacion="2025-12-31T18:59:59.000"),
+        dict(IDEAM_ROW, fechaobservacion="2026-12-31T18:59:59.000"),
         IDEAM_ROW,
         dict(IDEAM_ROW, longitud="-74.2"),
         dict(
             IDEAM_ROW,
-            fechaobservacion="2026-01-01T18:00:00.000",
+            fechaobservacion="2027-01-01T18:00:00.000",
             latitud="4.6",
             longitud="-74.0",
             valorobservado="20.5",
         ),
-        dict(IDEAM_ROW, fechaobservacion="2026-01-01T19:00:00.000"),
+        dict(IDEAM_ROW, fechaobservacion="2027-01-01T19:00:00.000"),
     ]
     calls = []
 
@@ -1716,18 +1717,19 @@ def test_ideam_fetch(monkeypatch):
     monkeypatch.setattr("requests.get", fake_get)
     monkeypatch.setattr("openuhi.connectors.ideam.PAGE_SIZE", 2)
     result = connectors.get("ideam").fetch(IDEAM_BBOX, IDEAM_DAY, IDEAM_DAY)
+    assert "IDEAM" not in caplog.text
     assert [q["$offset"] for q in calls] == [0, 2, 4]
     assert all(q["$order"] == "fechaobservacion,codigoestacion,:id" for q in calls)
     where = calls[0]["$where"]
     assert "codigosensor = '0068'" in where
-    assert "fechaobservacion >= '2025-12-31T19:00:00'" in where
-    assert "fechaobservacion < '2026-01-01T19:00:00'" in where
+    assert "fechaobservacion >= '2026-12-31T19:00:00'" in where
+    assert "fechaobservacion < '2027-01-01T19:00:00'" in where
     assert "latitud BETWEEN 4.5 AND 4.6" in where
     assert "longitud BETWEEN -74.1 AND -74.0" in where
     assert list(result.columns) == COLUMNS and result.crs.to_epsg() == 4326
     assert result.time.tolist() == [
-        pd.Timestamp("2026-01-01T00:00:00Z"),
-        pd.Timestamp("2026-01-01T23:00:00Z"),
+        pd.Timestamp("2027-01-01T00:00:00Z"),
+        pd.Timestamp("2027-01-01T23:00:00Z"),
     ]
     assert result.geometry.x.tolist() == [-74.1, -74.0]
     assert result.geometry.y.tolist() == [4.5, 4.6]
@@ -1757,7 +1759,7 @@ def test_ideam_fetch_propagates_later_page_error(monkeypatch):
 
 def test_ideam_fetch_repeated_timestamps(monkeypatch):
     # The same station and instant can recur, even across a page boundary.
-    later = dict(IDEAM_ROW, fechaobservacion="2026-01-01T01:00:00Z")
+    later = dict(IDEAM_ROW, fechaobservacion="2027-01-01T01:00:00Z")
     other = dict(IDEAM_ROW, codigoestacion="0000112234")
     pages = iter(
         [
@@ -1765,7 +1767,7 @@ def test_ideam_fetch_repeated_timestamps(monkeypatch):
             [
                 later,
                 dict(later, valorobservado="3"),
-                dict(later, fechaobservacion="2026-01-01T01:10:00Z"),
+                dict(later, fechaobservacion="2027-01-01T01:10:00Z"),
             ],
         ]
     )
@@ -1776,7 +1778,37 @@ def test_ideam_fetch_repeated_timestamps(monkeypatch):
     # Count exact repeats once. Omit the disputed reading, keeping distinct instants.
     assert result.station_id.tolist() == ["0000112233", "0000112234", "0000112233"]
     assert result.time.tolist() == [
-        pd.Timestamp("2026-01-01T00:00:00Z"),
-        pd.Timestamp("2026-01-01T00:00:00Z"),
-        pd.Timestamp("2026-01-01T01:10:00Z"),
+        pd.Timestamp("2027-01-01T00:00:00Z"),
+        pd.Timestamp("2027-01-01T00:00:00Z"),
+        pd.Timestamp("2027-01-01T01:10:00Z"),
     ]
+
+
+def test_ideam_older_dates_warn_without_request(monkeypatch, caplog):
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("No reliable clock for this period")
+
+    monkeypatch.setattr("requests.get", unexpected_request)
+    result = connectors.get("ideam").fetch(IDEAM_BBOX, dt.date(2026, 1, 1), dt.date(2026, 8, 9))
+    assert result.empty and list(result.columns) == COLUMNS
+    assert result.crs.to_epsg() == 4326
+    assert "IDEAM" in caplog.text and "2026-08-10" in caplog.text
+
+
+@pytest.mark.parametrize("start", [dt.date(2026, 8, 1), dt.date(2026, 8, 10)])
+def test_ideam_first_local_day(monkeypatch, caplog, start):
+    def fake_get(url, params, timeout):
+        assert "fechaobservacion >= '2026-08-10T00:00:00'" in params["$where"]
+        assert "fechaobservacion < '2026-08-10T19:00:00'" in params["$where"]
+        return FakeResponse(
+            [
+                dict(IDEAM_ROW, fechaobservacion="2026-08-09T23:59:59.000"),
+                dict(IDEAM_ROW, fechaobservacion="2026-08-10T00:00:00.000"),
+                dict(IDEAM_ROW, fechaobservacion="2026-08-10T19:00:00.000"),
+            ]
+        )
+
+    monkeypatch.setattr("requests.get", fake_get)
+    result = connectors.get("ideam").fetch(IDEAM_BBOX, start, dt.date(2026, 8, 10))
+    assert result.time.tolist() == [pd.Timestamp("2026-08-10T05:00:00Z")]
+    assert len([r for r in caplog.records if "IDEAM" in r.getMessage()]) == 1

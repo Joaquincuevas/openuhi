@@ -11,7 +11,7 @@ temperature.
 |---|---|---|
 | `csv` | Local file or URL with `station_id, lat, lon, time, air_temp_c` | None |
 | `dmc` | Dirección Meteorológica de Chile | `OPENUHI_DMC_USER`, `OPENUHI_DMC_TOKEN` |
-| `ideam` | [IDEAM](https://www.datos.gov.co/d/sbwg-7ju4) (Colombia, provisional hourly air temperatures, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) | None |
+| `ideam` | [IDEAM](https://www.datos.gov.co/d/sbwg-7ju4) (Colombia, provisional hourly air temperatures from 10 August 2026, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) | None |
 | `inamhi` | Instituto Nacional de Meteorología e Hidrología (Ecuador) | None |
 | `inmet` | Instituto Nacional de Meteorologia (Brazil) | None |
 | `smn` | Servicio Meteorológico Nacional (Argentina; recent data only, since July 2026) | None |
@@ -24,6 +24,11 @@ stations:
   - connector: csv
     options: {path: data/my_stations.csv}
 ```
+
+**IDEAM coverage.** Earlier records may use Bogotá time or UTC depending on the station.
+The connector warns and skips records before 10 August 2026 at midnight in
+Bogotá (05:00 UTC). A request entirely before that point returns no observations.
+For a period crossing that date, station averages cover only the available later readings.
 
 ## Write a connector
 
