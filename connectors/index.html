@@ -801,6 +801,11 @@ temperature.</p>
 <td><code>OPENUHI_DMC_USER</code>, <code>OPENUHI_DMC_TOKEN</code></td>
 </tr>
 <tr>
+<td><code>ideam</code></td>
+<td><a href="https://www.datos.gov.co/d/sbwg-7ju4">IDEAM</a> (Colombia, provisional hourly air temperatures from 10 August 2026, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)</td>
+<td>None</td>
+</tr>
+<tr>
 <td><code>inamhi</code></td>
 <td>Instituto Nacional de Meteorología e Hidrología (Ecuador)</td>
 <td>None</td>
@@ -827,6 +832,10 @@ temperature.</p>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">connector</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">csv</span>
 <span class="w">    </span><span class="nt">options</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="nv">data/my_stations.csv</span><span class="p p-Indicator">}</span>
 </code></pre></div>
+<p><strong>IDEAM coverage.</strong> Earlier records may use Bogotá time or UTC depending on the station.
+The connector warns and skips records before 10 August 2026 at midnight in
+Bogotá (05:00 UTC). A request entirely before that point returns no observations.
+For a period crossing that date, station averages cover only the available later readings.</p>
 <h2 id="write-a-connector">Write a connector</h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openuhi.connectors</span><span class="w"> </span><span class="kn">import</span> <span class="n">StationConnector</span><span class="p">,</span> <span class="n">register</span>
 
