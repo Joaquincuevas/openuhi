@@ -311,6 +311,7 @@ def test_new_city_slug_strips_accents(monkeypatch, tmp_path, capsys):
 
 def test_new_city_default_path_is_repo_city_dir(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)
+    (tmp_path / "src" / "openuhi" / "cities").mkdir(parents=True)
     monkeypatch.setattr(ox, "geocode_to_gdf", lambda name, **kwargs: _place_gdf())
 
     assert cli.main(["new-city", "Lima, Peru"]) == 0
@@ -320,6 +321,19 @@ def test_new_city_default_path_is_repo_city_dir(monkeypatch, tmp_path, capsys):
     assert load_city(target).slug == "lima"
     expected = f"Escrito {Path('src/openuhi/cities/lima.yaml')}"
     assert capsys.readouterr().out.splitlines()[0] == expected
+
+
+def test_new_city_outside_repo_writes_to_current_folder(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(ox, "geocode_to_gdf", lambda name, **kwargs: _place_gdf())
+
+    assert cli.main(["new-city", "Lima, Peru"]) == 0
+
+    target = tmp_path / "lima.yaml"
+    assert target.is_file()
+    assert not (tmp_path / "src").exists()
+    assert load_city(target).slug == "lima"
+    assert capsys.readouterr().out.splitlines()[-1] == "  Siguiente paso: openuhi run lima.yaml"
 
 
 def test_new_city_refuses_to_overwrite_without_force(monkeypatch, tmp_path, capsys):

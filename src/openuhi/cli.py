@@ -203,7 +203,14 @@ def _new_city(name: str, out: str | None, force: bool) -> int:
         print(exc, file=sys.stderr)
         return 1
 
-    path = Path(out) if out else CITIES_DIR / f"{slug}.yaml"
+    wrote_to_cwd = False
+    if out:
+        path = Path(out)
+    elif CITIES_DIR.is_dir():
+        path = CITIES_DIR / f"{slug}.yaml"
+    else:
+        path = Path(f"{slug}.yaml")
+        wrote_to_cwd = True
     if path.exists() and not force:
         print(f"{path} ya existe; usa -o RUTA para otro archivo o --force para sobrescribirlo.",
               file=sys.stderr)
@@ -222,6 +229,8 @@ def _new_city(name: str, out: str | None, force: bool) -> int:
     print(f"  período sugerido: {period.start} a {period.end}")
     if abs(lat) < 23.44:
         print("  aviso: latitud tropical; ajusta el período a la estación seca local.")
+    if wrote_to_cwd:
+        print(f"  Siguiente paso: openuhi run {path}")
     return 0
 
 
