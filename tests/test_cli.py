@@ -196,12 +196,25 @@ def test_run_map_flags_reach_save(monkeypatch, flags, saved):
 def test_run_on_cp1252_console(monkeypatch):
     """La consola por defecto de Windows no puede codificar caracteres como '→'."""
     buf = io.BytesIO()
+    err_buf = io.BytesIO()
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(buf, encoding="cp1252"))
+    monkeypatch.setattr(sys, "stderr", io.TextIOWrapper(err_buf, encoding="cp1252"))
     monkeypatch.setattr(pipeline, "run", lambda *a, **k: _FakeResult())
 
     assert cli.main(["run", "valparaiso", "-o", "salida"]) == 0
     sys.stdout.flush()
-    assert b"salida" in buf.getvalue()
+    sys.stderr.flush()
+    assert b"salida" in err_buf.getvalue()
+
+
+def test_run_stdout_is_only_json(monkeypatch, capsys):
+    monkeypatch.setattr(pipeline, "run", lambda *a, **k: _FakeResult())
+
+    assert cli.main(["run", "santiago"]) == 0
+
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["n_hotspots"] == 1
+    assert "Results in" in captured.err
 
 
 def test_version(capsys):
