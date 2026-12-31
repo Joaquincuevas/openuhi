@@ -77,9 +77,7 @@ def _normalize_decimal(value: Any) -> str:
         raise ValueError(f"Número decimal inválido: {value!r}") from exc
     if not math.isfinite(number):
         return ""
-    if number == 0:
-        number = 0.0
-    return f"{number:.2f}"
+    return f"{number:z.2f}"
 
 
 def _normalize_integer(value: Any) -> str:

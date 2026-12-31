@@ -9,6 +9,7 @@ import pytest
 
 from openuhi.timeseries import (
     COLUMNS,
+    _normalize_decimal,
     read_timeseries,
     record_result,
     upsert_row,
@@ -263,3 +264,10 @@ def test_record_result_skips_malformed_previous(tmp_path):
     assert record_result(docs_dir, "recife", another, previous) is True
     periods = [row["period"] for row in read_timeseries(docs_dir / "timeseries" / "recife.csv")]
     assert periods == ["2025-12-01/2026-03-15", "2026-12-01/2027-03-15"]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [(-0.001, "0.00"), (0.001, "0.00"), (-0.01, "-0.01")]
+)
+def test_normalize_decimal_removes_negative_zero_after_rounding(value, expected):
+    assert _normalize_decimal(value) == expected
