@@ -1,0 +1,10 @@
+name: Ciudad de México
+slug: cdmx
+country: MX
+bbox: [-99.25, 19.25, -98.95, 19.55]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32614
+period: {start: 2025-03-01, end: 2025-05-31}
+max_cloud: 20
+analysis:
+  grid_size: 250
+  reference: {method: green}
