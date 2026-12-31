@@ -1982,3 +1982,29 @@ def test_ideam_first_local_day(monkeypatch, caplog, start):
     result = connectors.get("ideam").fetch(IDEAM_BBOX, start, dt.date(2026, 8, 10))
     assert result.time.tolist() == [pd.Timestamp("2026-08-10T05:00:00Z")]
     assert len([r for r in caplog.records if "IDEAM" in r.getMessage()]) == 1
+
+
+def test_to_standard_accepts_mixed_iso8601_dates():
+    g = StationConnector.to_standard(pd.DataFrame({
+        "station_id": ["a", "b"],
+        "lat": [-33.4, -20.0],
+        "lon": [-70.6, -70.1],
+        "time": ["2025-01-10T15:00", "2025-01-10 16:00:00"],
+        "air_temp_c": [31.0, 25.0],
+    }))
+    assert g["time"].dt.tz is not None
+    assert g["time"].tolist() == [
+        pd.Timestamp("2025-01-10 15:00:00+0000"),
+        pd.Timestamp("2025-01-10 16:00:00+0000"),
+    ]
+
+
+def test_to_standard_rejects_non_iso_dates():
+    with pytest.raises(ValueError, match="ISO8601"):
+        StationConnector.to_standard(pd.DataFrame({
+            "station_id": ["a"],
+            "lat": [-33.4],
+            "lon": [-70.6],
+            "time": ["10/01/2025"],
+            "air_temp_c": [31.0],
+        }))

@@ -43,7 +43,7 @@ class StationConnector(ABC):
     @staticmethod
     def to_standard(df: pd.DataFrame, lon: str = "lon", lat: str = "lat") -> gpd.GeoDataFrame:
         gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df[lon], df[lat]), crs="EPSG:4326")
-        gdf["time"] = pd.to_datetime(gdf["time"], utc=True)
+        gdf["time"] = pd.to_datetime(gdf["time"], utc=True, format="ISO8601")
         gdf["air_temp_c"] = pd.to_numeric(gdf["air_temp_c"], errors="coerce")
         if "name" not in gdf:
             gdf["name"] = gdf["station_id"]
