@@ -198,3 +198,31 @@ def test_summary_counts_hotspots_on_open_land(city, rasters):
     frac[first] = roads[first] = 0.0
     s = summary(res.uhi, res.cells.assign(building_frac=frac, road_density_km_km2=roads), city.analysis)
     assert s["n_hotspots_open_land"] == 1 and s["n_hotspots"] == res.stats["n_hotspots"]
+
+
+def test_summary_green_frac_is_null_when_no_cells_to_average():
+    import json
+
+    import xarray as xr
+    from shapely.geometry import box
+
+    from openuhi.analysis.uhi import summary
+
+    cells = gpd.GeoDataFrame(
+        {
+            "uhi": [30.0, 31.0],
+            "urban": [True, False],
+            "hotspot": [True, False],
+            "green_frac": [0.2, 0.4],
+        },
+        geometry=[box(0, 0, 100, 100), box(100, 0, 200, 100)],
+        crs="EPSG:32719",
+    )
+    uhi = xr.DataArray(
+        [30.0, 31.0],
+        attrs={"reference_temperature": 28.0, "reference_method": "green"},
+    )
+    s = summary(uhi, cells)
+    assert s["green_frac_hotspots"] == 0.2
+    assert s["green_frac_rest_urban"] is None
+    assert json.loads(json.dumps(s, allow_nan=False))["green_frac_rest_urban"] is None

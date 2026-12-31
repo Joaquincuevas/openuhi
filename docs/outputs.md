@@ -33,8 +33,8 @@ Built in `openuhi.pipeline.analyze()` (merging `openuhi.analysis.uhi.summary()` 
 | `hotspot_area_km2` | km² | Combined area of hotspot cells, rounded to 2 decimals. |
 | `n_hotspots_open_land` | count | **OpenStreetMap only:** Hotspot cells classified as open land by `split_hotspots()` (low buildings & low roads, and below `pop_min` when population is present). |
 | `hotspot_area_open_land_km2` | km² | **OpenStreetMap only:** Combined area of open-land hotspot cells, rounded to 2 decimals. |
-| `green_frac_hotspots` | fraction (0–1) | **OpenStreetMap only:** Mean `green_frac` across hotspot cells (when `green_frac` is present and at least one hotspot exists). |
-| `green_frac_rest_urban` | fraction (0–1) | **OpenStreetMap only:** Mean `green_frac` across urban non-hotspot cells (when `green_frac` is present and at least one hotspot exists). |
+| `green_frac_hotspots` | fraction (0–1) or `null` | **OpenStreetMap only:** Mean `green_frac` across hotspot cells (when `green_frac` is present and at least one hotspot exists; `null` if those cells have no finite `green_frac`). |
+| `green_frac_rest_urban` | fraction (0–1) or `null` | **OpenStreetMap only:** Mean `green_frac` across urban non-hotspot cells (when `green_frac` is present and at least one hotspot exists; `null` when there are no such cells to average, e.g. every urban cell is a hotspot, or all their `green_frac` values are missing). |
 | `pop_total` | people | **Population only:** Sum of `pop` across cells (when `pop` has finite values). |
 | `pop_exposed` | people or `null` | **Population only:** Sum of `pop` across exposed hotspot cells (excluding open-land hotspots when `split_hotspots()` applies; `0` if none, `null` if all lack `pop`). |
 | `n_landsat_scenes` | count or `null` | Number of Landsat scenes from `lst.attrs["n_scenes"]` (`null` if unset). |

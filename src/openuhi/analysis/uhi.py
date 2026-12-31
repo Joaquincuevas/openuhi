@@ -276,9 +276,10 @@ def summary(uhi: xr.DataArray, cells: gpd.GeoDataFrame, cfg: AnalysisConfig | No
         out["n_hotspots_open_land"] = int(open_land.sum())
         out["hotspot_area_open_land_km2"] = round(float(cells.loc[open_land].area.sum() / 1e6), 2)
     if "green_frac" in cells and cells["hotspot"].any():
-        out["green_frac_hotspots"] = round(float(cells.loc[cells.hotspot, "green_frac"].mean()), 3)
-        rest = cells.urban & ~cells.hotspot
-        out["green_frac_rest_urban"] = round(float(cells.loc[rest, "green_frac"].mean()), 3)
+        hotspots = cells.loc[cells.hotspot, "green_frac"]
+        out["green_frac_hotspots"] = round(float(hotspots.mean()), 3) if hotspots.notna().any() else None
+        rest = cells.loc[cells.urban & ~cells.hotspot, "green_frac"]
+        out["green_frac_rest_urban"] = round(float(rest.mean()), 3) if rest.notna().any() else None
     if "pop" in cells and cells["pop"].notna().any():
         exposed = split[0] if split is not None else cells["hotspot"]
         out["pop_total"] = round(float(cells["pop"].sum()))
