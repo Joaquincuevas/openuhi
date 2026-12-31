@@ -6,15 +6,25 @@ import argparse
 import datetime as dt
 import json
 import logging
+import math
 import os
+import re
 import shutil
 import sys
 import time
 from pathlib import Path
 
 from openuhi import list_cities, load_city
+from openuhi.timeseries import record_result
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
+
+README_FILES = (
+    ("README.md", "."),
+    ("README.es.md", ","),
+    ("README.pt-BR.md", ","),
+)
+_MAPS_LINK_RE = re.compile(r"maps/([^/\s()?#]+)\.html")
 
 
 def run(city, *, with_osm: bool = True, with_stations: bool = True):
@@ -49,6 +59,107 @@ def write_results(docs_dir: Path, results: dict[str, dict]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(ordered, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
+
+
+def _format_readme_value(value, suffix: str, decimal: str) -> str | None:
+    """Formatea un número para la tabla del README; ``None`` si falta o no es finito."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    if number == 0:
+        number = 0.0
+    text = f"{number:.2f}"
+    if decimal != ".":
+        text = text.replace(".", decimal)
+    return f"{text} {suffix}"
+
+
+def _replace_markdown_cell(line: str, index: int, content: str) -> str:
+    """Reemplaza el contenido de una celda markdown conservando espacios y tuberías."""
+    parts = line.split("|")
+    if index >= len(parts):
+        return line
+    match = re.match(r"^(\s*)(.*?)(\s*)$", parts[index], flags=re.DOTALL)
+    if match is None:
+        return line
+    leading, current, trailing = match.groups()
+    if current == content:
+        return line
+    parts[index] = f"{leading}{content}{trailing}"
+    return "|".join(parts)
+
+
+def sync_readme_table(text: str, results: dict, *, decimal: str = ".") -> str:
+    """Actualiza en el texto las celdas de SUHI y área de hotspots de cada ciudad.
+
+    Solo toca las filas de la tabla que enlazan ``maps/<slug>.html`` y cuya
+    ciudad aparece en ``results``; el resto del texto se conserva tal cual.
+    """
+    lines = text.splitlines(keepends=True)
+    changed = False
+    output: list[str] = []
+    for line in lines:
+        body = line
+        ending = ""
+        if body.endswith("\r\n"):
+            body, ending = body[:-2], "\r\n"
+        elif body.endswith("\n"):
+            body, ending = body[:-1], "\n"
+        elif body.endswith("\r"):
+            body, ending = body[:-1], "\r"
+        if "|" not in body or "maps/" not in body:
+            output.append(line)
+            continue
+        match = _MAPS_LINK_RE.search(body)
+        if match is None:
+            output.append(line)
+            continue
+        slug = match.group(1)
+        entry = results.get(slug)
+        if not isinstance(entry, dict):
+            output.append(line)
+            continue
+        parts = body.split("|")
+        if len(parts) <= 4:
+            output.append(line)
+            continue
+        new_body = body
+        uhi = _format_readme_value(entry.get("uhi_urban_mean_c"), "°C", decimal)
+        if uhi is not None:
+            new_body = _replace_markdown_cell(new_body, 3, uhi)
+        hotspot = _format_readme_value(entry.get("hotspot_area_km2"), "km²", decimal)
+        if hotspot is not None:
+            new_body = _replace_markdown_cell(new_body, 4, hotspot)
+        if new_body != body:
+            changed = True
+            output.append(new_body + ending)
+        else:
+            output.append(line)
+    if not changed:
+        return text
+    return "".join(output)
+
+
+def sync_readmes(repo_root: Path, results: dict) -> list[Path]:
+    """Sincroniza las tablas de los tres README; devuelve las rutas modificadas."""
+    root = Path(repo_root)
+    changed: list[Path] = []
+    for filename, decimal in README_FILES:
+        path = root / filename
+        if not path.exists():
+            continue
+        original = path.read_bytes()
+        text = original.decode("utf-8")
+        updated = sync_readme_table(text, results, decimal=decimal)
+        if updated != text:
+            path.write_bytes(updated.encode("utf-8"))
+            changed.append(path)
+    return changed
 
 
 def has_osm_metrics(entry: dict | None) -> bool:
@@ -194,7 +305,9 @@ def merge_artifacts(artifacts_dir: Path, docs_dir: Path, log: logging.Logger) ->
         if status == "updated":
             shutil.copy(city_dir / "map.png", docs_dir / "img" / f"{slug}.png")
             shutil.copy(city_dir / "map.html", docs_dir / "maps" / f"{slug}.html")
+            previous = results.get(slug)
             results[slug] = data["stats"]
+            record_result(docs_dir, slug, data["stats"], previous)
             updated.append(slug)
             log.info("[%s] fusionado (updated)", slug)
         elif status == "kept":
@@ -203,6 +316,7 @@ def merge_artifacts(artifacts_dir: Path, docs_dir: Path, log: logging.Logger) ->
 
     if updated:
         write_results(docs_dir, results)
+        sync_readmes(docs_dir.parent, results)
     return updated, kept
 
 
@@ -273,9 +387,10 @@ def main(
         (docs_dir / "maps").mkdir(parents=True, exist_ok=True)
 
     for slug in slugs:
+        previous = results.get(slug)
         status, stats, out = process_city(
             slug,
-            results.get(slug),
+            previous,
             out_dir=out_dir,
             osm_retries=osm_retries,
             osm_retry_wait=osm_retry_wait,
@@ -289,6 +404,7 @@ def main(
                 shutil.copy(out / "map.png", docs_dir / "img" / f"{slug}.png")
                 shutil.copy(out / "map.html", docs_dir / "maps" / f"{slug}.html")
                 results[slug] = stats
+                record_result(docs_dir, slug, stats, previous)
         elif status == "kept":
             kept.append(slug)
             if artifact_dir is not None:
@@ -298,6 +414,7 @@ def main(
 
     if artifact_dir is None and updated:
         write_results(docs_dir, results)
+        sync_readmes(docs_dir.parent, results)
 
     log.info("Resumen: updated=%s kept=%s failed=%s", updated, kept, failed)
     return 1 if failed else 0

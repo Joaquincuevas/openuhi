@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from openuhi.timeseries import read_timeseries, write_timeseries
+
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "build_gallery.py"
 
 if not SCRIPT_PATH.exists():  # la imagen Docker de CI solo copia src/ y tests/
@@ -251,3 +253,298 @@ def test_list_json_reads_env_and_validates(monkeypatch, capsys):
 
     monkeypatch.setenv("CITIES_INPUT", "valparaiso nope")
     assert build_gallery.cli(["--list-json"]) == 1
+
+
+def test_local_run_writes_timeseries_and_seeds_previous(tmp_path, monkeypatch):
+    docs_dir = tmp_path / "docs"
+    old = _sample_stats("Valparaíso", with_osm=True)
+    _seed_docs(docs_dir, {"valparaiso": old})
+    fresh = _sample_stats("Valparaíso", with_osm=True)
+    fresh.update(
+        period="2025-12-01/2026-03-15",
+        uhi_urban_mean_c=6.5,
+        hotspot_area_km2=12.0,
+    )
+
+    def fake_run(city, *, with_osm=True, with_stations=True):
+        return _FakeResult(city.slug, fresh, marker="fresh")
+
+    monkeypatch.setattr(build_gallery, "run", fake_run)
+
+    rc = build_gallery.main(
+        ["valparaiso"], docs_dir=docs_dir, out_dir=tmp_path / "out", osm_retry_wait=0
+    )
+    assert rc == 0
+
+    path = docs_dir / "timeseries" / "valparaiso.csv"
+    rows = read_timeseries(path)
+    assert [row["period"] for row in rows] == [old["period"], fresh["period"]]
+    assert rows[0]["uhi_urban_mean_c"] == "4.20"
+    assert rows[0]["hotspot_area_km2"] == "1.50"
+    assert rows[0]["uhi_p95_c"] == ""
+    assert rows[1]["uhi_urban_mean_c"] == "6.50"
+    assert rows[1]["hotspot_area_km2"] == "12.00"
+
+
+def test_kept_city_leaves_timeseries_untouched(tmp_path, monkeypatch, caplog):
+    docs_dir = tmp_path / "docs"
+    old = _sample_stats("Santiago", with_osm=True)
+    _seed_docs(docs_dir, {"santiago": old})
+    history = docs_dir / "timeseries" / "santiago.csv"
+    write_timeseries(history, [old])
+    before = history.read_bytes()
+
+    def fake_run(city, *, with_osm=True, with_stations=True):
+        raise TimeoutError("Overpass timeout")
+
+    monkeypatch.setattr(build_gallery, "run", fake_run)
+    with caplog.at_level("INFO", logger="openuhi.gallery"):
+        rc = build_gallery.main(
+            ["santiago"],
+            docs_dir=docs_dir,
+            out_dir=tmp_path / "out",
+            osm_retries=1,
+            osm_retry_wait=0,
+        )
+    assert rc == 0
+    assert "kept" in caplog.text
+    assert history.read_bytes() == before
+
+
+def test_artifact_mode_does_not_touch_timeseries_and_merge_updates_only_updated(
+    tmp_path, monkeypatch
+):
+    docs_dir = tmp_path / "docs"
+    artifacts_dir = tmp_path / "artifacts"
+    old = _sample_stats("Valparaíso", with_osm=True)
+    _seed_docs(
+        docs_dir,
+        {
+            "valparaiso": old,
+            "santiago": _sample_stats("Santiago", with_osm=True),
+        },
+    )
+    history = docs_dir / "timeseries" / "valparaiso.csv"
+    write_timeseries(
+        history,
+        [dict(old, period="2023-12-01/2024-03-15", uhi_urban_mean_c=2.0)],
+    )
+    before = history.read_bytes()
+    fresh = _sample_stats("Valparaíso", with_osm=True)
+    fresh.update(
+        period="2025-12-01/2026-03-15",
+        uhi_urban_mean_c=7.5,
+        hotspot_area_km2=11.11,
+    )
+
+    def fake_run(city, *, with_osm=True, with_stations=True):
+        if city.slug == "santiago":
+            raise TimeoutError("Overpass timeout")
+        return _FakeResult(city.slug, fresh, marker="art")
+
+    monkeypatch.setattr(build_gallery, "run", fake_run)
+
+    assert (
+        build_gallery.main(
+            ["valparaiso"],
+            docs_dir=docs_dir,
+            out_dir=tmp_path / "out",
+            artifact_dir=artifacts_dir,
+            osm_retry_wait=0,
+        )
+        == 0
+    )
+    assert (
+        build_gallery.main(
+            ["santiago"],
+            docs_dir=docs_dir,
+            out_dir=tmp_path / "out",
+            artifact_dir=artifacts_dir,
+            osm_retries=1,
+            osm_retry_wait=0,
+        )
+        == 0
+    )
+
+    # El modo artefactos no toca el historial ni crea CSV de ciudades "kept".
+    assert history.read_bytes() == before
+    assert not (docs_dir / "timeseries" / "santiago.csv").exists()
+
+    rc = build_gallery.cli(["--merge-from", str(artifacts_dir), "--docs-dir", str(docs_dir)])
+    assert rc == 0
+
+    rows = read_timeseries(history)
+    assert [row["period"] for row in rows] == [
+        "2023-12-01/2024-03-15",
+        "2025-12-01/2026-03-15",
+    ]
+    assert rows[-1]["uhi_urban_mean_c"] == "7.50"
+    assert rows[-1]["hotspot_area_km2"] == "11.11"
+    assert not (docs_dir / "timeseries" / "santiago.csv").exists()
+
+
+_SAMPLE_EN = """# Cities
+
+| City | Country | Mean urban SUHI | Hotspot area | Map | Config |
+|---|---|---:|---:|---|---|
+| Valparaíso | 🇨🇱 Chile | 9.99 °C | 99.99 km² | [open](https://example.org/maps/valparaiso.html) | [YAML](y) |
+| Otra | 🌎 | 1.00 °C | 2.00 km² | [open](https://example.org/maps/otra.html) | [YAML](y) |
+| **Your city** | 🌎 | | | [add it](#add) | |
+
+footer
+"""
+
+_SAMPLE_ES = """# Ciudades
+
+| Ciudad | País | SUHI urbana media | Área de hotspots | Mapa | Config |
+|---|---|---:|---:|---|---|
+| Valparaíso | 🇨🇱 Chile | 9,99 °C | 99,99 km² | [abrir](https://example.org/maps/valparaiso.html) | [YAML](y) |
+| **Tu ciudad** | 🌎 | | | [agrégala](#add) | |
+"""
+
+_SAMPLE_PT = """# Cidades
+
+| Cidade | País | SUHI urbano médio | Área de hotspots | Mapa | Config |
+|---|---|---:|---:|---|---|
+| Valparaíso | 🇨🇱 Chile | 9,99 °C | 99,99 km² | [abrir](https://example.org/maps/valparaiso.html) | [YAML](y) |
+| **Sua cidade** | 🌎 | | | [adicione](#add) | |
+"""
+
+
+def test_sync_readme_table_updates_numbers_per_language_and_preserves_rest():
+    results = {"valparaiso": {"uhi_urban_mean_c": 3.33, "hotspot_area_km2": 9.08}}
+
+    updated_en = build_gallery.sync_readme_table(_SAMPLE_EN, results, decimal=".")
+    assert updated_en == _SAMPLE_EN.replace("9.99 °C", "3.33 °C").replace(
+        "99.99 km²", "9.08 km²"
+    )
+    assert "| Otra | 🌎 | 1.00 °C | 2.00 km² |" in updated_en
+    assert "| **Your city** | 🌎 | | | [add it](#add) | |" in updated_en
+    assert build_gallery.sync_readme_table(updated_en, results, decimal=".") is updated_en
+
+    updated_es = build_gallery.sync_readme_table(_SAMPLE_ES, results, decimal=",")
+    assert updated_es == _SAMPLE_ES.replace("9,99 °C", "3,33 °C").replace(
+        "99,99 km²", "9,08 km²"
+    )
+    assert "| **Tu ciudad** | 🌎 | | | [agrégala](#add) | |" in updated_es
+
+    updated_pt = build_gallery.sync_readme_table(_SAMPLE_PT, results, decimal=",")
+    assert updated_pt == _SAMPLE_PT.replace("9,99 °C", "3,33 °C").replace(
+        "99,99 km²", "9,08 km²"
+    )
+    assert "| **Sua cidade** | 🌎 | | | [adicione](#add) | |" in updated_pt
+
+
+def test_sync_readme_table_preserves_spacing_and_skips_missing_values():
+    text = (
+        "| City | Country | Mean urban SUHI | Hotspot area | Map | Config |\n"
+        "|---|---|---:|---:|---|---|\n"
+        "| Valparaíso | Chile |  9.99 °C  | 99.99 km²| "
+        "[open](https://example.org/maps/valparaiso.html) | [YAML](y) |\n"
+    )
+    partial = {"valparaiso": {"uhi_urban_mean_c": 1.1, "hotspot_area_km2": None}}
+    updated = build_gallery.sync_readme_table(text, partial, decimal=".")
+    assert "| Valparaíso | Chile |  1.10 °C  | 99.99 km²| " in updated
+
+    unchanged = build_gallery.sync_readme_table(
+        text, {"valparaiso": {"uhi_urban_mean_c": None, "hotspot_area_km2": None}}
+    )
+    assert unchanged is text
+
+
+def test_sync_readmes_updates_existing_readmes_and_is_idempotent(tmp_path):
+    expected = {"valparaiso": {"uhi_urban_mean_c": 3.33, "hotspot_area_km2": 9.08}}
+    for filename, content in (
+        ("README.md", _SAMPLE_EN),
+        ("README.es.md", _SAMPLE_ES),
+        ("README.pt-BR.md", _SAMPLE_PT),
+    ):
+        (tmp_path / filename).write_text(content, encoding="utf-8")
+
+    changed = build_gallery.sync_readmes(tmp_path, expected)
+    assert {path.name for path in changed} == {"README.md", "README.es.md", "README.pt-BR.md"}
+    assert "3.33 °C | 9.08 km²" in (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert "3,33 °C | 9,08 km²" in (tmp_path / "README.es.md").read_text(encoding="utf-8")
+    assert "3,33 °C | 9,08 km²" in (tmp_path / "README.pt-BR.md").read_text(encoding="utf-8")
+    assert build_gallery.sync_readmes(tmp_path, expected) == []
+
+
+def test_merge_updates_readme_copies_in_temp_repo_root(tmp_path):
+    docs_dir = tmp_path / "docs"
+    artifacts_dir = tmp_path / "artifacts"
+    old = _sample_stats("Valparaíso", with_osm=True)
+    _seed_docs(docs_dir, {"valparaiso": old})
+
+    readmes = {
+        "README.md": (
+            "| City | Country | Mean urban SUHI | Hotspot area | Map | Config |\n"
+            "|---|---|---:|---:|---|---|\n"
+            "| Valparaíso | Chile | 4.20 °C | 1.50 km² | "
+            "[open](https://example.org/maps/valparaiso.html) | [YAML](y) |\n"
+            "| **Your city** | 🌎 | | | [add it](#add) | |\n"
+        ),
+        "README.es.md": (
+            "| Ciudad | País | SUHI urbana media | Área de hotspots | Mapa | Config |\n"
+            "|---|---|---:|---:|---|---|\n"
+            "| Valparaíso | Chile | 4,20 °C | 1,50 km² | "
+            "[abrir](https://example.org/maps/valparaiso.html) | [YAML](y) |\n"
+            "| **Tu ciudad** | 🌎 | | | [agrégala](#add) | |\n"
+        ),
+        "README.pt-BR.md": (
+            "| Cidade | País | SUHI urbano médio | Área de hotspots | Mapa | Config |\n"
+            "|---|---|---:|---:|---|---|\n"
+            "| Valparaíso | Chile | 4,20 °C | 1,50 km² | "
+            "[abrir](https://example.org/maps/valparaiso.html) | [YAML](y) |\n"
+            "| **Sua cidade** | 🌎 | | | [adicione](#add) | |\n"
+        ),
+    }
+    for filename, content in readmes.items():
+        (tmp_path / filename).write_text(content, encoding="utf-8")
+
+    fresh = _sample_stats("Valparaíso", with_osm=True)
+    fresh.update(
+        period="2025-12-01/2026-03-15",
+        uhi_urban_mean_c=7.5,
+        hotspot_area_km2=11.11,
+    )
+    city_dir = artifacts_dir / "valparaiso"
+    city_dir.mkdir(parents=True)
+    (city_dir / "map.png").write_bytes(b"png-valparaiso")
+    (city_dir / "map.html").write_text("<html>valparaiso</html>", encoding="utf-8")
+    (city_dir / "result.json").write_text(
+        json.dumps({"slug": "valparaiso", "status": "updated", "stats": fresh}),
+        encoding="utf-8",
+    )
+
+    assert build_gallery.cli(["--merge-from", str(artifacts_dir), "--docs-dir", str(docs_dir)]) == 0
+
+    assert "7.50 °C | 11.11 km²" in (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert "7,50 °C | 11,11 km²" in (tmp_path / "README.es.md").read_text(encoding="utf-8")
+    assert "7,50 °C | 11,11 km²" in (tmp_path / "README.pt-BR.md").read_text(encoding="utf-8")
+    rows = read_timeseries(docs_dir / "timeseries" / "valparaiso.csv")
+    assert [row["period"] for row in rows] == [old["period"], fresh["period"]]
+
+    # Segunda fusión con los mismos artefactos no reescribe READMEs ni CSV.
+    readme_bytes = {
+        name: (tmp_path / name).read_bytes() for name in readmes
+    }
+    history = docs_dir / "timeseries" / "valparaiso.csv"
+    history_before = history.read_bytes()
+    assert build_gallery.cli(["--merge-from", str(artifacts_dir), "--docs-dir", str(docs_dir)]) == 0
+    for name, content in readme_bytes.items():
+        assert (tmp_path / name).read_bytes() == content
+    assert history.read_bytes() == history_before
+
+
+def test_repo_readmes_already_synced_with_results():
+    repo_root = SCRIPT_PATH.parents[1]
+    results_path = repo_root / "docs" / "results.json"
+    if not results_path.exists():
+        pytest.skip("requiere docs/results.json del repositorio completo")
+    results = json.loads(results_path.read_text(encoding="utf-8"))
+    for filename, decimal in build_gallery.README_FILES:
+        path = repo_root / filename
+        if not path.exists():
+            continue
+        text = path.read_bytes().decode("utf-8")
+        assert build_gallery.sync_readme_table(text, results, decimal=decimal) == text
