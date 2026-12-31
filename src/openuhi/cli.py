@@ -319,7 +319,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             out = res.save(a.out, html=not a.no_html, png=not a.no_png)
             print(json.dumps(res.stats, indent=2, ensure_ascii=False))
-            print(f"Resultados en {out}")
+            print(f"Results in {out}", file=sys.stderr)
     return 0
 
 

@@ -195,13 +195,26 @@ def test_run_map_flags_reach_save(monkeypatch, flags, saved):
 
 def test_run_on_cp1252_console(monkeypatch):
     """La consola por defecto de Windows no puede codificar caracteres como '→'."""
-    buf = io.BytesIO()
-    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(buf, encoding="cp1252"))
+    out_buf, err_buf = io.BytesIO(), io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(out_buf, encoding="cp1252"))
+    monkeypatch.setattr(sys, "stderr", io.TextIOWrapper(err_buf, encoding="cp1252"))
     monkeypatch.setattr(pipeline, "run", lambda *a, **k: _FakeResult())
 
     assert cli.main(["run", "valparaiso", "-o", "salida"]) == 0
     sys.stdout.flush()
-    assert b"salida" in buf.getvalue()
+    sys.stderr.flush()
+    assert json.loads(out_buf.getvalue().decode("cp1252")) == {"city": "Valparaíso", "n_hotspots": 1}
+    assert b"Results in salida" in err_buf.getvalue()
+
+
+def test_run_prints_only_json_on_stdout(monkeypatch, capsys):
+    monkeypatch.setattr(pipeline, "run", lambda *a, **k: _FakeResult())
+
+    assert cli.main(["run", "valparaiso", "-o", "salida"]) == 0
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == {"city": "Valparaíso", "n_hotspots": 1}
+    assert "Results in salida" in captured.err
+    assert "Resultados" not in captured.out
 
 
 def test_version(capsys):
