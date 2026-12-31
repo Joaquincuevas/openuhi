@@ -11,6 +11,7 @@ temperature.
 |---|---|---|
 | `csv` | Local file or URL with `station_id, lat, lon, time, air_temp_c` | None |
 | `dmc` | Dirección Meteorológica de Chile | `OPENUHI_DMC_USER`, `OPENUHI_DMC_TOKEN` |
+| `ideam` | [IDEAM](https://www.datos.gov.co/d/sbwg-7ju4) (Colombia, provisional hourly air temperatures, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) | None |
 | `inamhi` | Instituto Nacional de Meteorología e Hidrología (Ecuador) | None |
 | `inmet` | Instituto Nacional de Meteorologia (Brazil) | None |
 | `smn` | Servicio Meteorológico Nacional (Argentina; recent data only, since July 2026) | None |

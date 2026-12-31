@@ -1644,3 +1644,112 @@ def test_smn_mx_period_older_than_rolling_window_skips_downloads(monkeypatch, ca
     assert len(messages) == 1
     assert "90-day" in messages[0]
     assert "2026-01-01" in messages[0] and "2026-01-02" in messages[0]
+
+
+# Synthetic IDEAM records. The API returns station codes and measurements as strings.
+IDEAM_ROW = {
+    "codigoestacion": "0000112233",
+    "nombreestacion": "Estación de prueba",
+    "latitud": "4.5",
+    "longitud": "-74.1",
+    "fechaobservacion": "2025-12-31T19:00:00.000",
+    "codigosensor": "0068",
+    "valorobservado": "0.0",
+    "unidadmedida": "°C",
+}
+IDEAM_BBOX = (-74.1, 4.5, -74.0, 4.6)
+IDEAM_DAY = dt.date(2026, 1, 1)
+
+
+def test_ideam_parse_observations():
+    from openuhi.connectors.ideam import parse_observations
+
+    df = parse_observations(
+        [
+            IDEAM_ROW,
+            dict(IDEAM_ROW, nombreestacion=None, fechaobservacion="2026-01-01T01:00:00Z"),
+            dict(IDEAM_ROW, codigosensor="0071"),  # overlapping, higher-frequency sensor
+            dict(IDEAM_ROW, unidadmedida="K"),
+            dict(IDEAM_ROW, codigoestacion=""),
+            dict(IDEAM_ROW, longitud="invalid"),
+            dict(IDEAM_ROW, latitud="91"),
+            dict(IDEAM_ROW, valorobservado="NaN"),
+            dict(IDEAM_ROW, fechaobservacion="invalid"),
+            {},
+            None,
+        ]
+    )
+
+    assert list(df.columns) == ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
+    assert df.station_id.tolist() == ["0000112233", "0000112233"]
+    assert df.name.tolist() == ["Estación de prueba", "0000112233"]
+    assert df.time.tolist() == [
+        pd.Timestamp("2026-01-01T00:00:00Z"),
+        pd.Timestamp("2026-01-01T01:00:00Z"),
+    ]
+    assert df.air_temp_c.tolist() == [0.0, 0.0]
+
+
+def test_ideam_fetch(monkeypatch):
+    # Include both corners, plus out-of-bounds rows to check the local filter.
+    rows = [
+        dict(IDEAM_ROW, fechaobservacion="2025-12-31T18:59:59.000"),
+        IDEAM_ROW,
+        dict(IDEAM_ROW, longitud="-74.2"),
+        dict(
+            IDEAM_ROW,
+            fechaobservacion="2026-01-01T18:00:00.000",
+            latitud="4.6",
+            longitud="-74.0",
+            valorobservado="20.5",
+        ),
+        dict(IDEAM_ROW, fechaobservacion="2026-01-01T19:00:00.000"),
+    ]
+    calls = []
+
+    def fake_get(url, params, timeout):
+        assert url == "https://www.datos.gov.co/resource/sbwg-7ju4.json"
+        calls.append(params.copy())
+        start = params["$offset"]
+        return FakeResponse(rows[start : start + params["$limit"]])
+
+    monkeypatch.setattr("requests.get", fake_get)
+    monkeypatch.setattr("openuhi.connectors.ideam.PAGE_SIZE", 2)
+    result = connectors.get("ideam").fetch(IDEAM_BBOX, IDEAM_DAY, IDEAM_DAY)
+    assert [q["$offset"] for q in calls] == [0, 2, 4]
+    assert all(q["$order"] == "fechaobservacion,codigoestacion,:id" for q in calls)
+    where = calls[0]["$where"]
+    assert "codigosensor = '0068'" in where
+    assert "fechaobservacion >= '2025-12-31T19:00:00'" in where
+    assert "fechaobservacion < '2026-01-01T19:00:00'" in where
+    assert "latitud BETWEEN 4.5 AND 4.6" in where
+    assert "longitud BETWEEN -74.1 AND -74.0" in where
+    assert list(result.columns) == COLUMNS and result.crs.to_epsg() == 4326
+    assert result.time.tolist() == [
+        pd.Timestamp("2026-01-01T00:00:00Z"),
+        pd.Timestamp("2026-01-01T23:00:00Z"),
+    ]
+    assert result.geometry.x.tolist() == [-74.1, -74.0]
+    assert result.geometry.y.tolist() == [4.5, 4.6]
+    assert result.air_temp_c.tolist() == [0.0, 20.5]
+
+
+def test_ideam_fetch_empty(monkeypatch):
+    monkeypatch.setattr("requests.get", lambda *a, **kw: FakeResponse([]))
+    result = connectors.get("ideam").fetch(IDEAM_BBOX, IDEAM_DAY, IDEAM_DAY)
+    assert result.empty and list(result.columns) == COLUMNS
+    assert result.crs.to_epsg() == 4326
+
+
+def test_ideam_unexpected_response(monkeypatch):
+    monkeypatch.setattr("requests.get", lambda *a, **kw: FakeResponse({"error": "unavailable"}))
+    with pytest.raises(TypeError, match="IDEAM"):
+        connectors.get("ideam").fetch(IDEAM_BBOX, IDEAM_DAY, IDEAM_DAY)
+
+
+def test_ideam_fetch_propagates_later_page_error(monkeypatch):
+    responses = iter([FakeResponse([IDEAM_ROW]), FakeResponse(error=requests.HTTPError("429"))])
+    monkeypatch.setattr("requests.get", lambda *a, **kw: next(responses))
+    monkeypatch.setattr("openuhi.connectors.ideam.PAGE_SIZE", 1)
+    with pytest.raises(requests.HTTPError, match="429"):
+        connectors.get("ideam").fetch(IDEAM_BBOX, IDEAM_DAY, IDEAM_DAY)
