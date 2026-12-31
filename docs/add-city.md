@@ -52,6 +52,7 @@ period:                                  # local summer
   start: 2025-01-01
   end: 2025-03-31
 max_cloud: 20
+# backend: planetary                     # optional: planetary (default) or gee
 analysis:
   grid_size: 250
   reference:
@@ -74,6 +75,12 @@ seven days after it ends for data); the YAML itself is not rewritten.
 
 **Reference.** `green` (default) compares against dense vegetation (`ndvi_min`, 0.5 by default).
 `percentile` compares against a cool percentile of the whole scene and suits desert cities.
+
+**Backend (optional).** `backend: planetary` (the default when omitted) reads Microsoft Planetary
+Computer without credentials. `backend: gee` uses Google Earth Engine instead; install the optional
+`[gee]` extra and set the `OPENUHI_GEE_*` environment variables described in
+[Methodology §1](methodology.md#1-land-surface-temperature-lst). The choice is explicit and does not
+fall back to the other provider.
 
 ## 3. Run it
 

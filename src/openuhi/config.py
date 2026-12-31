@@ -6,7 +6,7 @@ import datetime as dt
 from dataclasses import MISSING, dataclass, field, fields
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 
@@ -223,8 +223,11 @@ class CityConfig:
     analysis: AnalysisConfig = field(default_factory=AnalysisConfig)
     stations: tuple[StationSource, ...] = ()
     attribution: str = ""
+    backend: Literal["planetary", "gee"] = "planetary"
 
     def __post_init__(self) -> None:
+        if self.backend not in ("planetary", "gee"):
+            raise ValueError(f"backend inválido: {self.backend!r}. Usa: planetary, gee")
         x0, y0, x1, y1 = self.bbox
         if not (-180 <= x0 < x1 <= 180 and -90 <= y0 < y1 <= 90):
             raise ValueError(f"bbox inválido para {self.slug}: {self.bbox}")
