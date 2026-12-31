@@ -791,7 +791,10 @@ y copia las coordenadas en formato CSV. Para empezar basta un área de 0,2° × 
 <p><strong>Zona UTM.</strong> Calcula <code>zone = floor((longitude + 180) / 6) + 1</code>. Usa <code>EPSG:326&lt;zone&gt;</code> al norte
 del ecuador y <code>EPSG:327&lt;zone&gt;</code> al sur.</p>
 <p><strong>Período.</strong> Usa el verano local, de diciembre a marzo en el hemisferio sur y de junio a agosto
-en gran parte del hemisferio norte. En los trópicos, usa la estación seca.</p>
+en gran parte del hemisferio norte. En los trópicos, usa la estación seca. El flujo de trabajo
+Gallery conserva esta ventana estacional, la desplaza por años completos y analiza su ocurrencia
+terminada más reciente (espera siete días después del término para tener los datos); el YAML no se
+modifica.</p>
 <p><strong>Referencia.</strong> La opción predeterminada, <code>green</code>, compara cada lugar con zonas de vegetación densa
 (<code>ndvi_min</code> vale 0,5 por defecto). Para ciudades desérticas conviene <code>percentile</code>, que usa como
 referencia un percentil bajo de las temperaturas de toda la escena.</p>

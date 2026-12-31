@@ -913,7 +913,9 @@ the CSV format. Start small: a 0.2° × 0.2° box is plenty.</p>
 <p><strong>UTM zone.</strong> <code>zone = floor((longitude + 180) / 6) + 1</code>. Use <code>EPSG:326&lt;zone&gt;</code> north of the equator and
 <code>EPSG:327&lt;zone&gt;</code> south of it.</p>
 <p><strong>Period.</strong> Use the local summer: December to March in the southern hemisphere, June to August in much
-of the northern one. In the tropics, use the dry season.</p>
+of the northern one. In the tropics, use the dry season. The Gallery workflow keeps this seasonal
+window, shifts it forward by whole years and analyzes its most recent completed occurrence (waiting
+seven days after it ends for data); the YAML itself is not rewritten.</p>
 <p><strong>Reference.</strong> <code>green</code> (default) compares against dense vegetation (<code>ndvi_min</code>, 0.5 by default).
 <code>percentile</code> compares against a cool percentile of the whole scene and suits desert cities.</p>
 <h2 id="3-run-it">3. Run it</h2>
