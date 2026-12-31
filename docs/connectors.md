@@ -14,6 +14,7 @@ temperature.
 | `ideam` | [IDEAM](https://www.datos.gov.co/d/sbwg-7ju4) (Colombia, provisional hourly air temperatures from 10 August 2026, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) | None |
 | `inamhi` | Instituto Nacional de Meteorología e Hidrología (Ecuador) | None |
 | `inmet` | Instituto Nacional de Meteorologia (Brazil) | None |
+| `senamhi` | [SENAMHI](https://catalogo.datosabiertos.gob.pe/dataset/variables-meteorologicas-de-las-estaciones-automaticas-de-intercambio-internacional-servic) (Peru), hourly GBON/RBON air temperature, Open Data Commons Attribution License | None |
 | `sinca` | SINCA/MMA (Chile), local hourly air temperature CSV | None |
 | `smn` | Servicio Meteorológico Nacional (Argentina; recent data only, since July 2026) | None |
 | `smn_mx` | Servicio Meteorológico Nacional / CONAGUA (Mexico; ~90-day rolling window) | None |
@@ -30,6 +31,25 @@ stations:
 The connector warns and skips records before 10 August 2026 at midnight in
 Bogotá (05:00 UTC). A request entirely before that point returns no observations.
 For a period crossing that date, station averages cover only the available later readings.
+
+## Peruvian air temperatures from SENAMHI
+
+The connector downloads the hourly CSV from Peru's open data portal (about 50 MB).
+To reuse a saved copy, add `path` to the options. Credit SENAMHI when using the data.
+
+The file checked in December 2026 covers five stations from January 2015 through
+June 2024. The two stations in the Lima region, Carania and Matucana, are outside
+the city. A box around central Lima returns no observations from this file.
+
+Set `source_tz` to the time zone of the readings. The data dictionary gives the
+clock format but leaves the time zone unspecified. This example assumes Peru
+local time. Dates are filtered after conversion to UTC.
+
+```yaml
+stations:
+  - connector: senamhi
+    options: {source_tz: America/Lima}
+```
 
 ## Chilean air temperatures from SINCA
 
