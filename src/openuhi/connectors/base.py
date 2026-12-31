@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+import re
 from abc import ABC, abstractmethod
 from importlib.metadata import entry_points
 from typing import Any, ClassVar
@@ -21,6 +22,8 @@ import pandas as pd
 
 COLUMNS = ["station_id", "name", "time", "air_temp_c", "geometry"]
 ENTRY_POINT_GROUP = "openuhi.connectors"
+# El grupo de captura permite usar el mismo patrón en Series.str.extract y en celdas sueltas.
+TEMPERATURE_RE = re.compile(r"([-+]?(?:\d*[.,])?\d+)")
 
 _REGISTRY: dict[str, type[StationConnector]] = {}
 

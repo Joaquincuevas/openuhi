@@ -8,15 +8,13 @@ from __future__ import annotations
 
 import datetime as dt
 import os
-import re
 
 import geopandas as gpd
 import pandas as pd
 
-from openuhi.connectors.base import COLUMNS, StationConnector, register
+from openuhi.connectors.base import COLUMNS, TEMPERATURE_RE, StationConnector, register
 
 BASE = "https://climatologia.meteochile.gob.cl/application/servicios/getDatosRecientesEma"
-_NUM = re.compile(r"-?\d+(?:\.\d+)?")
 
 
 def _months(start: dt.date, end: dt.date):
@@ -29,8 +27,8 @@ def _months(start: dt.date, end: dt.date):
 def parse_temp(v) -> float:
     if v is None:
         return float("nan")
-    m = _NUM.search(str(v))
-    return float(m.group()) if m else float("nan")
+    m = TEMPERATURE_RE.search(str(v))
+    return float(m.group().replace(",", ".")) if m else float("nan")
 
 
 def parse_payload(payload: dict) -> pd.DataFrame:

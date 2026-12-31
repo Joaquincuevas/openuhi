@@ -69,7 +69,7 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 
-from openuhi.connectors.base import COLUMNS, StationConnector, register
+from openuhi.connectors.base import COLUMNS, TEMPERATURE_RE, StationConnector, register
 
 BASE_URL = "https://portal.inmet.gov.br/uploads/dadoshistoricos"
 TIMEOUT = 120
@@ -79,7 +79,6 @@ _RECORD_COLUMNS = ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
 _MEMBER_END = re.compile(
     r"_(\d{2})-(\d{2})-(\d{4})_A_(\d{2})-(\d{2})-(\d{4})\.CSV$", re.IGNORECASE
 )
-_NUMBER = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
 
 
 def zip_url(year: int) -> str:
@@ -120,7 +119,7 @@ def parse_temperature(value: object) -> float:
     text = str(value).strip().replace("\u00a0", " ")
     if not text or text.lower() in {"null", "nan", "na", "n/a"}:
         return float("nan")
-    match = _NUMBER.search(text)
+    match = TEMPERATURE_RE.search(text)
     if not match:
         return float("nan")
     try:
@@ -257,9 +256,7 @@ def parse_station_csv(
     )
     stamps = pd.to_datetime(parts, utc=True, errors="coerce")
     numbers = frame.iloc[:, 2].astype(str).str.strip()
-    numbers = numbers.str.extract(r"([-+]?\d+(?:[.,]\d+)?)")[0].str.replace(
-        ",", ".", regex=False
-    )
+    numbers = numbers.str.extract(TEMPERATURE_RE, expand=False).str.replace(",", ".", regex=False)
     temps = pd.to_numeric(numbers, errors="coerce")
     temps = temps.mask(temps.abs() >= 9999)
     valid = stamps.notna() & temps.notna()

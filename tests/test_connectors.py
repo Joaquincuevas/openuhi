@@ -189,6 +189,16 @@ def test_csv_missing_path():
     assert "path" in str(exc.value)
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(",5", 0.5), ("-,5", -0.5), ("-.5", -0.5), ("+.5 °C", 0.5), ("22,5", 22.5)],
+)
+def test_station_temperature_decimal_separators(value, expected):
+    assert parse_temp(value) == expected
+    assert parse_temperature(value) == expected
+    assert parse_smn_mx_temperature(value) == expected
+
+
 def test_dmc_parse():
     payload = {"datosEstaciones": {
         "estacion": {"codigoNacional": "330020", "nombreEstacion": "Quinta Normal",
@@ -198,6 +208,7 @@ def test_dmc_parse():
     df = parse_payload(payload)
     assert df.air_temp_c.iloc[0] == 31.4 and pd.isna(df.air_temp_c.iloc[1])
     assert parse_temp("-2.5 °C") == -2.5
+    assert pd.isna(parse_temp(","))
 
 
 def test_dmc_months():
@@ -850,6 +861,16 @@ def test_inmet_parse_metadata_and_temperature():
     assert parse_temperature("19,5") == 19.5
     for missing in ("", "  ", "Null", "-9999", "9999"):
         assert pd.isna(parse_temperature(missing))
+
+
+def test_inmet_csv_keeps_fractional_temperatures():
+    rows = [
+        _inmet_row("2024/01/01", f"{hour:02d}00 UTC", value)
+        for hour, value in enumerate([",5", "-,5", "-.5", "22,5", "", "-9999"])
+    ]
+    csv = _inmet_csv("A701", "MIRANTE", "-23,49", "-46,62", rows)
+    df = parse_station_csv(csv.encode("latin-1"))
+    assert df.air_temp_c.tolist() == [0.5, -0.5, -0.5, 22.5]
 
 
 def test_inmet_parse_station_csv():

@@ -75,7 +75,7 @@ from urllib.parse import urlencode
 import geopandas as gpd
 import pandas as pd
 
-from openuhi.connectors.base import COLUMNS, StationConnector, clip_bbox, register
+from openuhi.connectors.base import COLUMNS, TEMPERATURE_RE, StationConnector, clip_bbox, register
 
 CATALOG_URL = "https://smn.conagua.gob.mx/tools/GUI/sivea_v3/php/getTodasEstaciones.php"
 REPORT_URL = "https://smn.conagua.gob.mx/tools/GUI/sivea_v3/php/getReporteEstacion.php"
@@ -89,7 +89,6 @@ log = logging.getLogger("openuhi")
 _OUTPUT_COLUMNS = ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
 _CATALOG_COLUMNS = ["station_id", "name", "report_name", "lat", "lon"]
 _NOT_FOUND = "no se encontro la estacion"
-_NUMBER = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
 _MEMORY_CACHE: dict[str, tuple[float, bytes]] = {}
 
 
@@ -161,7 +160,7 @@ def parse_temperature(value: object) -> float:
     text = str(value).strip().replace("\u00a0", " ")
     if not text or text in {r"\N", "-", "—"} or text.lower() in {"null", "nan", "na", "n/a"}:
         return float("nan")
-    match = _NUMBER.search(text)
+    match = TEMPERATURE_RE.search(text)
     if not match:
         return float("nan")
     try:
