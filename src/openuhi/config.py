@@ -27,6 +27,83 @@ class Period:
         return f"{self.start.isoformat()}/{self.end.isoformat()}"
 
 
+PERIOD_MODES = ("latest", "configured", "year")
+PERIOD_READY_DAYS = 7
+
+
+def _shift_date(date: dt.date, year: int) -> dt.date:
+    """Mueve una fecha a otro año; 29 de febrero se ajusta al 28 si el año no es bisiesto."""
+    if date.month == 2 and date.day == 29:
+        try:
+            return dt.date(year, 2, 29)
+        except ValueError:
+            return dt.date(year, 2, 28)
+    return dt.date(year, date.month, date.day)
+
+
+def shift_period(period: Period, years: int) -> Period:
+    """Desplaza ambas fechas del período la misma cantidad de años."""
+    return Period(
+        _shift_date(period.start, period.start.year + years),
+        _shift_date(period.end, period.end.year + years),
+    )
+
+
+def period_for_year(period: Period, end_year: int) -> Period:
+    """Ventana propia de la ciudad en el año calendario en que termina la temporada."""
+    return shift_period(period, end_year - period.end.year)
+
+
+def latest_completed_period(
+    period: Period,
+    today: dt.date | None = None,
+    *,
+    delay_days: int = PERIOD_READY_DAYS,
+) -> Period:
+    """Ocurrencia más reciente de la ventana configurada ya terminada y con datos disponibles."""
+    today = today or dt.datetime.now(dt.UTC).date()
+    years = today.year - period.end.year
+    candidate = shift_period(period, years)
+    while candidate.end + dt.timedelta(days=delay_days) > today:
+        years -= 1
+        candidate = shift_period(period, years)
+    return candidate
+
+
+def resolve_period(
+    period: Period,
+    *,
+    mode: str = "configured",
+    year: int | None = None,
+    today: dt.date | None = None,
+    delay_days: int = PERIOD_READY_DAYS,
+) -> Period:
+    """Elige el período a analizar según el modo, rechazando fechas aún no terminadas."""
+    today = today or dt.datetime.now(dt.UTC).date()
+    if mode not in PERIOD_MODES:
+        raise ValueError(f"period_mode inválido: {mode!r}. Usa: {', '.join(PERIOD_MODES)}")
+    if mode == "year":
+        if year is None:
+            raise ValueError("period_mode=year requiere un año")
+        if isinstance(year, bool) or not isinstance(year, int):
+            raise ValueError(f"Año inválido: {year!r}")
+        selected = period_for_year(period, year)
+    elif mode == "latest":
+        if year is not None:
+            raise ValueError("--year solo se puede usar con period_mode=year")
+        selected = latest_completed_period(period, today, delay_days=delay_days)
+    else:
+        if year is not None:
+            raise ValueError("--year solo se puede usar con period_mode=year")
+        selected = period
+    if selected.end + dt.timedelta(days=delay_days) > today:
+        raise ValueError(
+            f"El período {selected.stac} aún no ha terminado o sus datos todavía no están disponibles "
+            f"(se esperan {delay_days} días después del {selected.end.isoformat()})"
+        )
+    return selected
+
+
 def suggested_period(lat: float, today: dt.date | None = None) -> Period:
     """Verano local más reciente que ya terminó en ``today`` (por defecto, hoy).
 
@@ -180,6 +257,22 @@ def load_city(name_or_path: str | Path) -> CityConfig:
             )
         text = res.read_text(encoding="utf-8")
     return CityConfig.from_dict(yaml.safe_load(text))
+
+
+def load_city_period(name: str) -> Period:
+    """Lee solo el período configurado de una ciudad incluida, sin validar el resto del YAML.
+
+    Sirve para trabajos ligeros (por ejemplo, el job ``list`` de la galería) que no
+    tienen instaladas las dependencias geoespaciales.
+    """
+    res = resources.files(CITIES_PACKAGE) / f"{name}.yaml"
+    if not res.is_file():
+        raise FileNotFoundError(
+            f"Ciudad '{name}' no encontrada. Disponibles: {', '.join(list_cities())}"
+        )
+    data = yaml.safe_load(res.read_text(encoding="utf-8"))
+    p = data["period"]
+    return Period(_date(p["start"]), _date(p["end"]))
 
 
 def list_cities() -> list[str]:

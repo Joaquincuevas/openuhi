@@ -8,11 +8,29 @@ on:
         required: false
         default: ""
         type: string
+      period_mode:
+        description: "Período a analizar: latest (por defecto), configured o year"
+        required: false
+        default: latest
+        type: choice
+        options:
+          - latest
+          - configured
+          - year
+      year:
+        description: "Año en que termina la temporada (solo con period_mode=year)"
+        required: false
+        default: ""
+        type: string
   schedule:
     - cron: "0 6 1 * *"   # día 1 de cada mes
 
 permissions:
   contents: read
+
+concurrency:
+  group: gallery
+  cancel-in-progress: false
 
 jobs:
   list:
@@ -20,6 +38,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       cities: ${{ steps.cities.outputs.slugs }}
+      matrix: ${{ steps.cities.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -29,7 +48,16 @@ jobs:
         id: cities
         env:
           CITIES_INPUT: ${{ inputs.cities }}
+          PERIOD_MODE: ${{ inputs.period_mode || 'latest' }}
+          YEAR: ${{ inputs.year }}
         run: |
+          set -euo pipefail
+          args=(--plan-json --period-mode "$PERIOD_MODE")
+          if [ -n "$YEAR" ]; then
+            args+=(--year "$YEAR")
+          fi
+          matrix=$(python scripts/build_gallery.py "${args[@]}")
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
           slugs=$(python scripts/build_gallery.py --list-json)
           echo "slugs=${slugs}" >> "$GITHUB_OUTPUT"
 
@@ -41,7 +69,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        city: ${{ fromJson(needs.list.outputs.cities) }}
+        include: ${{ fromJson(needs.list.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -50,9 +78,10 @@ jobs:
       - name: Procesar ciudad
         env:
           CITY: ${{ matrix.city }}
+          PERIOD: ${{ matrix.period }}
           OPENUHI_DMC_USER: ${{ secrets.OPENUHI_DMC_USER }}
           OPENUHI_DMC_TOKEN: ${{ secrets.OPENUHI_DMC_TOKEN }}
-        run: python scripts/build_gallery.py "$CITY" --artifact-dir artifacts
+        run: python scripts/build_gallery.py "$CITY" --period "$PERIOD" --artifact-dir artifacts
       - name: Subir artefacto
         uses: actions/upload-artifact@v7
         with:
@@ -89,5 +118,8 @@ jobs:
           git config user.name "openuhi-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/
+          if ! git diff --cached --quiet -- docs/results.json; then
+            git add README.md README.es.md README.pt-BR.md
+          fi
           git diff --cached --quiet || git commit -m "gallery: actualizar mapas [skip ci]"
           git push

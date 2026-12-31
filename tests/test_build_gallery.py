@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from openuhi.config import Period, period_for_year, resolve_period
 from openuhi.timeseries import read_timeseries, write_timeseries
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "build_gallery.py"
@@ -548,3 +549,255 @@ def test_repo_readmes_already_synced_with_results():
             continue
         text = path.read_bytes().decode("utf-8")
         assert build_gallery.sync_readme_table(text, results, decimal=decimal) == text
+
+
+def test_latest_period_uses_cross_year_tropical_and_seven_day_delay():
+    santiago = Period(dt.date(2024, 12, 1), dt.date(2025, 3, 15))
+    # A 6 días del final todavía no hay datos: se queda en la temporada anterior.
+    assert (
+        resolve_period(
+            santiago, mode="latest", today=dt.date(2025, 3, 21)
+        ).stac
+        == "2023-12-01/2024-03-15"
+    )
+    # A los 7 días exactos ya se analiza la temporada recién terminada.
+    assert (
+        resolve_period(
+            santiago, mode="latest", today=dt.date(2025, 3, 22)
+        ).stac
+        == "2024-12-01/2025-03-15"
+    )
+
+    belo = Period(dt.date(2024, 8, 1), dt.date(2024, 10, 31))
+    assert (
+        resolve_period(
+            belo, mode="latest", today=dt.date(2025, 8, 1)
+        ).stac
+        == "2024-08-01/2024-10-31"
+    )
+    assert (
+        resolve_period(
+            belo, mode="latest", today=dt.date(2025, 11, 7)
+        ).stac
+        == "2025-08-01/2025-10-31"
+    )
+
+    recife = Period(dt.date(2024, 10, 1), dt.date(2025, 1, 31))
+    assert (
+        resolve_period(
+            recife, mode="latest", today=dt.date(2025, 2, 1)
+        ).stac
+        == "2023-10-01/2024-01-31"
+    )
+    assert (
+        resolve_period(
+            recife, mode="latest", today=dt.date(2025, 2, 7)
+        ).stac
+        == "2024-10-01/2025-01-31"
+    )
+
+
+def test_period_for_year_shifts_own_window_and_clamps_feb_29():
+    assert (
+        period_for_year(Period(dt.date(2024, 12, 1), dt.date(2025, 3, 15)), 2024).stac
+        == "2023-12-01/2024-03-15"
+    )
+    assert (
+        period_for_year(Period(dt.date(2024, 8, 1), dt.date(2024, 10, 31)), 2023).stac
+        == "2023-08-01/2023-10-31"
+    )
+    leap = Period(dt.date(2024, 2, 1), dt.date(2024, 2, 29))
+    assert period_for_year(leap, 2025).stac == "2025-02-01/2025-02-28"
+    assert (
+        resolve_period(
+            leap, mode="latest", today=dt.date(2025, 3, 8)
+        ).stac
+        == "2025-02-01/2025-02-28"
+    )
+    assert (
+        resolve_period(
+            leap, mode="latest", today=dt.date(2025, 3, 1)
+        ).stac
+        == "2024-02-01/2024-02-29"
+    )
+
+
+def test_resolve_period_rejects_unfinished_dates_and_invalid_arguments():
+    period = Period(dt.date(2024, 12, 1), dt.date(2025, 3, 15))
+    with pytest.raises(ValueError, match="no ha terminado"):
+        resolve_period(
+            period, mode="year", year=2027, today=dt.date(2026, 12, 31)
+        )
+    with pytest.raises(ValueError, match="no ha terminado"):
+        resolve_period(
+            period, mode="configured", today=dt.date(2025, 3, 20)
+        )
+    with pytest.raises(ValueError, match="requiere un año"):
+        resolve_period(period, mode="year", today=dt.date(2026, 12, 31))
+    with pytest.raises(ValueError, match="solo se puede usar"):
+        resolve_period(
+            period, mode="latest", year=2025, today=dt.date(2026, 12, 31)
+        )
+
+
+def test_plan_json_resolves_periods_once_with_mode(monkeypatch, capsys):
+    monkeypatch.setenv("CITIES_INPUT", "santiago belo_horizonte")
+    monkeypatch.setattr(build_gallery, "_utc_today", lambda: "2026-12-31")
+
+    assert build_gallery.cli(["--plan-json", "--period-mode", "latest"]) == 0
+    assert json.loads(capsys.readouterr().out) == [
+        {"city": "santiago", "period": "2025-12-01/2026-03-15"},
+        {"city": "belo_horizonte", "period": "2026-08-01/2026-10-31"},
+    ]
+
+    assert (
+        build_gallery.cli(
+            ["--plan-json", "--period-mode", "year", "--year", "2024"]
+        )
+        == 0
+    )
+    assert json.loads(capsys.readouterr().out) == [
+        {"city": "santiago", "period": "2023-12-01/2024-03-15"},
+        {"city": "belo_horizonte", "period": "2024-08-01/2024-10-31"},
+    ]
+
+    assert (
+        build_gallery.cli(
+            ["--plan-json", "--period-mode", "year", "--year", "2027"]
+        )
+        == 1
+    )
+
+
+def test_monthly_year_mode_replaces_city_period_in_memory(tmp_path, monkeypatch):
+    docs_dir = tmp_path / "docs"
+    artifacts_dir = tmp_path / "artifacts"
+    seen = []
+
+    def fake_run(city, *, with_osm=True, with_stations=True):
+        seen.append(city.period.stac)
+        stats = _sample_stats(city.name, with_osm=with_osm)
+        stats["period"] = city.period.stac
+        return _FakeResult(city.slug, stats, marker="year")
+
+    monkeypatch.setattr(build_gallery, "run", fake_run)
+    rc = build_gallery.main(
+        ["santiago"],
+        docs_dir=docs_dir,
+        out_dir=tmp_path / "out",
+        artifact_dir=artifacts_dir,
+        period_mode="year",
+        year=2024,
+        today=dt.date(2026, 12, 31),
+        osm_retry_wait=0,
+    )
+    assert rc == 0
+    assert seen == ["2023-12-01/2024-03-15"]
+    assert (docs_dir / "results.json").exists() is False
+    artifact = json.loads((artifacts_dir / "santiago" / "result.json").read_text(encoding="utf-8"))
+    assert artifact["stats"]["period"] == "2023-12-01/2024-03-15"
+
+
+def test_local_older_backfill_only_upserts_timeseries_and_preserves_published(
+    tmp_path, monkeypatch
+):
+    root = tmp_path
+    docs_dir = root / "docs"
+    published = _sample_stats("Valparaíso", with_osm=True)
+    published.update(
+        period="2025-12-01/2026-03-15",
+        uhi_urban_mean_c=7.5,
+        hotspot_area_km2=11.11,
+    )
+    _seed_docs(docs_dir, {"valparaiso": published})
+    readme = (
+        "| City | Country | Mean urban SUHI | Hotspot area | Map | Config |\n"
+        "|---|---|---:|---:|---|---|\n"
+        "| Valparaíso | Chile | 7.50 °C | 11.11 km² | "
+        "[open](https://example.org/maps/valparaiso.html) | [YAML](y) |\n"
+    )
+    (root / "README.md").write_text(readme, encoding="utf-8")
+    map_before = (docs_dir / "maps" / "valparaiso.html").read_bytes()
+    img_before = (docs_dir / "img" / "valparaiso.png").read_bytes()
+    results_before = (docs_dir / "results.json").read_bytes()
+
+    older = _sample_stats("Valparaíso", with_osm=True)
+    older.update(
+        period="2024-12-01/2025-03-15",
+        uhi_urban_mean_c=3.33,
+        hotspot_area_km2=9.08,
+    )
+
+    def fake_run(city, *, with_osm=True, with_stations=True):
+        return _FakeResult(city.slug, older, marker="older")
+
+    monkeypatch.setattr(build_gallery, "run", fake_run)
+    rc = build_gallery.main(
+        ["valparaiso"],
+        docs_dir=docs_dir,
+        out_dir=tmp_path / "out",
+        osm_retry_wait=0,
+        today=dt.date(2026, 12, 31),
+    )
+    assert rc == 0
+    assert (docs_dir / "results.json").read_bytes() == results_before
+    assert (docs_dir / "maps" / "valparaiso.html").read_bytes() == map_before
+    assert (docs_dir / "img" / "valparaiso.png").read_bytes() == img_before
+    assert (root / "README.md").read_text(encoding="utf-8") == readme
+
+    rows = read_timeseries(docs_dir / "timeseries" / "valparaiso.csv")
+    assert [row["period"] for row in rows] == [
+        "2024-12-01/2025-03-15",
+        "2025-12-01/2026-03-15",
+    ]
+    assert rows[0]["uhi_urban_mean_c"] == "3.33"
+    assert rows[1]["uhi_urban_mean_c"] == "7.50"
+
+
+def test_merge_older_backfill_only_upserts_timeseries_and_preserves_published(tmp_path):
+    root = tmp_path
+    docs_dir = root / "docs"
+    artifacts_dir = root / "artifacts"
+    published = _sample_stats("Valparaíso", with_osm=True)
+    published.update(
+        period="2025-12-01/2026-03-15",
+        uhi_urban_mean_c=7.5,
+        hotspot_area_km2=11.11,
+    )
+    _seed_docs(docs_dir, {"valparaiso": published})
+    readme = (
+        "| City | Country | Mean urban SUHI | Hotspot area | Map | Config |\n"
+        "|---|---|---:|---:|---|---|\n"
+        "| Valparaíso | Chile | 7.50 °C | 11.11 km² | "
+        "[open](https://example.org/maps/valparaiso.html) | [YAML](y) |\n"
+    )
+    (root / "README.md").write_text(readme, encoding="utf-8")
+    map_before = (docs_dir / "maps" / "valparaiso.html").read_bytes()
+    img_before = (docs_dir / "img" / "valparaiso.png").read_bytes()
+    results_before = (docs_dir / "results.json").read_bytes()
+
+    older = _sample_stats("Valparaíso", with_osm=True)
+    older.update(
+        period="2024-12-01/2025-03-15",
+        uhi_urban_mean_c=3.33,
+        hotspot_area_km2=9.08,
+    )
+    city_dir = artifacts_dir / "valparaiso"
+    city_dir.mkdir(parents=True)
+    (city_dir / "map.png").write_bytes(b"png-older")
+    (city_dir / "map.html").write_text("<html>older</html>", encoding="utf-8")
+    (city_dir / "result.json").write_text(
+        json.dumps({"slug": "valparaiso", "status": "updated", "stats": older}),
+        encoding="utf-8",
+    )
+
+    assert build_gallery.cli(["--merge-from", str(artifacts_dir), "--docs-dir", str(docs_dir)]) == 0
+    assert (docs_dir / "results.json").read_bytes() == results_before
+    assert (docs_dir / "maps" / "valparaiso.html").read_bytes() == map_before
+    assert (docs_dir / "img" / "valparaiso.png").read_bytes() == img_before
+    assert (root / "README.md").read_text(encoding="utf-8") == readme
+    rows = read_timeseries(docs_dir / "timeseries" / "valparaiso.csv")
+    assert [row["period"] for row in rows] == [
+        "2024-12-01/2025-03-15",
+        "2025-12-01/2026-03-15",
+    ]

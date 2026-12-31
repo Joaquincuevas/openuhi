@@ -12,9 +12,11 @@ import re
 import shutil
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 from openuhi import list_cities, load_city
+from openuhi.config import PERIOD_MODES, Period, load_city_period, resolve_period
 from openuhi.timeseries import record_result
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
@@ -198,18 +200,51 @@ def _utc_today() -> str:
     return dt.datetime.now(dt.UTC).date().isoformat()
 
 
+def _parse_period(value: str) -> Period:
+    """Lee un período ``YYYY-MM-DD/YYYY-MM-DD`` ya resuelto (por ejemplo, desde el workflow)."""
+    if not isinstance(value, str) or value.count("/") != 1:
+        raise ValueError(f"Período inválido: {value!r}")
+    start_text, end_text = value.split("/")
+    try:
+        start = dt.date.fromisoformat(start_text)
+        end = dt.date.fromisoformat(end_text)
+    except ValueError as exc:
+        raise ValueError(f"Período inválido: {value!r}") from exc
+    if start.isoformat() != start_text or end.isoformat() != end_text:
+        raise ValueError(f"Período inválido: {value!r}")
+    return Period(start, end)
+
+
+def _period_bounds(entry: dict | None) -> tuple[dt.date, dt.date] | None:
+    if not isinstance(entry, dict):
+        return None
+    try:
+        period = _parse_period(entry.get("period"))
+    except ValueError:
+        return None
+    return period.start, period.end
+
+
+def _is_older_period(stats: dict, previous: dict | None) -> bool:
+    """Indica si ``stats`` es un período anterior al ya publicado en ``previous``."""
+    new_bounds = _period_bounds(stats)
+    old_bounds = _period_bounds(previous)
+    return new_bounds is not None and old_bounds is not None and new_bounds < old_bounds
+
+
 def _run_with_osm_retries(
-    slug: str,
+    city,
     retries: int,
     retry_wait: float,
     log: logging.Logger,
 ):
     """Ejecuta el pipeline con OSM reintentando con pausa ante fallos de Overpass."""
+    slug = city.slug
     attempts = max(1, retries)
     last_exc: Exception | None = None
     for attempt in range(1, attempts + 1):
         try:
-            return run(load_city(slug), with_osm=True)
+            return run(city, with_osm=True)
         except Exception as exc:  # noqa: BLE001
             last_exc = exc
             if attempt < attempts:
@@ -235,6 +270,7 @@ def process_city(
     existing_entry: dict | None,
     *,
     out_dir: Path,
+    city=None,
     osm_retries: int = DEFAULT_OSM_RETRIES,
     osm_retry_wait: float = DEFAULT_OSM_RETRY_WAIT,
     log: logging.Logger,
@@ -243,9 +279,11 @@ def process_city(
 
     Estados posibles: ``"updated"``, ``"kept"``, ``"failed"``.
     """
+    if city is None:
+        city = load_city(slug)
     osm_used = True
     try:
-        res = _run_with_osm_retries(slug, osm_retries, osm_retry_wait, log)
+        res = _run_with_osm_retries(city, osm_retries, osm_retry_wait, log)
     except Exception as exc:  # noqa: BLE001
         if has_osm_metrics(existing_entry):
             log.warning(
@@ -256,7 +294,7 @@ def process_city(
             return "kept", None, None
         try:
             log.warning("[%s] reintento sin OSM: %s", slug, exc)
-            res = run(load_city(slug), with_osm=False)
+            res = run(city, with_osm=False)
             osm_used = False
         except Exception as exc2:  # noqa: BLE001
             log.error("[%s] falló: %s", slug, exc2)
@@ -303,11 +341,17 @@ def merge_artifacts(artifacts_dir: Path, docs_dir: Path, log: logging.Logger) ->
         status = data["status"]
         city_dir = meta_path.parent
         if status == "updated":
+            stats = data["stats"]
+            previous = results.get(slug)
+            if _is_older_period(stats, previous):
+                # Un backfill antiguo solo completa la serie; no reemplaza los mapas publicados.
+                record_result(docs_dir, slug, stats, previous)
+                log.info("[%s] backfill: serie temporal actualizada, mapas actuales conservados", slug)
+                continue
             shutil.copy(city_dir / "map.png", docs_dir / "img" / f"{slug}.png")
             shutil.copy(city_dir / "map.html", docs_dir / "maps" / f"{slug}.html")
-            previous = results.get(slug)
-            results[slug] = data["stats"]
-            record_result(docs_dir, slug, data["stats"], previous)
+            results[slug] = stats
+            record_result(docs_dir, slug, stats, previous)
             updated.append(slug)
             log.info("[%s] fusionado (updated)", slug)
         elif status == "kept":
@@ -345,6 +389,28 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Valida slugs (argumentos o env CITIES_INPUT) y los imprime como arreglo JSON",
     )
     parser.add_argument(
+        "--plan-json",
+        action="store_true",
+        help="Valida slugs y resuelve sus períodos; imprime una matriz JSON para el workflow",
+    )
+    parser.add_argument(
+        "--period-mode",
+        choices=PERIOD_MODES,
+        default=None,
+        help="Período a analizar: latest (por defecto en el workflow), configured o year",
+    )
+    parser.add_argument(
+        "--year",
+        type=int,
+        default=None,
+        help="Año en que termina la temporada (solo con --period-mode year)",
+    )
+    parser.add_argument(
+        "--period",
+        default=None,
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
         "--osm-retries",
         type=int,
         default=DEFAULT_OSM_RETRIES,
@@ -367,6 +433,10 @@ def main(
     artifact_dir: Path | None = None,
     osm_retries: int = DEFAULT_OSM_RETRIES,
     osm_retry_wait: float = DEFAULT_OSM_RETRY_WAIT,
+    period_mode: str = "configured",
+    year: int | None = None,
+    period: str | None = None,
+    today: dt.date | None = None,
 ) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     log = logging.getLogger("openuhi.gallery")
@@ -377,8 +447,27 @@ def main(
         log.error("%s", exc)
         return 1
 
+    as_of = today or dt.date.fromisoformat(_utc_today())
+    prepared = []
+    try:
+        for slug in slugs:
+            city = load_city(slug)
+            if period is not None:
+                selected = resolve_period(
+                    _parse_period(period), mode="configured", today=as_of
+                )
+            else:
+                selected = resolve_period(
+                    city.period, mode=period_mode, year=year, today=as_of
+                )
+            prepared.append((slug, replace(city, period=selected)))
+    except (ValueError, FileNotFoundError) as exc:
+        log.error("%s", exc)
+        return 1
+
     results = load_results(docs_dir)
     updated: list[str] = []
+    backfilled: list[str] = []
     kept: list[str] = []
     failed: list[str] = []
 
@@ -386,21 +475,28 @@ def main(
         (docs_dir / "img").mkdir(parents=True, exist_ok=True)
         (docs_dir / "maps").mkdir(parents=True, exist_ok=True)
 
-    for slug in slugs:
+    for slug, city in prepared:
         previous = results.get(slug)
         status, stats, out = process_city(
             slug,
             previous,
             out_dir=out_dir,
+            city=city,
             osm_retries=osm_retries,
             osm_retry_wait=osm_retry_wait,
             log=log,
         )
         if status == "updated" and stats is not None and out is not None:
-            updated.append(slug)
             if artifact_dir is not None:
+                updated.append(slug)
                 _write_artifact(artifact_dir, slug, status, stats, out)
+            elif _is_older_period(stats, previous):
+                # Backfill: conserva mapas, results.json y README; solo añade la fila histórica.
+                record_result(docs_dir, slug, stats, previous)
+                backfilled.append(slug)
+                log.info("[%s] backfill (período anterior): solo serie temporal", slug)
             else:
+                updated.append(slug)
                 shutil.copy(out / "map.png", docs_dir / "img" / f"{slug}.png")
                 shutil.copy(out / "map.html", docs_dir / "maps" / f"{slug}.html")
                 results[slug] = stats
@@ -416,7 +512,13 @@ def main(
         write_results(docs_dir, results)
         sync_readmes(docs_dir.parent, results)
 
-    log.info("Resumen: updated=%s kept=%s failed=%s", updated, kept, failed)
+    log.info(
+        "Resumen: updated=%s backfilled=%s kept=%s failed=%s",
+        updated,
+        backfilled,
+        kept,
+        failed,
+    )
     return 1 if failed else 0
 
 
@@ -435,6 +537,32 @@ def cli(argv: list[str] | None = None) -> int:
         print(json.dumps(slugs))
         return 0
 
+    if args.plan_json:
+        raw = args.cities or os.environ.get("CITIES_INPUT", "").split()
+        mode = args.period_mode or "configured"
+        as_of = dt.date.fromisoformat(_utc_today())
+        try:
+            slugs = resolve_cities(raw)
+            plan = []
+            for slug in slugs:
+                if args.period is not None:
+                    selected = resolve_period(
+                        _parse_period(args.period), mode="configured", today=as_of
+                    )
+                else:
+                    selected = resolve_period(
+                        load_city_period(slug),
+                        mode=mode,
+                        year=args.year,
+                        today=as_of,
+                    )
+                plan.append({"city": slug, "period": selected.stac})
+        except (ValueError, FileNotFoundError) as exc:
+            log.error("%s", exc)
+            return 1
+        print(json.dumps(plan))
+        return 0
+
     if args.merge_from is not None:
         merge_artifacts(args.merge_from, args.docs_dir, log)
         return 0
@@ -446,6 +574,9 @@ def cli(argv: list[str] | None = None) -> int:
         artifact_dir=args.artifact_dir,
         osm_retries=args.osm_retries,
         osm_retry_wait=args.osm_retry_wait,
+        period_mode=args.period_mode or "configured",
+        year=args.year,
+        period=args.period,
     )
 
 

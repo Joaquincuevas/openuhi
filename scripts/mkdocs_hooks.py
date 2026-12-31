@@ -6,7 +6,10 @@ El texto se arma con funciones puras; ``mkdocs`` solo se importa dentro del hook
 
 from __future__ import annotations
 
+import csv
+import datetime as dt
 import json
+import math
 from html import escape
 from pathlib import Path
 
@@ -121,6 +124,16 @@ TEXTS = {
         "add_city": "[Add your city]({add_city})",
         "switch": "Read this page in English",
         "others": "Other published cities",
+        "trend": "Trend over time",
+        "trend_single": "One period recorded ({period}); the trend will appear after another period.",
+        "trend_chart_title": "Mean urban surface heat island over time (°C)",
+        "trend_reference_changed": (
+            "Reference method changed between periods ({methods}); compare values with care."
+        ),
+        "trend_download": "Download data (CSV)",
+        "trend_more": "City page and time series",
+        "uhi_p95": "95th percentile surface heat island (°C)",
+        "reference_method": "Reference method",
     },
     "es": {
         "dir": "es/ciudades",
@@ -231,8 +244,31 @@ TEXTS = {
         "add_city": "[Agrega tu ciudad (en inglés)]({add_city})",
         "switch": "Leer esta página en español",
         "others": "Otras ciudades publicadas",
+        "trend": "Evolución en el tiempo",
+        "trend_single": (
+            "Hay un período registrado ({period}); la tendencia aparecerá después de otro período."
+        ),
+        "trend_chart_title": "Isla de calor superficial urbana media en el tiempo (°C)",
+        "trend_reference_changed": (
+            "El método de referencia cambió entre períodos ({methods}); "
+            "compara los valores con cuidado."
+        ),
+        "trend_download": "Descargar datos (CSV)",
+        "trend_more": "Página de la ciudad y serie temporal",
+        "uhi_p95": "Percentil 95 de isla de calor superficial (°C)",
+        "reference_method": "Método de referencia",
     },
 }
+
+TREND_COLUMNS = (
+    "period",
+    "uhi_urban_mean_c",
+    "uhi_p95_c",
+    "n_hotspots",
+    "hotspot_area_km2",
+    "n_landsat_scenes",
+    "reference_method",
+)
 
 
 def _city_meta(root: Path, slug: str) -> dict:
@@ -267,6 +303,233 @@ def _hundreds(value, t: dict) -> str:
     rounded = int(round(value, -2))
     sep = "." if t["decimal"] == "," else ","
     return f"{rounded:,}".replace(",", sep)
+
+
+def _period_bounds(value: str | None) -> tuple[dt.date, dt.date] | None:
+    if not isinstance(value, str) or value.count("/") != 1:
+        return None
+    start_text, end_text = value.split("/")
+    try:
+        start = dt.date.fromisoformat(start_text)
+        end = dt.date.fromisoformat(end_text)
+    except ValueError:
+        return None
+    if end < start:
+        return None
+    return start, end
+
+
+def _finite_number(value) -> float | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        number = float(text)
+    except ValueError:
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _read_timeseries(path: Path) -> list[dict[str, str]]:
+    """Lee el CSV directamente (sin importar ``openuhi``) y devuelve las filas ordenadas."""
+    if not path.exists():
+        return []
+    try:
+        with path.open("r", encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle)
+            if tuple(reader.fieldnames or ()) != TREND_COLUMNS:
+                return []
+            rows = []
+            for raw in reader:
+                if any(raw.get(column) is None for column in TREND_COLUMNS):
+                    continue
+                rows.append({column: (raw.get(column) or "").strip() for column in TREND_COLUMNS})
+    except (OSError, UnicodeDecodeError, csv.Error):
+        return []
+
+    def sort_key(row: dict[str, str]):
+        bounds = _period_bounds(row.get("period"))
+        return (bounds is None, bounds or (dt.date.min, dt.date.min))
+
+    return sorted(rows, key=sort_key)
+
+
+def _city_timeseries(root: Path, slug: str) -> list[dict[str, str]]:
+    return _read_timeseries(root / "docs" / "timeseries" / f"{slug}.csv")
+
+
+def _trend_cell(row: dict[str, str], column: str, t: dict) -> str:
+    value = row.get(column, "")
+    if value is None or not str(value).strip():
+        return t["missing"]
+    return _number(value, t)
+
+
+def _trend_svg(rows: list[dict[str, str]], t: dict, *, compact: bool = False) -> str:
+    width, height = (300, 120) if compact else (480, 200)
+    if compact:
+        left, right, top, bottom = 42, 12, 12, 24
+        font = 9
+    else:
+        left, right, top, bottom = 56, 16, 18, 30
+        font = 10
+    plot_w = width - left - right
+    plot_h = height - top - bottom
+
+    points: list[tuple[dt.date, float | None]] = []
+    for row in rows:
+        bounds = _period_bounds(row.get("period"))
+        if bounds is None:
+            continue
+        points.append((bounds[0], _finite_number(row.get("uhi_urban_mean_c"))))
+    if not points:
+        return ""
+
+    min_day = min(day for day, _ in points)
+    max_day = max(day for day, _ in points)
+    span = (max_day - min_day).days
+
+    values = [value for _, value in points if value is not None]
+    if values:
+        y_min, y_max = min(values), max(values)
+        if y_min == y_max:
+            padding = max(1.0, abs(y_min) * 0.1)
+        else:
+            padding = (y_max - y_min) * 0.15
+        y_min -= padding
+        y_max += padding
+    else:
+        y_min, y_max = 0.0, 1.0
+
+    def x_for(day: dt.date) -> float:
+        if not span:
+            return left + plot_w / 2
+        return left + (day - min_day).days / span * plot_w
+
+    def y_for(value: float) -> float:
+        return top + (y_max - value) / (y_max - y_min) * plot_h
+
+    segments: list[list[tuple[float, float]]] = []
+    current: list[tuple[float, float]] = []
+    for day, value in points:
+        if value is None:
+            if current:
+                segments.append(current)
+                current = []
+        else:
+            current.append((x_for(day), y_for(value)))
+    if current:
+        segments.append(current)
+
+    title = escape(t["trend_chart_title"])
+    parts = [
+        (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+            f'role="img" aria-label="{title}" '
+            f'style="max-width: {width}px; width: 100%; height: auto;">'
+        ),
+        f"<title>{title}</title>",
+        (
+            f'<line x1="{left}" y1="{top}" x2="{left}" y2="{top + plot_h}" '
+            'stroke="currentColor" stroke-width="1" opacity="0.35"/>'
+        ),
+        (
+            f'<line x1="{left}" y1="{top + plot_h}" x2="{left + plot_w}" '
+            f'y2="{top + plot_h}" stroke="currentColor" stroke-width="1" opacity="0.35"/>'
+        ),
+    ]
+    for value, y_pos in ((y_max, top), (y_min, top + plot_h)):
+        label = escape(_number(round(value, 1), t))
+        parts.append(
+            f'<text x="{left - 6}" y="{y_pos + 3:.1f}" text-anchor="end" '
+            f'font-size="{font}" fill="currentColor">{label}</text>'
+        )
+    for day, x_pos, anchor in (
+        (min_day, left, "start"),
+        (max_day, left + plot_w, "end"),
+    ):
+        parts.append(
+            f'<text x="{x_pos:.1f}" y="{height - 6}" text-anchor="{anchor}" '
+            f'font-size="{font}" fill="currentColor">{escape(day.isoformat())}</text>'
+        )
+    stroke_width = 1.5 if compact else 2
+    radius = 2 if compact else 3
+    for segment in segments:
+        if len(segment) >= 2:
+            d = "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in segment)
+            parts.append(
+                f'<path d="{d}" fill="none" stroke="currentColor" '
+                f'stroke-width="{stroke_width}" stroke-linejoin="round" stroke-linecap="round"/>'
+            )
+        for x, y in segment:
+            parts.append(
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{radius}" fill="currentColor"/>'
+            )
+    parts.append("</svg>")
+    return "\n".join(parts)
+
+
+def trend(
+    rows: list[dict[str, str]],
+    lang: str,
+    *,
+    csv_link: str | None = None,
+    compact: bool = False,
+) -> str:
+    """Markdown puro con la tendencia de una ciudad a partir de las filas del CSV."""
+    t = TEXTS[lang]
+    rows = list(rows)
+    if not rows:
+        return ""
+    if len(rows) == 1:
+        period = rows[0].get("period") or t["missing"]
+        return t["trend_single"].format(period=period)
+
+    svg = _trend_svg(rows, t, compact=compact)
+    if compact:
+        return svg
+
+    lines: list[str] = [f"## {t['trend']}", ""]
+    if svg:
+        lines += [svg, ""]
+
+    methods: list[str] = []
+    for row in rows:
+        method = (row.get("reference_method") or "").strip()
+        if method and method not in methods:
+            methods.append(method)
+    if len(methods) > 1:
+        lines += [
+            f"**{t['trend_reference_changed'].format(methods=', '.join(methods))}**",
+            "",
+        ]
+
+    headers = [
+        t["period"],
+        t["urban_mean"],
+        t["uhi_p95"],
+        t["n_hotspots"],
+        t["area_km2"],
+        t["scenes"],
+        t["reference_method"],
+    ]
+    lines += [f"| {' | '.join(headers)} |", "|---|---:|---:|---:|---:|---:|---|"]
+    for row in rows:
+        cells = [
+            row.get("period") or t["missing"],
+            _trend_cell(row, "uhi_urban_mean_c", t),
+            _trend_cell(row, "uhi_p95_c", t),
+            _trend_cell(row, "n_hotspots", t),
+            _trend_cell(row, "hotspot_area_km2", t),
+            _trend_cell(row, "n_landsat_scenes", t),
+            row.get("reference_method") or t["missing"],
+        ]
+        lines.append(f"| {' | '.join(cells)} |")
+    if csv_link:
+        lines += ["", f"[{t['trend_download']}]({csv_link}){{ download }}"]
+    return "\n".join(lines)
 
 
 def _dataset(page: dict, stats: dict, meta: dict, site_url: str, lang: str) -> dict:
@@ -403,6 +666,12 @@ def city_page(
     if pop_exposed is not None:
         lines += ["", t["pop_note"].format(**links)]
 
+    history = _city_timeseries(root, slug)
+    if history:
+        rendered = trend(history, lang, csv_link=f"{docs}timeseries/{slug}.csv")
+        if rendered:
+            lines += ["", rendered]
+
     how = [item.format(**links) for item in t["how_items"]]
     analysis = meta.get("analysis") or {}
     if analysis.get("grid_size"):
@@ -478,8 +747,9 @@ def on_post_page(output: str, page, **_) -> str:
     return output.replace(old, f'<html lang="{lang}"', 1)
 
 
-def _gallery() -> str:
-    results = json.loads((ROOT / "docs" / "results.json").read_text(encoding="utf-8"))
+def _gallery(root: Path | None = None) -> str:
+    root = root or ROOT
+    results = json.loads((root / "docs" / "results.json").read_text(encoding="utf-8"))
     ranked = sorted(results.items(), key=lambda kv: -(kv[1].get("uhi_urban_mean_c") or 0))
     lines = [
         "| City | Mean urban SUHI (°C) | Hotspot cells | On open land | Hotspot area (km²) | Config |",
@@ -492,7 +762,7 @@ def _gallery() -> str:
             f"| {s.get('hotspot_area_km2', '–')} | [YAML]({REPO}/src/openuhi/cities/{slug}.yaml) |"
         )
     for slug, s in ranked:
-        if not (ROOT / "docs" / "maps" / f"{slug}.html").exists():
+        if not (root / "docs" / "maps" / f"{slug}.html").exists():
             continue
         start, end = s["period"].split("/")
         period = (
@@ -504,6 +774,12 @@ def _gallery() -> str:
             f'title="Heat island map of {s["city"]}"></iframe>'
         )
         lines += ["", f"## {s['city']} {{ #{slug} }}", "", period, "", iframe]
+        history = _city_timeseries(root, slug)
+        if history:
+            chart = trend(history, "en", compact=True)
+            if chart:
+                lines += ["", chart]
+            lines += ["", f"[{TEXTS['en']['trend_more']}](cities/{slug}.md)"]
     return "\n".join(lines)
 
 

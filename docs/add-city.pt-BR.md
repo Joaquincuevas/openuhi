@@ -46,7 +46,9 @@ e copie as coordenadas no formato CSV. Uma área de 0,2° × 0,2° é suficiente
 da linha do Equador e `EPSG:327<zone>` ao sul.
 
 **Período.** Use o verão local, de dezembro a março no hemisfério sul e de junho a agosto
-em grande parte do hemisfério norte. Nos trópicos, use a estação seca.
+em grande parte do hemisfério norte. Nos trópicos, use a estação seca. O fluxo de trabalho Gallery
+mantém essa janela sazonal, desloca-a em anos completos e analisa sua ocorrência concluída mais
+recente (espera sete dias após o término pelos dados); o YAML não é alterado.
 
 **Referência.** A opção padrão, `green`, usa áreas de vegetação densa para a comparação
 (o valor padrão de `ndvi_min` é 0,5). Para cidades desérticas, prefira `percentile`,

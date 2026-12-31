@@ -46,7 +46,10 @@ y copia las coordenadas en formato CSV. Para empezar basta un área de 0,2° × 
 del ecuador y `EPSG:327<zone>` al sur.
 
 **Período.** Usa el verano local, de diciembre a marzo en el hemisferio sur y de junio a agosto
-en gran parte del hemisferio norte. En los trópicos, usa la estación seca.
+en gran parte del hemisferio norte. En los trópicos, usa la estación seca. El flujo de trabajo
+Gallery conserva esta ventana estacional, la desplaza por años completos y analiza su ocurrencia
+terminada más reciente (espera siete días después del término para tener los datos); el YAML no se
+modifica.
 
 **Referencia.** La opción predeterminada, `green`, compara cada lugar con zonas de vegetación densa
 (`ndvi_min` vale 0,5 por defecto). Para ciudades desérticas conviene `percentile`, que usa como

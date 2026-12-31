@@ -101,3 +101,158 @@ def test_page_gives_the_real_cell_size(tmp_path, asked, real, k):
 @pytest.mark.parametrize(("lang", "text"), [("en", "Areas with no colour have no valid data"), ("es", "Las zonas sin color no tienen datos válidos")])
 def test_city_page_explains_blank_areas(lang, text):
     assert text in hooks.city_page("nueva", {"city": "Nueva"}, {}, lang, ROOT, SITE)
+
+
+_TREND_HEADER = (
+    "period,uhi_urban_mean_c,uhi_p95_c,n_hotspots,hotspot_area_km2,"
+    "n_landsat_scenes,reference_method\n"
+)
+
+
+def _write_history(root: Path, slug: str, rows: str) -> Path:
+    path = root / "docs" / "timeseries" / f"{slug}.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_TREND_HEADER + rows, encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(
+    ("lang", "note"),
+    [
+        ("en", "One period recorded (2024-12-01/2025-03-15); the trend will appear after another period."),
+        ("es", "Hay un período registrado (2024-12-01/2025-03-15); la tendencia aparecerá después de otro período."),
+    ],
+)
+def test_city_page_without_csv_has_no_trend_and_one_period_shows_note(tmp_path, lang, note):
+    stats = {"city": "Nueva", "period": "2024-12-01/2025-03-15"}
+    page = hooks.city_page("nueva", stats, {}, lang, tmp_path, SITE)
+    assert note not in page
+    assert "<svg" not in page
+    assert "Trend over time" not in page and "Evolución en el tiempo" not in page
+
+    _write_history(
+        tmp_path,
+        "nueva",
+        "2024-12-01/2025-03-15,4.20,8.14,10,1.50,8,green\n",
+    )
+    page = hooks.city_page("nueva", stats, {}, lang, tmp_path, SITE)
+    assert note in page
+    assert "<svg" not in page
+    assert ("| Reference method |" not in page and "| Método de referencia |" not in page)
+
+
+@pytest.mark.parametrize(
+    ("lang", "heading", "download", "warning"),
+    [
+        ("en", "## Trend over time", "Download data (CSV)", "Reference method changed between periods"),
+        ("es", "## Evolución en el tiempo", "Descargar datos (CSV)", "El método de referencia cambió entre períodos"),
+    ],
+)
+def test_city_page_with_several_periods_renders_chart_table_warning_and_csv_link(
+    tmp_path, lang, heading, download, warning
+):
+    _write_history(
+        tmp_path,
+        "nueva",
+        "2024-12-01/2025-03-15,4.20,8.14,10,1.50,8,green\n"
+        "2025-12-01/2026-03-15,5.80,9.10,12,2.25,9,percentile\n",
+    )
+    page = hooks.city_page(
+        "nueva",
+        {"city": "Nueva", "period": "2025-12-01/2026-03-15"},
+        {},
+        lang,
+        tmp_path,
+        SITE,
+    )
+    assert heading in page
+    assert "<svg" in page
+    assert 'role="img"' in page
+    assert "<title>" in page
+    assert "currentColor" in page
+    assert "2024-12-01/2025-03-15" in page
+    assert "2025-12-01/2026-03-15" in page
+    assert ("4.20" if lang == "en" else "4,20") in page
+    assert ("5.80" if lang == "en" else "5,80") in page
+    assert ("1.50" if lang == "en" else "1,50") in page
+    assert ("2.25" if lang == "en" else "2,25") in page
+    assert warning in page
+    assert download in page
+    expected_link = (
+        "../timeseries/nueva.csv" if lang == "en" else "../../timeseries/nueva.csv"
+    )
+    assert expected_link in page
+    figures = "## Figures" if lang == "en" else "## Cifras"
+    assert page.index(heading) > page.index(figures)
+
+
+def test_trend_breaks_line_on_missing_values_and_omits_warning_when_method_stable(tmp_path):
+    _write_history(
+        tmp_path,
+        "nueva",
+        "2020-12-01/2021-03-15,4.00,8.00,10,1.00,8,green\n"
+        "2021-12-01/2022-03-15,4.50,8.20,11,1.20,8,green\n"
+        "2022-12-01/2023-03-15,,,,,8,green\n"
+        "2023-12-01/2024-03-15,5.00,8.40,12,1.30,8,green\n"
+        "2024-12-01/2025-03-15,5.50,8.60,13,1.40,8,green\n",
+    )
+    page = hooks.city_page(
+        "nueva", {"city": "Nueva"}, {}, "en", tmp_path, SITE
+    )
+    assert page.count("<path ") == 2
+    assert "nan" not in page.lower()
+    assert "Reference method changed" not in page
+
+
+def test_gallery_shows_compact_chart_and_link_but_not_full_table(tmp_path):
+    docs = tmp_path / "docs"
+    (docs / "maps").mkdir(parents=True)
+    (docs / "maps" / "nueva.html").write_text("<html></html>", encoding="utf-8")
+    (docs / "results.json").write_text(
+        json.dumps(
+            {
+                "nueva": {
+                    "city": "Nueva",
+                    "period": "2025-12-01/2026-03-15",
+                    "uhi_urban_mean_c": 5.8,
+                    "n_hotspots": 12,
+                    "hotspot_area_km2": 2.25,
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    _write_history(
+        tmp_path,
+        "nueva",
+        "2024-12-01/2025-03-15,4.20,8.14,10,1.50,8,green\n"
+        "2025-12-01/2026-03-15,5.80,9.10,12,2.25,9,green\n",
+    )
+    gallery = hooks._gallery(tmp_path)
+    assert "<svg" in gallery
+    assert "cities/nueva.md" in gallery
+    assert "City page and time series" in gallery
+    assert "| Period |" not in gallery
+    assert "Download data" not in gallery
+
+
+def test_gallery_single_period_note_and_missing_csv_are_quiet(tmp_path):
+    docs = tmp_path / "docs"
+    (docs / "maps").mkdir(parents=True)
+    (docs / "maps" / "nueva.html").write_text("<html></html>", encoding="utf-8")
+    (docs / "results.json").write_text(
+        json.dumps({"nueva": {"city": "Nueva", "period": "2024-12-01/2025-03-15"}}),
+        encoding="utf-8",
+    )
+    gallery = hooks._gallery(tmp_path)
+    assert "<svg" not in gallery
+    assert "City page and time series" not in gallery
+
+    _write_history(
+        tmp_path,
+        "nueva",
+        "2024-12-01/2025-03-15,4.20,8.14,10,1.50,8,green\n",
+    )
+    gallery = hooks._gallery(tmp_path)
+    assert "One period recorded (2024-12-01/2025-03-15)" in gallery
+    assert "City page and time series" in gallery

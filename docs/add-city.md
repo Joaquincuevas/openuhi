@@ -68,7 +68,9 @@ the CSV format. Start small: a 0.2° × 0.2° box is plenty.
 `EPSG:327<zone>` south of it.
 
 **Period.** Use the local summer: December to March in the southern hemisphere, June to August in much
-of the northern one. In the tropics, use the dry season.
+of the northern one. In the tropics, use the dry season. The Gallery workflow keeps this seasonal
+window, shifts it forward by whole years and analyzes its most recent completed occurrence (waiting
+seven days after it ends for data); the YAML itself is not rewritten.
 
 **Reference.** `green` (default) compares against dense vegetation (`ndvi_min`, 0.5 by default).
 `percentile` compares against a cool percentile of the whole scene and suits desert cities.

@@ -9,6 +9,12 @@ from Landsat 8/9 summer imagery. Red is hotter than the reference; outlines mark
 significant hotspots (Getis-Ord Gi\*). A dashed outline is a hot area on open
 land, such as a runway or a cargo yard.
 
+The Gallery workflow runs on the first day of each month. For each city it analyzes the most recent
+completed occurrence of that city's own seasonal window, waiting seven days after the window ends.
+Manual runs can backfill an older period with `period_mode=year`; older backfills only add a row to
+`docs/timeseries/<slug>.csv` and keep the current maps and tables unchanged. Cities with at least two
+recorded periods show a trend chart and table on their city page.
+
 Click a map, or search an address, to read the surface temperature there and share a link to that place. It is the
 temperature of roofs and ground, not of the air. The search sends the text you type to
 [OpenStreetMap's Nominatim](https://nominatim.org/), only when you press Search.
