@@ -536,6 +536,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#chilean-air-temperatures-from-sinca" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chilean air temperatures from SINCA
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-a-connector" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -743,6 +754,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#chilean-air-temperatures-from-sinca" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chilean air temperatures from SINCA
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-a-connector" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -816,6 +838,11 @@ temperature.</p>
 <td>None</td>
 </tr>
 <tr>
+<td><code>sinca</code></td>
+<td>SINCA/MMA (Chile), local hourly air temperature CSV</td>
+<td>None</td>
+</tr>
+<tr>
 <td><code>smn</code></td>
 <td>Servicio Meteorológico Nacional (Argentina; recent data only, since July 2026)</td>
 <td>None</td>
@@ -836,6 +863,28 @@ temperature.</p>
 The connector warns and skips records before 10 August 2026 at midnight in
 Bogotá (05:00 UTC). A request entirely before that point returns no observations.
 For a period crossing that date, station averages cover only the available later readings.</p>
+<h2 id="chilean-air-temperatures-from-sinca">Chilean air temperatures from SINCA</h2>
+<p>Download an hourly air temperature series in °C from <a href="https://sinca.mma.gob.cl/">SINCA, Chile's Ministry of the
+Environment (MMA)</a>. Keep the CSV on your computer. The connector
+reads it locally and needs no credentials.</p>
+<p>For a file without coordinates, supply the station code and location in <code>options</code>.
+This example uses a fictional station.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">stations</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">connector</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sinca</span>
+<span class="w">    </span><span class="nt">options</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">data/sinca.csv</span>
+<span class="w">      </span><span class="nt">station_id</span><span class="p">:</span><span class="w"> </span><span class="s">"007"</span>
+<span class="w">      </span><span class="nt">lat</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-33.5</span>
+<span class="w">      </span><span class="nt">lon</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-70.5</span>
+</code></pre></div>
+<p>If the CSV already contains <code>station_id</code>, <code>lat</code> and <code>lon</code>, only <code>path</code> is required.
+The optional <code>name</code> column supplies the map label.</p>
+<p>Use a semicolon-separated file with decimal commas, <code>FECHA (YYMMDD)</code> and <code>HORA (HHMM)</code>.
+The connector recognizes <code>Temperatura</code>, <code>Temperatura (°C)</code> or an unnamed third column
+after the date and time. If your file uses another heading, set <code>temperature_column</code>
+to that heading in <code>options</code>. Check that it contains air temperature before importing it.</p>
+<p>The connector assumes a fixed UTC−04:00 clock year-round. It converts observations to UTC
+before filtering by date, so a reading at 20:00 falls on the next UTC day.</p>
 <h2 id="write-a-connector">Write a connector</h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openuhi.connectors</span><span class="w"> </span><span class="kn">import</span> <span class="n">StationConnector</span><span class="p">,</span> <span class="n">register</span>
 
