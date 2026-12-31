@@ -2,9 +2,11 @@
 
 The public Socrata endpoint https://www.datos.gov.co/resource/sbwg-7ju4.json
 returns JSON arrays. Light use needs no account or token and can be throttled.
-Use the hourly series (0068) to avoid counting overlapping high-frequency
-GPRS observations (0071) at the same station. We assume floating timestamps
-are Bogotá local time and select complete UTC days.
+Use the nominally hourly series (0068) to avoid counting overlapping GPRS
+observations (0071) at the same station. We assume floating timestamps are
+Bogotá local time and select complete UTC days. Keep the reported times,
+including occasional sub-hourly observations. Count exact repeats once
+and omit conflicting observations for the same station and instant.
 
 IDEAM publishes Temperatura Ambiente del Aire at https://www.datos.gov.co/d/sbwg-7ju4.
 The data are CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
@@ -31,7 +33,7 @@ _OUTPUT_COLUMNS = ["station_id", "name", "lat", "lon", "time", "air_temp_c"]
 
 
 def parse_observations(payload: Iterable[dict]) -> pd.DataFrame:
-    """Convert IDEAM observations to hourly temperatures with UTC timestamps."""
+    """Convert IDEAM observations to air temperatures with UTC timestamps."""
     bogota = ZoneInfo("America/Bogota")
     rows = []
     for obs in payload:
@@ -105,4 +107,7 @@ class IDEAMConnector(StationConnector):
         )
         gdf = self.to_standard(parse_observations(_observations(where)))
         dates = gdf.time.dt.date
-        return clip_bbox(gdf[(dates >= start) & (dates <= end)], bbox).reset_index(drop=True)
+        selected = clip_bbox(gdf[(dates >= start) & (dates <= end)], bbox)
+        # Repeated records can span pages. Don't choose between conflicting readings.
+        unique = selected.drop_duplicates()
+        return unique.drop_duplicates(["station_id", "time"], keep=False, ignore_index=True)

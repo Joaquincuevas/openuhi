@@ -1753,3 +1753,30 @@ def test_ideam_fetch_propagates_later_page_error(monkeypatch):
     monkeypatch.setattr("openuhi.connectors.ideam.PAGE_SIZE", 1)
     with pytest.raises(requests.HTTPError, match="429"):
         connectors.get("ideam").fetch(IDEAM_BBOX, IDEAM_DAY, IDEAM_DAY)
+
+
+def test_ideam_fetch_repeated_timestamps(monkeypatch):
+    # The same station and instant can recur, even across a page boundary.
+    later = dict(IDEAM_ROW, fechaobservacion="2026-01-01T01:00:00Z")
+    other = dict(IDEAM_ROW, codigoestacion="0000112234")
+    pages = iter(
+        [
+            [IDEAM_ROW, IDEAM_ROW, other, later],
+            [
+                later,
+                dict(later, valorobservado="3"),
+                dict(later, fechaobservacion="2026-01-01T01:10:00Z"),
+            ],
+        ]
+    )
+    monkeypatch.setattr("requests.get", lambda *a, **kw: FakeResponse(next(pages)))
+    monkeypatch.setattr("openuhi.connectors.ideam.PAGE_SIZE", 4)
+    result = connectors.get("ideam").fetch(IDEAM_BBOX, IDEAM_DAY, IDEAM_DAY)
+
+    # Count exact repeats once. Omit the disputed reading, keeping distinct instants.
+    assert result.station_id.tolist() == ["0000112233", "0000112234", "0000112233"]
+    assert result.time.tolist() == [
+        pd.Timestamp("2026-01-01T00:00:00Z"),
+        pd.Timestamp("2026-01-01T00:00:00Z"),
+        pd.Timestamp("2026-01-01T01:10:00Z"),
+    ]
