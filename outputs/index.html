@@ -892,13 +892,13 @@
 </tr>
 <tr>
 <td><code>green_frac_hotspots</code></td>
-<td>fraction (0–1)</td>
-<td><strong>OpenStreetMap only:</strong> Mean <code>green_frac</code> across hotspot cells (when <code>green_frac</code> is present and at least one hotspot exists).</td>
+<td>fraction (0–1) or <code>null</code></td>
+<td><strong>OpenStreetMap only:</strong> Mean <code>green_frac</code> across hotspot cells (when <code>green_frac</code> is present and at least one hotspot exists; <code>null</code> if those cells have no finite <code>green_frac</code>).</td>
 </tr>
 <tr>
 <td><code>green_frac_rest_urban</code></td>
-<td>fraction (0–1)</td>
-<td><strong>OpenStreetMap only:</strong> Mean <code>green_frac</code> across urban non-hotspot cells (when <code>green_frac</code> is present and at least one hotspot exists).</td>
+<td>fraction (0–1) or <code>null</code></td>
+<td><strong>OpenStreetMap only:</strong> Mean <code>green_frac</code> across urban non-hotspot cells (when <code>green_frac</code> is present and at least one hotspot exists; <code>null</code> when there are no such cells to average, e.g. every urban cell is a hotspot, or all their <code>green_frac</code> values are missing).</td>
 </tr>
 <tr>
 <td><code>pop_total</code></td>
