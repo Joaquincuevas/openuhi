@@ -3,6 +3,7 @@ import io
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from importlib.metadata import version
 from pathlib import Path
 
@@ -254,6 +255,57 @@ def test_run_batch_continues_after_city_failure(
     assert captured.out == "".join(
         json.dumps(stats, indent=2, ensure_ascii=False) + "\n" for stats in expected_stats
     )
+
+
+@pytest.mark.parametrize(("grid_size", "effective"), [(100, 90), (250, 240), (None, None)])
+def test_run_grid_size_override(monkeypatch, tmp_path, capsys, grid_size, effective):
+    """La opción modifica solo la malla y comunica el tamaño efectivo en metros."""
+    original = load_city("valparaiso")
+    assert original.analysis.grid_size == 200
+    assert original.analysis.resolution == 30
+    processed = []
+
+    def fake_run(city, **kwargs):
+        processed.append(city)
+        return _FakeResult()
+
+    monkeypatch.setattr(cli, "load_city", lambda slug: original)
+    monkeypatch.setattr(pipeline, "run", fake_run)
+    args = ["run", "valparaiso", "-o", str(tmp_path)]
+    if grid_size is not None:
+        args += ["--grid-size", str(grid_size)]
+
+    assert cli.main(args) == 0
+
+    expected = original if grid_size is None else replace(
+        original, analysis=replace(original.analysis, grid_size=grid_size)
+    )
+    assert processed == [expected]
+    assert original.analysis.grid_size == 200
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == _FakeResult().stats
+    assert f"Results in {tmp_path}" in captured.err
+    if effective is None:
+        assert captured.err == f"Results in {tmp_path}\n"
+    else:
+        assert f"agregación efectiva: {effective} m" in captured.err
+
+
+@pytest.mark.parametrize("grid_size", [0, -1])
+def test_run_grid_size_rejects_nonpositive(monkeypatch, capsys, grid_size):
+    """Un tamaño no positivo se rechaza sin iniciar el procesamiento."""
+    def fake_run(*args, **kwargs):
+        pytest.fail("No se debe iniciar el pipeline con una malla no válida")
+
+    monkeypatch.setattr(pipeline, "run", fake_run)
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["run", "valparaiso", "--grid-size", str(grid_size)])
+
+    assert exc.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "--grid-size" in captured.err
 
 
 def test_run_on_cp1252_console(monkeypatch):
