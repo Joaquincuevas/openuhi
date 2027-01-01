@@ -193,6 +193,69 @@ def test_run_map_flags_reach_save(monkeypatch, flags, saved):
     assert result.saved == saved
 
 
+@pytest.mark.parametrize(
+    ("run_errors", "save_errors", "expected_status"),
+    [
+        ((), (), 0),
+        (("santiago",), (), 1),
+        ((), ("santiago",), 1),
+        (("santiago", "valparaiso"), (), 1),
+        (("santiago",), ("valparaiso",), 1),
+    ],
+)
+def test_run_batch_continues_after_city_failure(
+    monkeypatch, tmp_path, capsys, run_errors, save_errors, expected_status
+):
+    slugs = ("santiago", "valparaiso")
+    calls = []
+
+    class BatchResult(_FakeResult):
+        def __init__(self, slug):
+            super().__init__()
+            self.slug = slug
+            self.stats = {"city": slug, "n_hotspots": 1}
+
+        def save(self, out, html=True, png=True):
+            calls.append(("save", self.slug, out, html, png))
+            if self.slug in save_errors:
+                raise OSError("cannot save")
+            super().save(out, html=html, png=png)
+            return Path(out) / self.slug
+
+    def fake_run(city, **kwargs):
+        calls.append(("run", city.slug))
+        if city.slug in run_errors:
+            raise RuntimeError("no scenes")
+        return BatchResult(city.slug)
+
+    monkeypatch.setattr(pipeline, "run", fake_run)
+
+    out = str(tmp_path)
+    assert cli.main(["run", *slugs, "-o", out, "--no-html", "--no-png"]) == expected_status
+
+    captured = capsys.readouterr()
+    expected_calls = []
+    expected_stats = []
+    expected_stderr = []
+    for slug in slugs:
+        expected_calls.append(("run", slug))
+        if slug in run_errors:
+            expected_stderr.append(f"{slug}: no scenes")
+            continue
+        expected_calls.append(("save", slug, out, False, False))
+        if slug in save_errors:
+            expected_stderr.append(f"{slug}: cannot save")
+            continue
+        expected_stats.append({"city": slug, "n_hotspots": 1})
+        expected_stderr.append(f"Results in {tmp_path / slug}")
+
+    assert calls == expected_calls
+    assert captured.err.splitlines() == expected_stderr
+    assert captured.out == "".join(
+        json.dumps(stats, indent=2, ensure_ascii=False) + "\n" for stats in expected_stats
+    )
+
+
 def test_run_on_cp1252_console(monkeypatch):
     """La consola por defecto de Windows no puede codificar caracteres como '→'."""
     buf = io.BytesIO()
