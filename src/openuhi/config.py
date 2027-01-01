@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from dataclasses import MISSING, dataclass, field, fields
 from importlib import resources
 from pathlib import Path
@@ -247,6 +248,11 @@ class CityConfig:
     def __post_init__(self) -> None:
         if self.backend not in ("planetary", "gee"):
             raise ValueError(f"backend inválido: {self.backend!r}. Usa: planetary, gee")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", self.slug):
+            raise ValueError(
+                f"slug inválido: {self.slug!r}. Usa solo letras minúsculas, "
+                "dígitos, '-' y '_' (un nombre de archivo simple)."
+            )
         x0, y0, x1, y1 = self.bbox
         if not (-180 <= x0 < x1 <= 180 and -90 <= y0 < y1 <= 90):
             raise ValueError(f"bbox inválido para {self.slug}: {self.bbox}")
