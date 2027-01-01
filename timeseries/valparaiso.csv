@@ -1,0 +1,3 @@
+period,uhi_urban_mean_c,uhi_p95_c,n_hotspots,hotspot_area_km2,n_landsat_scenes,reference_method
+2024-12-01/2025-03-15,3.33,8.73,206,9.08,15,green
+2025-12-01/2026-03-15,3.04,7.41,234,10.32,12,green
