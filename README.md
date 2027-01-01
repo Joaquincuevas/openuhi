@@ -1,10 +1,9 @@
 <div align="center">
 
-<!-- LOGO: subir docs/img/logo.png y reemplazar este comentario por:
-<img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/logo.png" width="140" alt="OpenUHI logo"/>
--->
-
-# OpenUHI
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/brand/banner-dark.svg"/>
+  <img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/brand/banner-light.svg" width="100%" alt="OpenUHI"/>
+</picture>
 
 **Find your city's urban heat micro-islands.**
 
