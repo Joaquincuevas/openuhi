@@ -10,6 +10,7 @@ import math
 import re
 import sys
 import unicodedata
+from dataclasses import replace
 from importlib.metadata import version
 from pathlib import Path
 
@@ -243,6 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("run", help="Process one or more cities (slug or .yaml path)")
     r.add_argument("cities", nargs="+")
     r.add_argument("-o", "--out", default="output")
+    r.add_argument("--grid-size", type=int, help="Requested grid cell size in meters (positive integer)")
     r.add_argument("--no-osm", action="store_true", help="Skip OpenStreetMap metrics")
     pop = r.add_mutually_exclusive_group()
     pop.add_argument("--population", dest="population", action="store_const", const=True,
@@ -266,6 +268,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="YAML path (default: src/openuhi/cities/<slug>.yaml)")
     nc.add_argument("--force", action="store_true", help="Overwrite the file if it already exists")
     a = p.parse_args(argv)
+    if a.cmd == "run" and a.grid_size is not None and a.grid_size <= 0:
+        r.error("--grid-size debe ser un entero positivo")
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     if a.cmd == "cities":
@@ -322,6 +326,15 @@ def main(argv: list[str] | None = None) -> int:
         exit_code = 0
         for city in cities:
             try:
+                if a.grid_size is not None:
+                    city = replace(city, analysis=replace(city.analysis, grid_size=a.grid_size))
+                    resolution = city.analysis.resolution
+                    effective = max(1, round(a.grid_size / resolution)) * resolution
+                    print(
+                        f"{city.slug}: tamaño de celda solicitado: {a.grid_size} m; "
+                        f"ventana de agregación efectiva: {effective:g} m",
+                        file=sys.stderr,
+                    )
                 res = run(
                     city,
                     with_osm=not a.no_osm,
