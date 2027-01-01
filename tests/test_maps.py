@@ -54,6 +54,22 @@ def test_interactive_map_renders_layers_and_stations(city, rasters):
     assert "Centro: 28.4" in html
 
 
+def test_interactive_map_escapes_station_names_and_hides_missing_temperatures(city, rasters):
+    """El nombre va como texto y una estación sin dato dice `no data` en vez de `nan` (#216)."""
+    lst, ndvi = rasters
+    res = analyze(city, lst, ndvi)
+    stations = gpd.GeoDataFrame(
+        {"station_id": ["S1", "S2"], "name": ["<b>Centro</b>", "Costanera"], "air_temp_c": [28.4, np.nan]},
+        geometry=[Point(-70.65, -33.45), Point(-70.66, -33.46)],
+        crs="EPSG:4326",
+    )
+    html = interactive_map(city, res.uhi, res.cells, stations=stations).get_root().render()
+    assert "&lt;b&gt;Centro&lt;/b&gt;: 28.4" in html
+    assert "<b>Centro</b>" not in html
+    assert "Costanera: no data" in html
+    assert "nan °C" not in html
+
+
 def test_overlay_covers_the_whole_raster(city, rasters):
     """La imagen va de borde a borde de los píxeles, no de centro a centro: si no, el color queda corrido."""
     res = analyze(city, *rasters)

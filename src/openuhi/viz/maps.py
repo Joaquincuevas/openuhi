@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -66,6 +67,21 @@ def _hotspot_layers(cells: gpd.GeoDataFrame, cfg: AnalysisConfig) -> list[tuple[
     ]
 
 
+def _station_tooltip(name: object, temperature: object) -> str:
+    """Nombre de la estación como texto y temperatura legible (#216).
+
+    El nombre llega de un CSV o de una API y se dibuja en el tooltip, así que se escapa:
+    un nombre con HTML se mostraría como código. Una estación sin temperatura dice
+    ``no data`` en vez de ``nan °C``.
+    """
+    label = html.escape("" if name is None else str(name))
+    try:
+        missing = temperature is None or bool(np.isnan(float(temperature)))
+    except (TypeError, ValueError):
+        missing = True
+    return f"{label}: no data" if missing else f"{label}: {float(temperature):.1f} °C"
+
+
 def interactive_map(
     city: CityConfig,
     uhi: xr.DataArray,
@@ -112,7 +128,7 @@ def interactive_map(
         for _, r in stations.to_crs("EPSG:4326").iterrows():
             folium.CircleMarker(
                 [r.geometry.y, r.geometry.x], radius=6, color="#111", fill=True,
-                tooltip=f"{r.get('name', r.get('station_id'))}: {r.get('air_temp_c', float('nan')):.1f} °C",
+                tooltip=_station_tooltip(r.get("name", r.get("station_id")), r.get("air_temp_c")),
             ).add_to(fg)
         fg.add_to(m)
 
