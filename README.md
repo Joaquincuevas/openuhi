@@ -84,17 +84,17 @@ Colab needs a free Google account.
 
 | City | Country | Mean urban SUHI | Hotspot area | Map | Config |
 |---|---|---:|---:|---|---|
-| Belo Horizonte | 🇧🇷 Brazil | 5.29 °C | 38.30 km² | [open](https://joaquincuevas.github.io/openuhi/maps/belo_horizonte.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/belo_horizonte.yaml) |
-| Buenos Aires | 🇦🇷 Argentina | 1.13 °C | 39.63 km² | [open](https://joaquincuevas.github.io/openuhi/maps/buenos_aires.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/buenos_aires.yaml) |
-| Concepción | 🇨🇱 Chile | 9.25 °C | 10.25 km² | [open](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
-| Montevideo | 🇺🇾 Uruguay | 0.93 °C | 19.30 km² | [open](https://joaquincuevas.github.io/openuhi/maps/montevideo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/montevideo.yaml) |
-| Porto Alegre | 🇧🇷 Brazil | 5.83 °C | 30.12 km² | [open](https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/porto-alegre.yaml) |
-| Recife | 🇧🇷 Brazil | 7.94 °C | 22.52 km² | [open](https://joaquincuevas.github.io/openuhi/maps/recife.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/recife.yaml) |
-| Rio de Janeiro | 🇧🇷 Brazil | 7.94 °C | 44.70 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rio_de_janeiro.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rio_de_janeiro.yaml) |
-| Rosario | 🇦🇷 Argentina | 0.65 °C | 15.96 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rosario.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rosario.yaml) |
-| Santiago | 🇨🇱 Chile | 5.05 °C | 80.64 km² | [open](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
-| São Paulo | 🇧🇷 Brazil | 5.78 °C | 154.14 km² | [open](https://joaquincuevas.github.io/openuhi/maps/sao_paulo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/sao_paulo.yaml) |
-| Valparaíso | 🇨🇱 Chile | 3.33 °C | 9.08 km² | [open](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
+| Belo Horizonte | 🇧🇷 Brazil | 4.75 °C | 45.39 km² | [open](https://joaquincuevas.github.io/openuhi/maps/belo_horizonte.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/belo_horizonte.yaml) |
+| Buenos Aires | 🇦🇷 Argentina | 1.11 °C | 46.54 km² | [open](https://joaquincuevas.github.io/openuhi/maps/buenos_aires.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/buenos_aires.yaml) |
+| Concepción | 🇨🇱 Chile | 7.92 °C | 9.73 km² | [open](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
+| Montevideo | 🇺🇾 Uruguay | 2.60 °C | 35.19 km² | [open](https://joaquincuevas.github.io/openuhi/maps/montevideo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/montevideo.yaml) |
+| Porto Alegre | 🇧🇷 Brazil | 6.96 °C | 29.43 km² | [open](https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/porto-alegre.yaml) |
+| Recife | 🇧🇷 Brazil | 7.74 °C | 18.55 km² | [open](https://joaquincuevas.github.io/openuhi/maps/recife.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/recife.yaml) |
+| Rio de Janeiro | 🇧🇷 Brazil | 8.12 °C | 51.84 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rio_de_janeiro.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rio_de_janeiro.yaml) |
+| Rosario | 🇦🇷 Argentina | 1.23 °C | 18.09 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rosario.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rosario.yaml) |
+| Santiago | 🇨🇱 Chile | 3.90 °C | 87.21 km² | [open](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
+| São Paulo | 🇧🇷 Brazil | 5.67 °C | 138.59 km² | [open](https://joaquincuevas.github.io/openuhi/maps/sao_paulo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/sao_paulo.yaml) |
+| Valparaíso | 🇨🇱 Chile | 3.04 °C | 10.32 km² | [open](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
 | **Your city** | 🌎 | | | [add it](#add-your-city-in-5-minutes) | |
 
 <sub>Summer 2024–25, except Belo Horizonte (Aug–Oct 2024) and Recife (Oct 2024–Jan 2025), Landsat 8/9. About half of Concepción is
