@@ -1,0 +1,10 @@
+name: Córdoba
+slug: cordoba
+country: AR
+bbox: [-64.30, -31.50, -64.08, -31.32]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32720
+period: {start: 2024-12-01, end: 2025-03-15}
+max_cloud: 20
+analysis:
+  grid_size: 250
+  reference: {method: green}
