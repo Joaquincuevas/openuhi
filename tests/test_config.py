@@ -176,3 +176,20 @@ def test_night_config_rejects_mixing_terra_and_aqua():
 def test_night_config_rejects_empty_or_unknown_platform(platforms):
     with pytest.raises(ValueError, match="platforms"):
         NightConfig(enabled=True, platforms=platforms)
+
+
+def _city(slug):
+    return {"name": "X", "slug": slug, "country": "AR",
+            "bbox": [-58.5, -34.7, -58.3, -34.5], "crs": "EPSG:32721",
+            "period": {"start": "2025-01-01", "end": "2025-02-01"}}
+
+
+@pytest.mark.parametrize("slug", ["../../evil", "a/b", "", "Bad Slug", "-x", "_x", "a.b"])
+def test_invalid_slug(slug):
+    with pytest.raises(ValueError, match="slug"):
+        CityConfig.from_dict(_city(slug))
+
+
+@pytest.mark.parametrize("slug", ["santiago", "porto-alegre", "rio_de_janeiro", "city2"])
+def test_valid_slug(slug):
+    assert CityConfig.from_dict(_city(slug)).slug == slug
