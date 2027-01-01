@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 import geopandas as gpd
+import numpy as np
 import xarray as xr
 
 from openuhi import connectors
@@ -138,6 +139,11 @@ def analyze(
     """Análisis puro a partir de rásters ya cargados (útil para tests y datos propios)."""
     gap_rmse = lst.attrs.get("gap_rmse_c")
     lst = A.mask_water(lst, ndvi, landcover)
+    if not bool(np.isfinite(lst).any()):
+        raise RuntimeError(
+            f"{city.name}: no valid temperature pixels remain after masking. "
+            "Try a longer period, a higher max_cloud, or a different bbox."
+        )
     uhi = A.uhi_intensity(lst, ndvi, city.analysis.reference)
     cells = A.grid_cells(lst, ndvi, uhi, city.analysis, city.crs, landcover, estimated)
     if with_osm:
