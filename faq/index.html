@@ -949,8 +949,8 @@
 <p>OpenUHI uses the Getis-Ord Gi* statistic over urban grid cells. Cells meeting the configured hotspot threshold are identified as hotspots. OpenStreetMap and optional population data help distinguish built-up areas from open land.</p>
 <p>See <a href="../methodology/#5-micro-islands-getis-ord-gi">Micro-islands: Getis-Ord Gi*</a> and <a href="../methodology/#6-urban-context">Urban context</a>.</p>
 <h2 id="6-does-openuhi-measure-air-temperature-or-nighttime-heat">6. Does OpenUHI measure air temperature or nighttime heat?</h2>
-<p>No. OpenUHI measures land surface temperature from late-morning Landsat observations. It does not directly measure the air temperature people breathe or capture nighttime heat patterns.</p>
-<p>See <a href="../methodology/#8-validation-against-station-air-temperature">Validation against station air temperature</a> and <a href="../methodology/#limitations">Limitations</a>.</p>
+<p>Not by default. OpenUHI measures land surface temperature from late-morning Landsat observations; it does not directly measure the air temperature people breathe. An optional night-time layer (off by default) maps MODIS night LST at ~1 km native resolution (Aqua ~01:30 by default, Terra ~22:30 optionally) to show a neighbourhood-scale night-time surface heat island. It is still surface temperature, not air temperature.</p>
+<p>See <a href="../methodology/#9-night-time-surface-heat-island-optional">Night-time surface heat island</a>, <a href="../methodology/#8-validation-against-station-air-temperature">Validation against station air temperature</a> and <a href="../methodology/#limitations">Limitations</a>.</p>
 <h2 id="7-can-openuhi-estimate-population-exposure">7. Can OpenUHI estimate population exposure?</h2>
 <p>Yes. When population data is enabled, OpenUHI uses WorldPop estimates to calculate population per grid cell and report estimated residents in hotspot areas.</p>
 <p>See <a href="../methodology/#7-population-exposure">Population exposure</a>.</p>

@@ -862,6 +862,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.night_reference_temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        night_reference_temperature
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.night_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        night_summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#openuhi.analysis.uhi.reference_temperature" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -888,6 +910,17 @@
     <span class="md-ellipsis">
       
         uhi_intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.uhi_intensity_night" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        uhi_intensity_night
       
     </span>
   </a>
@@ -1150,6 +1183,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.night_reference_temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        night_reference_temperature
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.night_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        night_summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#openuhi.analysis.uhi.reference_temperature" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1176,6 +1231,17 @@
     <span class="md-ellipsis">
       
         uhi_intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openuhi.analysis.uhi.uhi_intensity_night" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        uhi_intensity_night
       
     </span>
   </a>
@@ -1370,7 +1436,7 @@
 
 
 <h2 id="openuhi.pipeline.analyze" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">openuhi</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">analyze</span><span class="p">(</span><span class="n">city</span><span class="p">,</span> <span class="n">lst</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">landcover</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">with_osm</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">with_stations</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">estimated</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">with_population</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">openuhi</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">analyze</span><span class="p">(</span><span class="n">city</span><span class="p">,</span> <span class="n">lst</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">landcover</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">with_osm</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">with_stations</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">estimated</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">with_population</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">lst_night</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 </h2>
 
@@ -1568,6 +1634,47 @@ de las superficies más calientes de la ciudad.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="openuhi.analysis.uhi.night_reference_temperature" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">night_reference_temperature</span><span class="p">(</span><span class="n">lst_night</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">ref</span><span class="p">,</span> <span class="n">city</span><span class="p">)</span></code>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Temperatura de referencia fría para la LST nocturna MODIS.</p>
+<p>Con <code>green</code>, el NDVI y la LST nocturna se promedian en los píxeles nativos
+de la rejilla sinusoidal MODIS (~926.6 m) y se eligen celdas MODIS cuyo NDVI
+promedio es &gt;= <code>ndvi_min</code>. Así un píxel verde de 30 m dentro de una celda
+MODIS mayormente construida no entra como referencia. Con <code>percentile</code> se
+usa el percentil de la LST nocturna de la escena.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="openuhi.analysis.uhi.night_summary" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">night_summary</span><span class="p">(</span><span class="n">uhi_night</span><span class="p">,</span> <span class="n">lst_night</span><span class="p">)</span></code>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Bloque <code>summary.json</code> de la capa nocturna opcional.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="openuhi.analysis.uhi.reference_temperature" class="doc doc-heading">
             <code class="highlight language-python"><span class="n">reference_temperature</span><span class="p">(</span><span class="n">lst</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">ref</span><span class="p">)</span></code>
 
@@ -1618,6 +1725,24 @@ si no hay datos de OpenStreetMap con que decidir.</p>
     <div class="doc doc-contents ">
 
         <p>SUHI por píxel = LST - T_ref (°C).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="openuhi.analysis.uhi.uhi_intensity_night" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">uhi_intensity_night</span><span class="p">(</span><span class="n">lst_night</span><span class="p">,</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">ref</span><span class="p">,</span> <span class="n">city</span><span class="p">)</span></code>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>SUHI nocturno por píxel = LST nocturna - T_ref nocturna (°C).</p>
 
 
     </div>

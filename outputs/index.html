@@ -449,6 +449,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#uhi_nighttif-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        uhi_night.tif (optional)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -775,6 +786,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#uhi_nighttif-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        uhi_night.tif (optional)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -926,9 +948,81 @@
 <td><strong>Estimated pixels only:</strong> Gap-fill RMSE from <code>lst.attrs["gap_rmse_c"]</code> (not rounded in code).</td>
 </tr>
 <tr>
+<td><code>night</code></td>
+<td>object</td>
+<td><strong>Night layer only:</strong> Night-time SUHI summary, present only when <code>analysis.night.enabled: true</code>. See the <code>night</code> block below.</td>
+</tr>
+<tr>
 <td><code>validation</code></td>
 <td>object or <code>null</code></td>
 <td><strong>Stations only:</strong> Agreement between water-masked composite LST and period-mean station air temperature. Omitted when the run has no station data. <code>null</code> when stations exist but fewer than 3 valid pairs remain.</td>
+</tr>
+</tbody>
+</table>
+<p>When the optional night layer is enabled, <code>night</code> contains:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>platform</code></td>
+<td>string</td>
+<td>MODIS platform used: <code>"aqua"</code> (default, <code>MYD11A1</code>) or <code>"terra"</code> (<code>MOD11A1</code>). Terra and Aqua are never mixed.</td>
+</tr>
+<tr>
+<td><code>platforms</code></td>
+<td>list</td>
+<td>One-element list with the selected platform.</td>
+</tr>
+<tr>
+<td><code>n_scenes</code></td>
+<td>count</td>
+<td>Number of MODIS <code>modis-11A1-061</code> scenes in the period median.</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>string</td>
+<td><code>"MODIS MOD11A1/MYD11A1 v6.1 LST_Night_1km"</code>.</td>
+</tr>
+<tr>
+<td><code>native_resolution</code></td>
+<td>string</td>
+<td>Native MODIS grid description: <code>"1 km (MODIS sinusoidal, ~926.6 m)"</code>.</td>
+</tr>
+<tr>
+<td><code>native_resolution_m</code></td>
+<td>m</td>
+<td>Native MODIS sinusoidal pixel size, 926.625 m.</td>
+</tr>
+<tr>
+<td><code>reference_temperature_c</code></td>
+<td>°C</td>
+<td>Night reference temperature, rounded to 2 decimals.</td>
+</tr>
+<tr>
+<td><code>reference_method</code></td>
+<td>string</td>
+<td><code>"green"</code> or <code>"percentile"</code> fallback for the night layer.</td>
+</tr>
+<tr>
+<td><code>uhi_mean_c</code></td>
+<td>°C</td>
+<td>Mean pixel-level night SUHI across valid night LST pixels.</td>
+</tr>
+<tr>
+<td><code>uhi_p95_c</code></td>
+<td>°C</td>
+<td>95th percentile of pixel-level night SUHI.</td>
+</tr>
+<tr>
+<td><code>uhi_max_c</code></td>
+<td>°C</td>
+<td>Maximum pixel-level night SUHI.</td>
 </tr>
 </tbody>
 </table>
@@ -1058,6 +1152,14 @@
 </tr>
 </tbody>
 </table>
+<h2 id="uhi_nighttif-optional"><code>uhi_night.tif</code> (optional)</h2>
+<p>Written only when <code>analysis.night.enabled: true</code> (see <a href="../methodology/#9-night-time-surface-heat-island-optional">Methodology</a>).
+It is the night-time SUHI raster in °C on the city work grid, computed from the selected MODIS platform's
+<code>LST_Night_1km</code> (Aqua <code>MYD11A1</code> by default, or Terra <code>MOD11A1</code>), water-masked with WorldCover and minus the
+night reference temperature. The data are resampled from native MODIS sinusoidal pixels of ~926.6 m (~1 km);
+the 30 m output grid does not add detail, and the pattern is neighbourhood-scale. The GeoTIFF tags state
+<code>native_resolution</code>, <code>native_resolution_m</code>, <code>platform</code>, <code>source</code>, <code>reference_temperature_c</code>,
+<code>reference_method</code> and <code>n_scenes</code>. The night layer does not produce night <code>cells.geojson</code> or a separate map.</p>
 
 
 
