@@ -6,7 +6,7 @@ No requiere credenciales: las URLs se firman con ``planetary_computer.sign_inpla
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 import xarray as xr
@@ -48,6 +48,16 @@ _LANDSAT_BAD_BITS = (1, 2, 3, 4, 5)
 _S2_VALID_SCL = (4, 5, 6, 7)
 # Desde processing baseline 04.00 (ene-2022) los DN incluyen un offset de +1000
 _S2_BOA_OFFSET = 1000
+
+
+class SatelliteBackend(Protocol):
+    """Common interface for the optional satellite data backends."""
+
+    def load_lst(self, city: CityConfig, items: list | None = None) -> xr.DataArray: ...
+
+    def load_ndvi(self, city: CityConfig, items: list | None = None) -> xr.DataArray: ...
+
+    def load_landcover(self, city: CityConfig, like: xr.DataArray) -> xr.DataArray: ...
 
 
 def _catalog():
@@ -102,7 +112,7 @@ def dn_to_celsius(dn: xr.DataArray) -> xr.DataArray:
     return t
 
 
-def load_lst(city: CityConfig, items: list | None = None) -> xr.DataArray:
+def _planetary_load_lst(city: CityConfig, items: list | None = None) -> xr.DataArray:
     """Mediana temporal de LST (°C) sin nubes en la grilla de la ciudad."""
     from odc.stac import load
 
@@ -330,6 +340,20 @@ def modis_pixel_average(data: xr.DataArray, city: CityConfig) -> xr.DataArray:
     )
     return out
 
+def _planetary_load_gap_bands(
+    city: CityConfig, like: xr.DataArray, items: list | None = None
+) -> list[tuple[xr.Dataset, tuple[float, float]]]:
+    from odc.stac import load
+
+    items = items if items is not None else search_landsat(city)
+    parts = []
+    for platform, constants in _B10_K.items():
+        sub = [i for i in items if i.properties.get("platform") == platform]
+        if sub:
+            ds = load(sub, bands=[*_ST_SCALE, "qa_pixel"], like=like, groupby="solar_day", chunks={})
+            parts.append((ds.compute(), constants))
+    return parts
+
 
 def emissivity_by_ndvi(emis: xr.DataArray, ndvi: xr.DataArray, step: float = 0.1) -> xr.DataArray:
     """Emisividad estimada en toda la grilla: la mediana medida de cada tramo de NDVI en la misma ciudad."""
@@ -361,17 +385,13 @@ def fill_lst_gaps(
 
     https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature-data-gaps-due-missing-aster-ged
     """
+    if city.backend == "gee" and items is not None:
+        raise ValueError(
+            "El backend GEE no acepta una lista de items externa; usa la búsqueda de Earth Engine"
+        )
     if float(lst.isnull().mean()) < _MIN_GAP:
         return lst, None
-    from odc.stac import load
-
-    items = items if items is not None else search_landsat(city)
-    parts = []
-    for platform, constants in _B10_K.items():
-        sub = [i for i in items if i.properties.get("platform") == platform]
-        if sub:
-            ds = load(sub, bands=[*_ST_SCALE, "qa_pixel"], like=lst, groupby="solar_day", chunks={})
-            parts.append((ds.compute(), constants))
+    parts = get_backend(city).load_gap_bands(city, lst, items)
     emis = xr.concat([ds["emis"].where(ds["emis"] > 0) for ds, _ in parts], "time").median("time") * _ST_SCALE["emis"]
     if int(emis.where(ndvi.notnull()).count()) < _MIN_CALIBRATION_PIXELS:
         log.warning("[%s] Sin emisividad suficiente para estimar la LST que falta", city.slug)
@@ -415,7 +435,7 @@ def _s2_offset(item) -> float:
         return 0.0
 
 
-def load_ndvi(city: CityConfig, items: list | None = None) -> xr.DataArray:
+def _planetary_load_ndvi(city: CityConfig, items: list | None = None) -> xr.DataArray:
     """Mediana temporal de NDVI Sentinel-2 en la misma grilla que la LST."""
     from odc.stac import load
 
@@ -449,7 +469,7 @@ WC_BUILT = 50
 WC_WATER = 80
 
 
-def load_landcover(city: CityConfig, like: xr.DataArray) -> xr.DataArray:
+def _planetary_load_landcover(city: CityConfig, like: xr.DataArray) -> xr.DataArray:
     """Clases ESA WorldCover (10 m, versión más reciente) remuestreadas por moda a la grilla de ``like``."""
     from odc.stac import load
 
@@ -462,6 +482,51 @@ def load_landcover(city: CityConfig, like: xr.DataArray) -> xr.DataArray:
     out = ds["map"].max("time").compute()
     out.name = "landcover"
     return out
+
+
+class _PlanetaryBackend:
+    load_lst = staticmethod(_planetary_load_lst)
+    load_ndvi = staticmethod(_planetary_load_ndvi)
+    load_landcover = staticmethod(_planetary_load_landcover)
+    load_gap_bands = staticmethod(_planetary_load_gap_bands)
+
+
+_PLANETARY_BACKEND = _PlanetaryBackend()
+
+
+def get_backend(city: CityConfig) -> SatelliteBackend:
+    """Devuelve el backend configurado en la ciudad; GEE se importa solo si se pide."""
+    if city.backend == "gee":
+        try:
+            from openuhi.data import gee
+
+            require_ee = getattr(gee, "require_ee", None)
+            if require_ee is not None:
+                require_ee()
+        except ImportError as exc:
+            raise ImportError(
+                "El backend GEE requiere earthengine-api. "
+                'Instala las dependencias opcionales con: pip install "openuhi[gee]"'
+            ) from exc
+        return gee
+    if city.backend == "planetary":
+        return _PLANETARY_BACKEND
+    raise ValueError(f"backend inválido: {city.backend!r}. Usa: planetary, gee")
+
+
+def load_lst(city: CityConfig, items: list | None = None) -> xr.DataArray:
+    """Mediana temporal de LST (°C) sin nubes en la grilla de la ciudad."""
+    return get_backend(city).load_lst(city, items)
+
+
+def load_ndvi(city: CityConfig, items: list | None = None) -> xr.DataArray:
+    """Mediana temporal de NDVI Sentinel-2 en la misma grilla que la LST."""
+    return get_backend(city).load_ndvi(city, items)
+
+
+def load_landcover(city: CityConfig, like: xr.DataArray) -> xr.DataArray:
+    """Clases ESA WorldCover (10 m, versión más reciente) remuestreadas por moda a la grilla de ``like``."""
+    return get_backend(city).load_landcover(city, like)
 
 
 def align(ref: xr.DataArray, other: xr.DataArray) -> xr.DataArray:

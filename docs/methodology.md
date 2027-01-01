@@ -13,6 +13,25 @@ example):
 
 \[ T_{°C} = DN \times 0.00341802 + 149.0 - 273.15 \]
 
+**Optional Google Earth Engine backend.** Imagery can also be loaded from Google Earth Engine by adding
+`backend: gee` to the city YAML. Omitting the field uses the default `backend: planetary`, which reads from
+Microsoft Planetary Computer; the backend is always explicit and never switches providers on error. Install
+the optional dependency with `pip install -e ".[gee]"` (or `pip install "openuhi[gee]"` in an installation
+without the repository). Credentials are read only from environment variables, never from YAML or logs:
+`OPENUHI_GEE_PROJECT` is required, plus either `OPENUHI_GEE_CREDENTIALS_FILE` (path to a service-account
+JSON key, to a user Application Default Credentials JSON file created with
+`gcloud auth application-default login`, or to the user credentials file written by
+`earthengine authenticate`, usually `~/.config/earthengine/credentials`) or `OPENUHI_GEE_SERVICE_ACCOUNT` and `OPENUHI_GEE_PRIVATE_KEY`.
+There is no fallback to default Earth Engine credentials or other environment variables.
+
+The GEE backend queries Landsat 8/9 Collection 2 Level-2 and includes both Tier 1 and Tier 2 scenes, merged
+so both backends use the same scenes, with the same bounding-box, date, and cloud filters. `ST_B10` is
+converted with the same scale and offset and masked with `QA_PIXEL` using nearest-neighbour sampling on the
+target grid. Scenes from the same solar day (UTC shifted by whole hours from the grid's central longitude)
+are mosaicked keeping the first valid pixel in deterministic order, then the temporal median is taken over
+the daily mosaics. Gap filling uses the intermediate bands `ST_TRAD`, `ST_ATRAN`, `ST_URAD`, `ST_DRAD`,
+`ST_EMIS`, and `QA_PIXEL` from the same backend, with missing intermediate values restored to `-9999`.
+
 **Gaps.** The USGS product has no temperature where its emissivity source, ASTER GED, has none
 ([known issue](https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature-data-gaps-due-missing-aster-ged)).
 The gap is the same in every scene. In Concepción it covers 60% of the built-up area, downtown included. Those pixels
@@ -34,11 +53,23 @@ the +1000 offset of processing baseline 04.00:
 
 \[ NDVI = \frac{NIR - Red}{NIR + Red} \]
 
+The GEE backend uses `COPERNICUS/S2_SR_HARMONIZED`, which already removes the +1000 offset of processing
+baseline 04.00 and later, so the offset is not subtracted a second time. Valid `SCL` classes are 4–7 and
+missing pixels and pixels with `B4 <= 0` are masked. To match the city grid, `B4` and `B8` are averaged with
+`reduceResolution(ee.Reducer.mean())` while `SCL` is sampled as nearest neighbour; the NDVI is then computed
+and clipped to [-1, 1]. Solar-day mosaicking is done separately per processing-baseline offset group, keeping
+the first valid pixel, before the temporal median.
+
 ## 3. Land cover
 
 ESA WorldCover removes water and defines the urban fabric: a cell is *urban* when its built-up
 fraction reaches `urban_min` (0.25 by default). If WorldCover is unavailable, the whole scene is
 analysed, and pixels with NDVI below 0 are taken as water.
+
+The GEE backend uses the `Map` band of `ESA/WorldCover/v200` (2021) and falls back to `ESA/WorldCover/v100`
+(2020) only if v200 has no data over the city. The 10 m classes are aggregated to the `like` grid by mode
+with `reduceResolution(ee.Reducer.mode())`; missing pixels become 0, and the original WorldCover class codes
+are returned as `uint8`.
 
 ## 4. Surface urban heat island intensity (SUHI)
 
@@ -197,3 +228,8 @@ Sentinel-2 and ESA WorldCover via
 [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/); © OpenStreetMap
 contributors (ODbL); [WorldPop Global 2 R2025A](https://hub.worldpop.org/geodata/listing?id=135)
 (University of Southampton, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+
+An optional backend reads the same three datasets from
+[Google Earth Engine](https://earthengine.google.com/) when a city YAML sets `backend: gee`; it requires
+the `[gee]` extra, an Earth Engine-enabled Cloud project, and the `OPENUHI_GEE_*` environment variables
+described in sections 1–3.
