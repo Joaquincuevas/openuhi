@@ -722,7 +722,11 @@ class SMNMXConnector(StationConnector):
                 status,
             )
             return None, raw, from_cache, False
-        text = _decode(raw) if raw else ""
+        try:
+            text = _decode(raw) if raw else ""
+        except UnicodeDecodeError as exc:
+            log.warning("SMN station report %s could not be parsed (%s); skipping", label, exc)
+            return None, raw, from_cache, False
         if not text.strip():
             log.warning("SMN station report %s was empty; skipping", label)
             return None, raw, from_cache, False

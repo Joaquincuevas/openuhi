@@ -1637,6 +1637,52 @@ def test_smn_mx_fetch_skips_404_empty_and_malformed(monkeypatch, caplog):
     assert any("not found" in message and "PRESA" in message for message in messages)
 
 
+def test_smn_mx_non_utf8_report_is_skipped_and_not_cached(monkeypatch, tmp_path, caplog):
+    catalog = [
+        {"estacion_m": "BAD", "nombre_estacion": "BAD", "latitud": 1, "longitud": 2},
+        {"estacion_m": "GOOD", "nombre_estacion": "GOOD", "latitud": 1, "longitud": 3},
+    ]
+    good_report = _smn_mx_csv(
+        "GOOD", 1, 3, [_smn_mx_row("2026-12-20 12:00:00", "2026-12-20 18:00:00", "14.2")]
+    )
+    recovered_report = _smn_mx_csv(
+        "BAD", 1, 2, [_smn_mx_row("2026-12-20 12:00:00", "2026-12-20 18:00:00", "15.0")]
+    )
+    unreadable = b"\xff"
+    report_bodies = [unreadable, recovered_report]
+    calls = []
+
+    def fake_get(url, params=None, headers=None, timeout=60):
+        if url == SMN_MX_CATALOG_URL:
+            return FakeSMNMXResponse(json.dumps(catalog))
+        assert url == SMN_MX_REPORT_URL
+        name = params["nombre_estacion"]
+        calls.append(name)
+        if name == "BAD":
+            return FakeSMNMXResponse(report_bodies.pop(0))
+        assert name == "GOOD"
+        return FakeSMNMXResponse(good_report)
+
+    monkeypatch.setattr("requests.get", fake_get)
+    cache_dir = tmp_path / "cache"
+    connector = connectors.get("smn_mx", cache_dir=str(cache_dir))
+    args = ((0, 0, 4, 4), dt.date(2026, 12, 20), dt.date(2026, 12, 21))
+
+    with caplog.at_level(logging.WARNING, logger="openuhi"):
+        first = connector.fetch(*args)
+    assert first.station_id.tolist() == ["GOOD"]
+    assert first.air_temp_c.tolist() == [14.2]
+    assert any("BAD" in msg and "skipping" in msg for msg in caplog.messages)
+    assert sorted(path.read_bytes() for path in cache_dir.iterdir()) == sorted(
+        [json.dumps(catalog).encode("utf-8"), good_report.encode("utf-8")]
+    )
+
+    second = connector.fetch(*args)
+    assert second.station_id.tolist() == ["BAD", "GOOD"]
+    assert second.air_temp_c.tolist() == [15.0, 14.2]
+    assert calls == ["BAD", "GOOD", "BAD"]
+
+
 def test_smn_mx_fetch_local_path_and_cache(monkeypatch, tmp_path):
     def forbidden(*args, **kwargs):
         raise AssertionError("network should not be called")
