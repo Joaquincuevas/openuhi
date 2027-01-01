@@ -283,6 +283,22 @@ def test_dmc_fetch(monkeypatch, dmc_credentials):
     assert g.station_id.tolist() == ["330020"] * 2 and g.air_temp_c.tolist() == [31.4] * 2
 
 
+def test_dmc_fetch_clips_stations_to_bbox(monkeypatch, dmc_credentials):
+    latitudes = {"330020": "-33.445", "200001": "-20.0"}
+
+    def fake_get(url, params, timeout):
+        code = url.removeprefix(f"{BASE}/").split("/", 1)[0]
+        return FakeResponse({"datosEstaciones": {
+            "estacion": {"codigoNacional": code, "nombreEstacion": code,
+                         "latitud": latitudes[code], "longitud": "-70.683"},
+            "datos": [{"momento": "2025-01-01 12:00:00", "temperatura": "31.4 °C"}]}})
+
+    monkeypatch.setattr("requests.get", fake_get)
+    day = dt.date(2025, 1, 1)
+    g = connectors.get("dmc", codes=list(latitudes)).fetch(BBOX, day, day)
+    assert g.station_id.tolist() == ["330020"]
+
+
 def test_dmc_fetch_without_codes(monkeypatch, dmc_credentials):
     calls = []
     monkeypatch.setattr("requests.get", lambda *args, **kwargs: calls.append(args))

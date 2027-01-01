@@ -12,7 +12,7 @@ import os
 import geopandas as gpd
 import pandas as pd
 
-from openuhi.connectors.base import COLUMNS, TEMPERATURE_RE, StationConnector, register
+from openuhi.connectors.base import COLUMNS, TEMPERATURE_RE, StationConnector, clip_bbox, register
 
 BASE = "https://climatologia.meteochile.gob.cl/application/servicios/getDatosRecientesEma"
 
@@ -80,4 +80,4 @@ class DMCConnector(StationConnector):
             return gpd.GeoDataFrame(columns=COLUMNS, geometry="geometry", crs="EPSG:4326")
         gdf = self.to_standard(pd.concat(frames, ignore_index=True))
         t = gdf["time"].dt.date
-        return gdf[(t >= start) & (t <= end)].reset_index(drop=True)
+        return clip_bbox(gdf[(t >= start) & (t <= end)], bbox).reset_index(drop=True)
