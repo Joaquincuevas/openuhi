@@ -624,17 +624,17 @@ def test_period_for_year_shifts_own_window_and_clamps_feb_29():
 
 def test_resolve_period_rejects_unfinished_dates_and_invalid_arguments():
     period = Period(dt.date(2024, 12, 1), dt.date(2025, 3, 15))
-    with pytest.raises(ValueError, match="no ha terminado"):
+    with pytest.raises(ValueError, match="has not ended"):
         resolve_period(
             period, mode="year", year=2027, today=dt.date(2026, 12, 31)
         )
-    with pytest.raises(ValueError, match="no ha terminado"):
+    with pytest.raises(ValueError, match="has not ended"):
         resolve_period(
             period, mode="configured", today=dt.date(2025, 3, 20)
         )
-    with pytest.raises(ValueError, match="requiere un año"):
+    with pytest.raises(ValueError, match="requires a year"):
         resolve_period(period, mode="year", today=dt.date(2026, 12, 31))
-    with pytest.raises(ValueError, match="solo se puede usar"):
+    with pytest.raises(ValueError, match="can only be used"):
         resolve_period(
             period, mode="latest", year=2025, today=dt.date(2026, 12, 31)
         )

@@ -152,8 +152,8 @@ def test_info_unknown_city(capsys):
 
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "Ciudad 'atlantis' no encontrada." in captured.err
-    assert "Disponibles:" in captured.err
+    assert "City 'atlantis' not found." in captured.err
+    assert "Available:" in captured.err
     assert "santiago" in captured.err
 
 
@@ -173,7 +173,7 @@ def test_run_unknown_city(monkeypatch, capsys, cities):
     captured = capsys.readouterr()
     assert processed == []
     assert captured.out == ""
-    assert "Ciudad 'atlantis' no encontrada." in captured.err
+    assert "City 'atlantis' not found." in captured.err
     assert "santiago" in captured.err
 
 
