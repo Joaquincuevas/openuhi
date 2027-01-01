@@ -89,11 +89,13 @@ def social() -> None:
     card.paste(side, (1280 - side.width, 0))
     d = ImageDraw.Draw(card)
     d.rectangle((0, 0, 1280 - side.width, 640), fill="#1b1b1f")
-    d.text((64, 150), "OpenUHI", font=font(88, bold=True), fill="white")
+    left = (1280 - side.width) // 2
+    logo = Image.open(DOCS / "img" / "brand" / "logo-dark.png").convert("RGBA")
+    logo.thumbnail((400, 340), Image.LANCZOS)
+    card.paste(logo, (left - logo.width // 2, 56), logo)
     for i, line in enumerate(("Find your city's urban", "heat micro-islands")):
-        d.text((66, 280 + i * 52), line, font=font(40), fill="#fdae61")
-    d.text((66, 430), "Landsat · Sentinel-2 · OpenStreetMap", font=font(26), fill="#d0d0d6")
-    d.text((66, 475), "Open source · Python · no API keys", font=font(26), fill="#d0d0d6")
+        d.text((left, 448 + i * 46), line, font=font(36), fill="#fdae61", anchor="mm")
+    d.text((left, 562), "Landsat · Sentinel-2 · OpenStreetMap", font=font(24), fill="#d0d0d6", anchor="mm")
     card.save(DOCS / "img" / "social-preview.png", optimize=True)
 
 
