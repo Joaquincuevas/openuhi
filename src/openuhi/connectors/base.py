@@ -47,6 +47,9 @@ class StationConnector(ABC):
         gdf["air_temp_c"] = pd.to_numeric(gdf["air_temp_c"], errors="coerce")
         if "name" not in gdf:
             gdf["name"] = gdf["station_id"]
+        else:
+            names = gdf["name"].astype(object)
+            gdf["name"] = names.where(names.notna() & names.astype(str).str.strip().ne(""), gdf["station_id"])
         return gdf[COLUMNS]
 
 

@@ -169,6 +169,19 @@ def test_csv(tmp_path):
     g = connectors.get("csv", path=str(f)).fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 31))
     assert g.station_id.tolist() == ["x"] and g.air_temp_c.iloc[0] == 32.1
 
+
+def test_csv_fills_empty_station_names(tmp_path):
+    f = tmp_path / "s.csv"
+    f.write_text(
+        "station_id,name,lat,lon,time,air_temp_c\n"
+        "101,,-33.4,-70.6,2025-01-10T15:00:00Z,32.1\n"
+        "102,   ,-33.4,-70.6,2025-01-10T15:00:00Z,25.0\n"
+        "103,Named,-33.4,-70.6,2025-01-10T15:00:00Z,10.0\n"
+    )
+    g = connectors.get("csv", path=str(f)).fetch(BBOX, dt.date(2025, 1, 1), dt.date(2025, 1, 31))
+    assert g.set_index("station_id")["name"].to_dict() == {101: 101, 102: 102, 103: "Named"}
+
+
 def test_csv_missing_columns(tmp_path):
     f = tmp_path / "bad.csv"
     f.write_text("station_id,lat,lon,time,temp\n"

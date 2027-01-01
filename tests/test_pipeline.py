@@ -82,3 +82,19 @@ def test_station_data_averages_by_station(csv_city):
     stations = station_data(csv_city)
     assert stations is not None and len(stations) == 2
     assert stations.set_index("station_id")["air_temp_c"].to_dict() == {"a": 22.5, "b": 31.0}
+
+
+def test_station_data_keeps_unnamed_station(city, tmp_path):
+    path = tmp_path / "stations.csv"
+    path.write_text(
+        "station_id,name,lat,lon,time,air_temp_c\n"
+        "a,First,-33.45,-70.65,2025-01-10,20\n"
+        "b,,-33.46,-70.66,2025-01-10,30\n"
+        "c,Third,-33.47,-70.67,2025-01-10,25\n"
+    )
+    source = StationSource(connector="csv", options={"path": str(path)})
+    stations = station_data(replace(city, stations=(source,)))
+    assert stations is not None
+    assert stations.set_index("station_id")["name"].to_dict() == {
+        "a": "First", "b": "b", "c": "Third"
+    }
