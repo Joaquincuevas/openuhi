@@ -1,24 +1,27 @@
 <div align="center">
 
-# 🌡️ OpenUHI
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/brand/banner-dark.svg"/>
+  <img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/brand/banner-light.svg" width="100%" alt="OpenUHI"/>
+</picture>
 
 **Find your city's urban heat micro-islands.**
 
 Open satellite data + OpenStreetMap → maps of which blocks run hotter, and what is around them.
 
-[![CI](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml/badge.svg)](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-online-orange)](https://joaquincuevas.github.io/openuhi/)
-![Python](https://img.shields.io/badge/python-3.11%2B-blue)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Joaquincuevas/openuhi/blob/main/LICENSE)
-[![good first issues](https://img.shields.io/github/issues/Joaquincuevas/openuhi/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue)
-
 **English** · [Español](https://github.com/Joaquincuevas/openuhi/blob/main/README.es.md) · [Português](https://github.com/Joaquincuevas/openuhi/blob/main/README.pt-BR.md)
 
-<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="680" alt="Surface urban heat island maps of Santiago, São Paulo, Rio de Janeiro, Montevideo and Rosario"/></a>
+[![CI](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml/badge.svg)](https://github.com/Joaquincuevas/openuhi/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/openuhi?label=PyPI&color=3775a9)](https://pypi.org/project/openuhi/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3775a9)](https://pypi.org/project/openuhi/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Joaquincuevas/openuhi/blob/main/LICENSE)
+[![good first issues](https://img.shields.io/github/issues/Joaquincuevas/openuhi/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22%20no%3Aassignee)
 
-**[Explore the interactive maps →](https://joaquincuevas.github.io/openuhi/gallery/)**
+<a href="https://joaquincuevas.github.io/openuhi/gallery/"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/hero.gif" width="620" alt="Surface urban heat island maps of Santiago, Mexico City, Rio de Janeiro, Montevideo and Rosario"/></a>
 
-[Quickstart](#quickstart) · [Cities](#cities) · [Add your city](#add-your-city-in-5-minutes) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [Contributing](#contributing)
+**[Explore the interactive maps](https://joaquincuevas.github.io/openuhi/gallery/)**
+
+[Maps](#cities) · [Quickstart](#quickstart) · [Contributing](#contributing) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [Documentation](https://joaquincuevas.github.io/openuhi/)
 
 </div>
 
@@ -31,12 +34,14 @@ significant hot clusters. All data is open: no accounts or API keys.
 
 For each city you get:
 
-- `map.html`: interactive map of heat intensity and hotspots.
-- `map.png`: static map for reports.
-- `cells.geojson`: grid cells with heat intensity, hotspot flag, NDVI, green and built fractions.
-- `uhi.tif`: heat intensity raster.
-- `summary.json`: mean, p95 and max intensity, hotspot count and area.
-- `uhi_night.tif`: optional night-time heat intensity raster (MODIS 1 km, when `analysis.night.enabled: true`).
+| File | What is inside |
+|---|---|
+| `map.html` | Interactive map of heat intensity and hotspots |
+| `map.png` | Static map for reports |
+| `cells.geojson` | Grid cells with heat intensity, hotspot flag, NDVI, green and built fractions |
+| `uhi.tif` | Heat intensity raster |
+| `summary.json` | Mean, p95 and max intensity, hotspot count and area |
+| `uhi_night.tif` | Optional night-time heat intensity raster (MODIS 1 km, when `analysis.night.enabled: true`) |
 
 ## Why it matters
 
@@ -45,6 +50,51 @@ cities because of the urban heat island effect ([WHO](https://www.who.int/health
 Daytime temperatures in urban areas run about 1–7 °F (roughly 0.5–4 °C) above those of surrounding
 areas ([US EPA](https://www.epa.gov/heatislands/learn-about-heat-island-effects)). OpenUHI shows
 *which blocks* run hottest, so trees, shade and cool roofs can go where they help most.
+
+## Cities
+
+Black outlines mark the hotspots: groups of cells that are significantly hotter than the rest of the city.
+Click a map to open the interactive version.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><a href="https://joaquincuevas.github.io/openuhi/maps/bogota.html"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/bogota.png" width="260" alt="Surface heat island map of Bogotá"/></a><br/><b>Bogotá</b></td>
+    <td align="center" width="33%"><a href="https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/porto-alegre.png" width="260" alt="Surface heat island map of Porto Alegre"/></a><br/><b>Porto Alegre</b></td>
+    <td align="center" width="33%"><a href="https://joaquincuevas.github.io/openuhi/maps/buenos_aires.html"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/buenos_aires.png" width="260" alt="Surface heat island map of Buenos Aires"/></a><br/><b>Buenos Aires</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="https://joaquincuevas.github.io/openuhi/maps/belo_horizonte.html"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/belo_horizonte.png" width="260" alt="Surface heat island map of Belo Horizonte"/></a><br/><b>Belo Horizonte</b></td>
+    <td align="center" width="33%"><a href="https://joaquincuevas.github.io/openuhi/maps/recife.html"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/recife.png" width="260" alt="Surface heat island map of Recife"/></a><br/><b>Recife</b></td>
+    <td align="center" width="33%"><a href="https://joaquincuevas.github.io/openuhi/maps/valparaiso.html"><img src="https://raw.githubusercontent.com/Joaquincuevas/openuhi/main/docs/img/valparaiso.png" width="260" alt="Surface heat island map of Valparaíso"/></a><br/><b>Valparaíso</b></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Results for all 13 cities</b></summary>
+
+| City | Country | Mean urban SUHI | Hotspot area | Map | Config |
+|---|---|---:|---:|---|---|
+| Belo Horizonte | 🇧🇷 Brazil | 4.75 °C | 45.39 km² | [open](https://joaquincuevas.github.io/openuhi/maps/belo_horizonte.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/belo_horizonte.yaml) |
+| Bogotá | 🇨🇴 Colombia | 6.71 °C | 58.35 km² | [open](https://joaquincuevas.github.io/openuhi/maps/bogota.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/bogota.yaml) |
+| Buenos Aires | 🇦🇷 Argentina | 1.11 °C | 46.54 km² | [open](https://joaquincuevas.github.io/openuhi/maps/buenos_aires.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/buenos_aires.yaml) |
+| Ciudad de México | 🇲🇽 Mexico | 6.39 °C | 132.25 km² | [open](https://joaquincuevas.github.io/openuhi/maps/cdmx.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/cdmx.yaml) |
+| Concepción | 🇨🇱 Chile | 7.92 °C | 9.73 km² | [open](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
+| Montevideo | 🇺🇾 Uruguay | 2.60 °C | 35.19 km² | [open](https://joaquincuevas.github.io/openuhi/maps/montevideo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/montevideo.yaml) |
+| Porto Alegre | 🇧🇷 Brazil | 6.96 °C | 29.43 km² | [open](https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/porto-alegre.yaml) |
+| Recife | 🇧🇷 Brazil | 7.74 °C | 18.55 km² | [open](https://joaquincuevas.github.io/openuhi/maps/recife.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/recife.yaml) |
+| Rio de Janeiro | 🇧🇷 Brazil | 8.12 °C | 51.84 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rio_de_janeiro.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rio_de_janeiro.yaml) |
+| Rosario | 🇦🇷 Argentina | 1.23 °C | 18.09 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rosario.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rosario.yaml) |
+| Santiago | 🇨🇱 Chile | 3.90 °C | 87.21 km² | [open](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
+| São Paulo | 🇧🇷 Brazil | 5.67 °C | 138.59 km² | [open](https://joaquincuevas.github.io/openuhi/maps/sao_paulo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/sao_paulo.yaml) |
+| Valparaíso | 🇨🇱 Chile | 3.04 °C | 10.32 km² | [open](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
+| **Your city** | 🌎 | | | [add it](#add-your-city-in-5-minutes) | |
+
+</details>
+
+<sub>Latest completed season of each city (dates in `docs/results.json`), Landsat 8/9. About half of Concepción is
+[estimated](https://joaquincuevas.github.io/openuhi/methodology/#1-land-surface-temperature-lst): the satellite product has a gap there. Reference temperature and grid settings differ per city, so
+cross-city comparisons are indicative only. Source:
+[`docs/results.json`](https://github.com/Joaquincuevas/openuhi/blob/main/docs/results.json).</sub>
 
 ## Quickstart
 
@@ -78,33 +128,34 @@ Colab needs a free Google account.
 
 ### Examples
 
-- [Compare cities](examples/compare_cities.ipynb) using the published OpenUHI results offline.
+- [Compare cities](https://github.com/Joaquincuevas/openuhi/blob/main/examples/compare_cities.ipynb) using the published OpenUHI results offline.
 
-## Cities
+## Contributing
 
-| City | Country | Mean urban SUHI | Hotspot area | Map | Config |
-|---|---|---:|---:|---|---|
-| Belo Horizonte | 🇧🇷 Brazil | 4.75 °C | 45.39 km² | [open](https://joaquincuevas.github.io/openuhi/maps/belo_horizonte.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/belo_horizonte.yaml) |
-| Bogotá | 🇨🇴 Colombia | 6.71 °C | 58.35 km² | [open](https://joaquincuevas.github.io/openuhi/maps/bogota.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/bogota.yaml) |
-| Buenos Aires | 🇦🇷 Argentina | 1.11 °C | 46.54 km² | [open](https://joaquincuevas.github.io/openuhi/maps/buenos_aires.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/buenos_aires.yaml) |
-| Ciudad de México | 🇲🇽 Mexico | 6.39 °C | 132.25 km² | [open](https://joaquincuevas.github.io/openuhi/maps/cdmx.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/cdmx.yaml) |
-| Concepción | 🇨🇱 Chile | 7.92 °C | 9.73 km² | [open](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
-| Montevideo | 🇺🇾 Uruguay | 2.60 °C | 35.19 km² | [open](https://joaquincuevas.github.io/openuhi/maps/montevideo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/montevideo.yaml) |
-| Porto Alegre | 🇧🇷 Brazil | 6.96 °C | 29.43 km² | [open](https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/porto-alegre.yaml) |
-| Recife | 🇧🇷 Brazil | 7.74 °C | 18.55 km² | [open](https://joaquincuevas.github.io/openuhi/maps/recife.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/recife.yaml) |
-| Rio de Janeiro | 🇧🇷 Brazil | 8.12 °C | 51.84 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rio_de_janeiro.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rio_de_janeiro.yaml) |
-| Rosario | 🇦🇷 Argentina | 1.23 °C | 18.09 km² | [open](https://joaquincuevas.github.io/openuhi/maps/rosario.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rosario.yaml) |
-| Santiago | 🇨🇱 Chile | 3.90 °C | 87.21 km² | [open](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
-| São Paulo | 🇧🇷 Brazil | 5.67 °C | 138.59 km² | [open](https://joaquincuevas.github.io/openuhi/maps/sao_paulo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/sao_paulo.yaml) |
-| Valparaíso | 🇨🇱 Chile | 3.04 °C | 10.32 km² | [open](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
-| **Your city** | 🌎 | | | [add it](#add-your-city-in-5-minutes) | |
+Your city is not on the map? **Adding it takes one YAML file.** The tests run offline, with no
+accounts or API keys.
 
-<sub>Latest completed season of each city (dates in `docs/results.json`), Landsat 8/9. About half of Concepción is
-[estimated](https://joaquincuevas.github.io/openuhi/methodology/#1-land-surface-temperature-lst): the satellite product has a gap there. Reference temperature and grid settings differ per city, so
-cross-city comparisons are indicative only. Source:
-[`docs/results.json`](https://github.com/Joaquincuevas/openuhi/blob/main/docs/results.json).</sub>
+| You want to | Start here |
+|---|---|
+| **Put your city on the map**, with nothing to install | [Add it from the browser](https://joaquincuevas.github.io/openuhi/first-contribution/): one YAML file, and the pull request draws your map |
+| **Make a first code or docs change** | [Free `good first issue` tasks](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22%20no%3Aassignee): comment `/take` and a bot assigns it to you |
+| **Connect local weather stations** | [Station connector issues](https://github.com/Joaquincuevas/openuhi/labels/conector) |
+| **Ask a question or share an idea** | [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) |
 
-## Add your city in 5 minutes
+### Take an issue in three steps
+
+1. **Pick an issue.** Comment *"I'd like to work on this"* (or `/take`) on a free
+   [`good first issue`](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22%20no%3Aassignee) and a bot
+   assigns it to you (claim-first). First open source PR? Start with
+   [`first-timers-only`](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3Afirst-timers-only%20no%3Aassignee).
+2. **Set up.** Fork and clone, then run the three commands in
+   [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.en.md#set-up-the-environment),
+   or open a ready-made [Codespace](https://codespaces.new/Joaquincuevas/openuhi).
+3. **Send it.** Run `python -m pytest -q` and open a pull request with `Closes #N`.
+
+More detail in the [contributing guide](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.en.md).
+
+### Add your city in 5 minutes
 
 No Python required: a city is one YAML file.
 
@@ -127,6 +178,8 @@ analysis:
 
 **3.** Open a pull request. Full guide: [Add your city](https://joaquincuevas.github.io/openuhi/add-city/).
 Cities waiting for someone: [`ciudad` issues](https://github.com/Joaquincuevas/openuhi/labels/ciudad).
+
+If OpenUHI is useful to you, a ⭐ helps more cities find it.
 
 ## How it works
 
@@ -180,39 +233,14 @@ class MyNetwork(StationConnector):
 
 ## Roadmap
 
-| Milestone | Scope |
-|---|---|
-| ✅ Phase 1, Chile | Santiago, Valparaíso, Concepción |
-| 🚧 [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | Friendlier CLI, more tests |
-| 🚧 [Phase 2, Latin America](https://github.com/Joaquincuevas/openuhi/milestone/1) | More cities; SINCA, SMN, SENAMHI, INMET and other station connectors |
-| 🔭 [Phase 3, global](https://github.com/Joaquincuevas/openuhi/milestone/2) | Periodic monitoring, automatic gallery, new data sources |
+| Milestone | Status | Scope |
+|---|---|---|
+| Phase 1, Chile | Done | Santiago, Valparaíso, Concepción |
+| [v0.2.0](https://github.com/Joaquincuevas/openuhi/milestone/3) | In progress | Friendlier CLI, more tests |
+| [Phase 2, Latin America](https://github.com/Joaquincuevas/openuhi/milestone/1) | In progress | More cities; SINCA, SMN, SENAMHI, INMET and other station connectors |
+| [Phase 3, global](https://github.com/Joaquincuevas/openuhi/milestone/2) | Planned | Periodic monitoring, automatic gallery, new data sources |
 
 Issues by pillar: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/main/ROADMAP.md).
-
-## Contributing
-
-Your city is not on the map? **Adding it takes one YAML file.** The tests run offline, with no
-accounts or API keys.
-
-**Easiest: [add your city from the browser](https://joaquincuevas.github.io/openuhi/first-contribution/)**, with nothing to install. The pull
-request draws your map.
-
-Or work on any issue:
-
-1. **Pick an issue.** Comment *"I'd like to work on this"* (or `/take`) on a free
-   [`good first issue`](https://github.com/Joaquincuevas/openuhi/labels/good%20first%20issue) and a bot
-   assigns it to you (claim-first). First open source PR? Start with
-   [`first-timers-only`](https://github.com/Joaquincuevas/openuhi/issues?q=is%3Aissue%20state%3Aopen%20label%3Afirst-timers-only%20no%3Aassignee).
-2. **Set up.** Fork and clone, then run the three commands in
-   [CONTRIBUTING](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.en.md#set-up-the-environment),
-   or open a ready-made [Codespace](https://codespaces.new/Joaquincuevas/openuhi).
-3. **Send it.** Run `python -m pytest -q` and open a pull request with `Closes #N`.
-
-More ways in: 📡 [station connectors](https://github.com/Joaquincuevas/openuhi/labels/conector) ·
-💬 [Discussions](https://github.com/Joaquincuevas/openuhi/discussions) ·
-📖 [Contributing guide](https://github.com/Joaquincuevas/openuhi/blob/main/CONTRIBUTING.en.md)
-
-If OpenUHI is useful to you, a ⭐ helps more cities find it.
 
 ## Contributors
 

@@ -12,13 +12,13 @@ import matplotlib
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-# 5 ciudades elegidas de docs/results.json por variedad de países y resultados:
+# 5 ciudades de docs/results.json elegidas por variedad de países y paisajes, con mapas sin vacíos grandes:
 HERO_CITIES = (
-    "santiago",        # Chile: valle interior, SUHI urbano medio (5,05 °C) y 80,6 km² de focos
-    "sao_paulo",       # Brasil: mayor metrópoli y mayor superficie de focos (154,1 km²)
-    "rio_de_janeiro",  # Brasil: costa tropical, SUHI urbano alto (7,94 °C) y máximo más alto (26,2 °C)
-    "montevideo",      # Uruguay: costa del Río de la Plata, SUHI urbano bajo (0,93 °C)
-    "rosario",         # Argentina: ciudad ribereña, menor SUHI urbano medio (0,65 °C)
+    "santiago",        # Chile: valle interior
+    "cdmx",            # México: valle de altura
+    "rio_de_janeiro",  # Brasil: costa tropical
+    "montevideo",      # Uruguay: costa del Río de la Plata
+    "rosario",         # Argentina: ciudad ribereña
 )
 FONTS = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
 WIDTH, HEIGHT = 620, 620
