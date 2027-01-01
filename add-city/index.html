@@ -901,6 +901,7 @@ unless you add <code>--force</code>.</p>
 <span class="w">  </span><span class="nt">start</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2025-01-01</span>
 <span class="w">  </span><span class="nt">end</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2025-03-31</span>
 <span class="nt">max_cloud</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<span class="c1"># backend: planetary                     # optional: planetary (default) or gee</span>
 <span class="nt">analysis</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">grid_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">250</span>
 <span class="w">  </span><span class="nt">reference</span><span class="p">:</span>
@@ -918,6 +919,11 @@ window, shifts it forward by whole years and analyzes its most recent completed 
 seven days after it ends for data); the YAML itself is not rewritten.</p>
 <p><strong>Reference.</strong> <code>green</code> (default) compares against dense vegetation (<code>ndvi_min</code>, 0.5 by default).
 <code>percentile</code> compares against a cool percentile of the whole scene and suits desert cities.</p>
+<p><strong>Backend (optional).</strong> <code>backend: planetary</code> (the default when omitted) reads Microsoft Planetary
+Computer without credentials. <code>backend: gee</code> uses Google Earth Engine instead; install the optional
+<code>[gee]</code> extra and set the <code>OPENUHI_GEE_*</code> environment variables described in
+<a href="../methodology/#1-land-surface-temperature-lst">Methodology §1</a>. The choice is explicit and does not
+fall back to the other provider.</p>
 <h2 id="3-run-it">3. Run it</h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/&lt;your-user&gt;/openuhi<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>openuhi
 pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
