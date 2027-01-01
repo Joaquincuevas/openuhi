@@ -319,16 +319,23 @@ def main(argv: list[str] | None = None) -> int:
             print(exc, file=sys.stderr)
             return 1
 
+        exit_code = 0
         for city in cities:
-            res = run(
-                city,
-                with_osm=not a.no_osm,
-                with_stations=not a.no_stations,
-                with_population=a.population,
-            )
-            out = res.save(a.out, html=not a.no_html, png=not a.no_png)
+            try:
+                res = run(
+                    city,
+                    with_osm=not a.no_osm,
+                    with_stations=not a.no_stations,
+                    with_population=a.population,
+                )
+                out = res.save(a.out, html=not a.no_html, png=not a.no_png)
+            except Exception as exc:  # noqa: BLE001 - continue processing the other cities
+                print(f"{city.slug}: {exc}", file=sys.stderr)
+                exit_code = 1
+                continue
             print(json.dumps(res.stats, indent=2, ensure_ascii=False))
             print(f"Results in {out}", file=sys.stderr)
+        return exit_code
     return 0
 
 
