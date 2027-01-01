@@ -19,8 +19,9 @@ Microsoft Planetary Computer; the backend is always explicit and never switches 
 the optional dependency with `pip install -e ".[gee]"` (or `pip install "openuhi[gee]"` in an installation
 without the repository). Credentials are read only from environment variables, never from YAML or logs:
 `OPENUHI_GEE_PROJECT` is required, plus either `OPENUHI_GEE_CREDENTIALS_FILE` (path to a service-account
-JSON key or to a user Application Default Credentials JSON file created with
-`gcloud auth application-default login`) or `OPENUHI_GEE_SERVICE_ACCOUNT` and `OPENUHI_GEE_PRIVATE_KEY`.
+JSON key, to a user Application Default Credentials JSON file created with
+`gcloud auth application-default login`, or to the user credentials file written by
+`earthengine authenticate`, usually `~/.config/earthengine/credentials`) or `OPENUHI_GEE_SERVICE_ACCOUNT` and `OPENUHI_GEE_PRIVATE_KEY`.
 There is no fallback to default Earth Engine credentials or other environment variables.
 
 The GEE backend queries Landsat 8/9 Collection 2 Level-2 and includes both Tier 1 and Tier 2 scenes, merged

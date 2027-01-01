@@ -805,6 +805,152 @@ def test_authorized_user_credentials_retain_file_scopes(tmp_path):
     assert creds.scopes == scopes
 
 
+def _install_fake_earthengine_credentials(monkeypatch):
+    called = {}
+    fake_google = types.ModuleType("google")
+    fake_oauth2 = types.ModuleType("google.oauth2")
+    fake_credentials_mod = types.ModuleType("google.oauth2.credentials")
+
+    class FakeEECredentials:
+        def __init__(
+            self,
+            token=None,
+            *,
+            refresh_token=None,
+            client_id=None,
+            client_secret=None,
+            token_uri=None,
+            scopes=None,
+        ):
+            self.token = token
+            self.refresh_token = refresh_token
+            self.client_id = client_id
+            self.client_secret = client_secret
+            self.token_uri = token_uri
+            self.scopes = scopes
+            called["credentials"] = self
+
+    fake_credentials_mod.Credentials = FakeEECredentials
+    fake_oauth = types.ModuleType("ee.oauth")
+    fake_oauth.CLIENT_ID = "builtin-client-id"
+    fake_oauth.CLIENT_SECRET = "builtin-client-secret"
+    fake_oauth.TOKEN_URI = "https://oauth2.example.test/token"
+    fake_oauth.SCOPES = [
+        "https://www.googleapis.com/auth/earthengine",
+        "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    monkeypatch.setitem(sys.modules, "google", fake_google)
+    monkeypatch.setitem(sys.modules, "google.oauth2", fake_oauth2)
+    monkeypatch.setitem(sys.modules, "google.oauth2.credentials", fake_credentials_mod)
+    monkeypatch.setitem(sys.modules, "ee.oauth", fake_oauth)
+    return called, fake_oauth
+
+
+def test_credentials_earthengine_file_uses_oauth_defaults(
+    monkeypatch, tmp_path, fake_ee
+):
+    monkeypatch.setitem(sys.modules, "ee", fake_ee)
+    called, fake_oauth = _install_fake_earthengine_credentials(monkeypatch)
+    creds_file = tmp_path / "earthengine-credentials"
+    creds_file.write_text(
+        json.dumps(
+            {
+                "refresh_token": "ee-refresh-token",
+                "redirect_uri": "urn:ietf:wg:oauth:2.0:oob",
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("OPENUHI_GEE_PROJECT", "ee-project")
+    monkeypatch.setenv("OPENUHI_GEE_CREDENTIALS_FILE", str(creds_file))
+
+    project, creds = gee._load_credentials(fake_ee)
+
+    assert project == "ee-project"
+    assert creds.refresh_token == "ee-refresh-token"
+    assert creds.client_id == fake_oauth.CLIENT_ID
+    assert creds.client_secret == fake_oauth.CLIENT_SECRET
+    assert creds.token_uri == fake_oauth.TOKEN_URI
+    assert creds.scopes == fake_oauth.SCOPES
+    assert called["credentials"] is creds
+
+
+def test_credentials_earthengine_file_uses_own_client_fields(
+    monkeypatch, tmp_path, fake_ee
+):
+    called, fake_oauth = _install_fake_earthengine_credentials(monkeypatch)
+    creds_file = tmp_path / "earthengine-credentials"
+    creds_file.write_text(
+        json.dumps(
+            {
+                "refresh_token": "ee-refresh-token",
+                "client_id": "file-client-id",
+                "client_secret": "file-client-secret",
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("OPENUHI_GEE_PROJECT", "ee-project")
+    monkeypatch.setenv("OPENUHI_GEE_CREDENTIALS_FILE", str(creds_file))
+
+    _, creds = gee._load_credentials(fake_ee)
+
+    assert creds.client_id == "file-client-id"
+    assert creds.client_secret == "file-client-secret"
+    assert creds.client_id != fake_oauth.CLIENT_ID
+    assert creds.client_secret != fake_oauth.CLIENT_SECRET
+    assert called["credentials"] is creds
+
+
+def test_credentials_earthengine_file_keeps_scopes(monkeypatch, tmp_path, fake_ee):
+    _install_fake_earthengine_credentials(monkeypatch)
+    scopes = [
+        "openid",
+        "https://www.googleapis.com/auth/earthengine",
+        "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    creds_file = tmp_path / "earthengine-credentials"
+    creds_file.write_text(
+        json.dumps(
+            {
+                "refresh_token": "ee-refresh-token",
+                "scopes": scopes,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("OPENUHI_GEE_PROJECT", "ee-project")
+    monkeypatch.setenv("OPENUHI_GEE_CREDENTIALS_FILE", str(creds_file))
+
+    _, creds = gee._load_credentials(fake_ee)
+
+    assert creds.scopes == scopes
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"scopes": ["https://www.googleapis.com/auth/earthengine"]},
+        {"refresh_token": "", "redirect_uri": "do-not-leak-this-value"},
+        {"type": None, "refresh_token": "   ", "client_secret": "hidden-secret"},
+    ],
+)
+def test_credentials_earthengine_file_without_refresh_token_rejected(
+    monkeypatch, tmp_path, fake_ee, payload
+):
+    _install_fake_earthengine_credentials(monkeypatch)
+    creds_file = tmp_path / "earthengine-credentials"
+    creds_file.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("OPENUHI_GEE_PROJECT", "ee-project")
+    monkeypatch.setenv("OPENUHI_GEE_CREDENTIALS_FILE", str(creds_file))
+
+    with pytest.raises(ValueError, match="OPENUHI_GEE_CREDENTIALS_FILE") as exc:
+        gee._load_credentials(fake_ee)
+    for value in payload.values():
+        if isinstance(value, str) and value.strip() and value.startswith(("do-", "hidden-")):
+            assert value not in str(exc.value)
+
+
 def test_credentials_file_errors(monkeypatch, tmp_path, fake_ee):
     monkeypatch.setenv("OPENUHI_GEE_PROJECT", "p")
     monkeypatch.setenv("OPENUHI_GEE_CREDENTIALS_FILE", str(tmp_path / "missing.json"))

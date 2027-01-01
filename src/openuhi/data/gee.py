@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import importlib
 import io
 import json
 import math
@@ -70,6 +71,39 @@ def _authorized_user_credentials(path: Path):
     return Credentials.from_authorized_user_file(str(path))
 
 
+def _earthengine_oauth(ee_mod):
+    """Obtiene ``ee.oauth`` de forma perezosa (solo si se usan credenciales de Earth Engine)."""
+    oauth = getattr(ee_mod, "oauth", None)
+    if oauth is not None:
+        return oauth
+    try:
+        return importlib.import_module("ee.oauth")
+    except ImportError as exc:
+        raise ImportError(MISSING_EE_MESSAGE) from exc
+
+
+def _earthengine_user_credentials(ee_mod, info: dict):
+    """Construye credenciales a partir del JSON de ``earthengine authenticate``."""
+    try:
+        from google.oauth2.credentials import Credentials
+    except ImportError as exc:
+        raise ImportError(MISSING_EE_MESSAGE) from exc
+    oauth = _earthengine_oauth(ee_mod)
+    client_id = info.get("client_id") or oauth.CLIENT_ID
+    client_secret = info.get("client_secret") or oauth.CLIENT_SECRET
+    kwargs = {
+        "refresh_token": info["refresh_token"],
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "token_uri": oauth.TOKEN_URI,
+    }
+    if "scopes" in info and info["scopes"] is not None:
+        kwargs["scopes"] = info["scopes"]
+    elif hasattr(oauth, "SCOPES"):
+        kwargs["scopes"] = oauth.SCOPES
+    return Credentials(None, **kwargs)
+
+
 def _credentials_from_file(ee_mod, path_value: str):
     path = Path(path_value).expanduser()
     try:
@@ -99,11 +133,23 @@ def _credentials_from_file(ee_mod, path_value: str):
             raise ValueError(
                 f"No se pudo cargar la cuenta de servicio desde {_ENV_CREDENTIALS_FILE}"
             ) from None
-    if kind in (None, "authorized_user") and all(
+    if kind == "authorized_user" and all(
         k in info for k in ("client_id", "client_secret", "refresh_token")
     ):
         try:
             return _authorized_user_credentials(path)
+        except Exception:  # noqa: BLE001 - no exponer detalles de la credencial
+            raise ValueError(
+                f"No se pudieron cargar las credenciales de usuario desde {_ENV_CREDENTIALS_FILE}"
+            ) from None
+    refresh_token = info.get("refresh_token")
+    if (
+        kind is None
+        and isinstance(refresh_token, str)
+        and refresh_token.strip()
+    ):
+        try:
+            return _earthengine_user_credentials(ee_mod, info)
         except Exception:  # noqa: BLE001 - no exponer detalles de la credencial
             raise ValueError(
                 f"No se pudieron cargar las credenciales de usuario desde {_ENV_CREDENTIALS_FILE}"
