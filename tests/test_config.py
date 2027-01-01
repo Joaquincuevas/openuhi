@@ -1,7 +1,9 @@
 import datetime as dt
 
 import pytest
+import yaml
 
+from openuhi import cli
 from openuhi.config import (
     CityConfig,
     NightConfig,
@@ -52,6 +54,29 @@ def test_invalid_city_fields(missing, unknown):
     assert len(message.splitlines()) == 1
     for key in missing + unknown:
         assert key in message
+
+
+@pytest.mark.parametrize("changes,section,field", [
+    ({"analysis": {"grid_sise": 250}}, "analysis", "grid_sise"),
+    ({"period": {"start": "2025-01-01"}}, "period", "end"),
+    ({"period": {"start": "2025-01-01", "end": "2025-02-01", "typo": 1}}, "period", "typo"),
+    ({"analysis": {"reference": {"ndvi_mim": 0.4}}}, "analysis.reference", "ndvi_mim"),
+    ({"stations": [{"connector": "x", "options": {"custom": 1}}, {}]}, "stations[1]", "connector"),
+])
+def test_invalid_nested_fields(changes, section, field, tmp_path, capsys):
+    data = {"name": "X", "slug": "x", "country": "AR", "bbox": [-58.5, -34.7, -58.3, -34.5],
+            "crs": "EPSG:32721", "period": {"start": "2025-01-01", "end": "2025-02-01"}}
+    data.update(changes)
+    with pytest.raises(ValueError) as exc:
+        CityConfig.from_dict(data)
+    message = str(exc.value)
+    assert section in message and field in message
+    assert len(message.splitlines()) == 1
+
+    path = tmp_path / "city.yaml"
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert cli.main(["info", str(path)]) == 1
+    assert capsys.readouterr().err.splitlines() == [message]
 
 
 def test_invalid_bbox():

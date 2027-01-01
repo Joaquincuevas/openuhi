@@ -211,6 +211,25 @@ class StationSource:
     options: dict[str, Any] = field(default_factory=dict)
 
 
+def _check_fields(schema: type, data: dict[str, Any], section: str = "") -> None:
+    prefix = f"{section}: " if section else ""
+    if not isinstance(data, dict):
+        raise ValueError(f"{prefix}se esperaba un objeto")  # noqa: TRY004 - error del YAML para la CLI
+    config_fields = fields(schema)
+    unknown = data.keys() - {f.name for f in config_fields}
+    missing = [
+        f.name for f in config_fields
+        if f.default is MISSING and f.default_factory is MISSING and f.name not in data
+    ]
+    errors = []
+    if unknown:
+        errors.append("Campos desconocidos: " + ", ".join(sorted(map(repr, unknown))))
+    if missing:
+        errors.append("Faltan campos obligatorios: " + ", ".join(missing))
+    if errors:
+        raise ValueError(prefix + ". ".join(errors))
+
+
 @dataclass(frozen=True)
 class CityConfig:
     name: str
@@ -254,24 +273,18 @@ class CityConfig:
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> CityConfig:
         d = dict(d)
-        city_fields = fields(cls)
-        unknown = d.keys() - {f.name for f in city_fields}
-        missing = [
-            f.name for f in city_fields
-            if f.default is MISSING and f.default_factory is MISSING and f.name not in d
-        ]
-        errors = []
-        if unknown:
-            errors.append("Campos desconocidos: " + ", ".join(sorted(map(repr, unknown))))
-        if missing:
-            errors.append("Faltan campos obligatorios: " + ", ".join(missing))
-        if errors:
-            raise ValueError(". ".join(errors))
+        _check_fields(cls, d)
 
         p = d.pop("period")
+        _check_fields(Period, p, "period")
         period = Period(_date(p["start"]), _date(p["end"]))
-        a = dict(d.pop("analysis", {}) or {})
-        ref = ReferenceConfig(**(a.pop("reference", {}) or {}))
+
+        raw_analysis = d.pop("analysis", None) or {}
+        _check_fields(AnalysisConfig, raw_analysis, "analysis")
+        a = dict(raw_analysis)
+        raw_ref = a.pop("reference", None) or {}
+        _check_fields(ReferenceConfig, raw_ref, "analysis.reference")
+        ref = ReferenceConfig(**raw_ref)
         raw_night = a.pop("night", None) or {}
         if not isinstance(raw_night, dict):
             raise TypeError("analysis.night debe ser un objeto con enabled y platforms")
@@ -285,12 +298,15 @@ class CityConfig:
         except TypeError as exc:
             raise ValueError(f"analysis.night inválido: {exc}") from exc
         analysis = AnalysisConfig(reference=ref, night=night, **a)
-        stations = tuple(StationSource(**s) for s in d.pop("stations", []) or [])
+        stations = []
+        for i, source in enumerate(d.pop("stations", None) or []):
+            _check_fields(StationSource, source, f"stations[{i}]")
+            stations.append(StationSource(**source))
         return cls(
             bbox=tuple(float(v) for v in d.pop("bbox")),  # type: ignore[arg-type]
             period=period,
             analysis=analysis,
-            stations=stations,
+            stations=tuple(stations),
             **d,
         )
 
