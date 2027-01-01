@@ -9,7 +9,7 @@ import xarray as xr
 
 from openuhi.config import NightConfig, ReferenceConfig, StationSource
 from openuhi.data import satellite
-from openuhi.pipeline import CityResult, run, station_data
+from openuhi.pipeline import CityResult, analyze, run, station_data
 
 
 @pytest.fixture
@@ -18,6 +18,48 @@ def scene(monkeypatch, rasters):
     monkeypatch.setattr(satellite, "load_lst", lambda city: lst)
     monkeypatch.setattr(satellite, "load_ndvi", lambda city: ndvi)
     return lst
+
+
+@pytest.fixture
+def synthetic_analysis(city):
+    city = replace(
+        city, name="Synthetic city", slug="synthetic", bbox=(0.0, 0.0, 1.0, 1.0),
+        crs="EPSG:32631", analysis=replace(city.analysis, grid_size=60),
+    )
+    lst = xr.DataArray(
+        [[20.0, 21.0, 22.0, 23.0]] * 4,
+        coords={"y": [90, 60, 30, 0], "x": [0, 30, 60, 90]},
+        dims=("y", "x"),
+    )
+    ndvi = xr.full_like(lst, 0.6)
+    return city, lst, ndvi
+
+
+@pytest.mark.parametrize("missing", ["all_water", "all_cloud"])
+def test_analyze_no_valid_temperature(synthetic_analysis, missing):
+    city, lst, ndvi = synthetic_analysis
+    cover = xr.full_like(lst, 80 if missing == "all_water" else 50, dtype="uint8")
+    if missing == "all_cloud":
+        lst = xr.full_like(lst, float("nan"))
+
+    with pytest.raises(RuntimeError) as error:
+        analyze(city, lst, ndvi, cover)
+
+    message = str(error.value)
+    for expected in (city.name, "period", "max_cloud", "bbox"):
+        assert expected in message
+
+
+def test_analyze_partial_water_still_returns_results(synthetic_analysis):
+    city, lst, ndvi = synthetic_analysis
+    cover = xr.full_like(lst, 50, dtype="uint8")
+    cover[:, :2] = 80
+
+    result = analyze(city, lst, ndvi, cover)
+
+    assert int(result.lst.notnull().sum()) == 8
+    assert result.stats["n_cells"] == 2
+    assert result.stats["uhi_max_c"] > 0
 
 
 @pytest.fixture
