@@ -207,6 +207,13 @@ def test_malformed_csv_raises_value_error(tmp_path, content):
         read_timeseries(path)
 
 
+def test_error_messages_are_in_english(tmp_path):
+    path = tmp_path / "bad.csv"
+    path.write_text("period,uhi_urban_mean_c\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid time series header"):
+        read_timeseries(path)
+
+
 def test_write_timeseries_rejects_duplicate_periods(tmp_path):
     path = tmp_path / "dup.csv"
     row = {column: "" for column in COLUMNS}
