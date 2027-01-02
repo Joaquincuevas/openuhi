@@ -1,0 +1,10 @@
+name: Quito
+slug: quito
+country: EC
+bbox: [-78.58, -0.35, -78.40, -0.05]   # lon_min, lat_min, lon_max, lat_max
+crs: EPSG:32717
+period: {start: 2024-06-01, end: 2024-09-30}
+max_cloud: 45
+analysis:
+  grid_size: 250
+  reference: {method: green}
