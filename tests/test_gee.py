@@ -1062,9 +1062,9 @@ def test_satellite_no_scenes_errors_for_gee(gee_city, fake_ee, monkeypatch):
     fake_ee.add_collection("COPERNICUS/S2_SR_HARMONIZED", [])
     _set_service_account_env(monkeypatch)
     monkeypatch.setitem(sys.modules, "ee", fake_ee)
-    with pytest.raises(RuntimeError, match="Sin escenas Landsat para test"):
+    with pytest.raises(RuntimeError, match="No Landsat scenes for test"):
         satellite.load_lst(gee_city)
-    with pytest.raises(RuntimeError, match="Sin escenas Sentinel-2 para test"):
+    with pytest.raises(RuntimeError, match="No Sentinel-2 scenes for test"):
         satellite.load_ndvi(gee_city)
 
 
@@ -1417,7 +1417,7 @@ def test_landcover_mode_and_fallback(city, gee_city, new_fake, monkeypatch):
     fake_empty.add_collection("ESA/WorldCover/v200", [])
     fake_empty.add_collection("ESA/WorldCover/v100", [])
     monkeypatch.setitem(sys.modules, "ee", fake_empty)
-    with pytest.raises(RuntimeError, match="Sin ESA WorldCover para test"):
+    with pytest.raises(RuntimeError, match="No ESA WorldCover data for test"):
         satellite.load_landcover(gee_city, like)
 
 

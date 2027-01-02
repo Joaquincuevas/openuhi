@@ -27,8 +27,8 @@ if TYPE_CHECKING:
     from openuhi.config import CityConfig
 
 MISSING_EE_MESSAGE = (
-    "El backend GEE requiere earthengine-api. "
-    'Instala las dependencias opcionales con: pip install "openuhi[gee]"'
+    "The GEE backend requires earthengine-api. "
+    'Install the optional dependencies with pip install "openuhi[gee]"'
 )
 
 _ENV_PROJECT = "OPENUHI_GEE_PROJECT"
@@ -110,17 +110,17 @@ def _credentials_from_file(ee_mod, path_value: str):
         text = path.read_text(encoding="utf-8")
     except OSError:
         raise ValueError(
-            f"No se pudo leer {_ENV_CREDENTIALS_FILE}. Debe apuntar a una clave JSON válida"
+            f"Could not read {_ENV_CREDENTIALS_FILE}. It must point to a valid JSON key"
         ) from None
     try:
         info = json.loads(text)
     except json.JSONDecodeError:
         raise ValueError(
-            f"{_ENV_CREDENTIALS_FILE} no contiene un JSON de credenciales válido"
+            f"{_ENV_CREDENTIALS_FILE} does not contain valid JSON credentials"
         ) from None
     if not isinstance(info, dict):
         raise ValueError(  # noqa: TRY004
-            f"{_ENV_CREDENTIALS_FILE} no contiene un JSON de credenciales válido"
+            f"{_ENV_CREDENTIALS_FILE} does not contain valid JSON credentials"
         )
 
     kind = info.get("type")
@@ -131,7 +131,7 @@ def _credentials_from_file(ee_mod, path_value: str):
             )
         except Exception:  # noqa: BLE001 - no exponer detalles de la credencial
             raise ValueError(
-                f"No se pudo cargar la cuenta de servicio desde {_ENV_CREDENTIALS_FILE}"
+                f"Could not load the service account from {_ENV_CREDENTIALS_FILE}"
             ) from None
     if kind == "authorized_user" and all(
         k in info for k in ("client_id", "client_secret", "refresh_token")
@@ -140,7 +140,7 @@ def _credentials_from_file(ee_mod, path_value: str):
             return _authorized_user_credentials(path)
         except Exception:  # noqa: BLE001 - no exponer detalles de la credencial
             raise ValueError(
-                f"No se pudieron cargar las credenciales de usuario desde {_ENV_CREDENTIALS_FILE}"
+                f"Could not load user credentials from {_ENV_CREDENTIALS_FILE}"
             ) from None
     refresh_token = info.get("refresh_token")
     if (
@@ -152,11 +152,11 @@ def _credentials_from_file(ee_mod, path_value: str):
             return _earthengine_user_credentials(ee_mod, info)
         except Exception:  # noqa: BLE001 - no exponer detalles de la credencial
             raise ValueError(
-                f"No se pudieron cargar las credenciales de usuario desde {_ENV_CREDENTIALS_FILE}"
+                f"Could not load user credentials from {_ENV_CREDENTIALS_FILE}"
             ) from None
     raise ValueError(
-        f"{_ENV_CREDENTIALS_FILE} debe ser una clave de cuenta de servicio "
-        "o un archivo de credenciales de usuario (authorized_user)"
+        f"{_ENV_CREDENTIALS_FILE} must be a service account key "
+        "or a user credentials file (authorized_user)"
     )
 
 
@@ -165,7 +165,7 @@ def _load_credentials(ee_mod) -> tuple[str, Any]:
     project = os.environ.get(_ENV_PROJECT, "").strip()
     if not project:
         raise ValueError(
-            f"Falta {_ENV_PROJECT}: debe indicar un proyecto de Google Cloud habilitado para Earth Engine"
+            f"Set {_ENV_PROJECT} to a Google Cloud project with Earth Engine enabled"
         )
 
     credentials_file = os.environ.get(_ENV_CREDENTIALS_FILE, "").strip()
@@ -174,8 +174,8 @@ def _load_credentials(ee_mod) -> tuple[str, Any]:
 
     if credentials_file and (service_account or private_key):
         raise ValueError(
-            f"Usa solo un método de credenciales: {_ENV_CREDENTIALS_FILE} "
-            f"o {_ENV_SERVICE_ACCOUNT}+{_ENV_PRIVATE_KEY}, no ambos"
+            f"Use only one credential method: {_ENV_CREDENTIALS_FILE} "
+            f"or {_ENV_SERVICE_ACCOUNT}+{_ENV_PRIVATE_KEY}, not both"
         )
 
     if credentials_file:
@@ -184,7 +184,7 @@ def _load_credentials(ee_mod) -> tuple[str, Any]:
     if service_account or private_key:
         if not (service_account and private_key):
             raise ValueError(
-                f"{_ENV_SERVICE_ACCOUNT} y {_ENV_PRIVATE_KEY} deben definirse juntos"
+                f"{_ENV_SERVICE_ACCOUNT} and {_ENV_PRIVATE_KEY} must be set together"
             )
         key_data = (
             private_key
@@ -197,14 +197,14 @@ def _load_credentials(ee_mod) -> tuple[str, Any]:
             )
         except Exception:  # noqa: BLE001 - no exponer detalles de la credencial
             raise ValueError(
-                f"No se pudo construir la credencial de {_ENV_SERVICE_ACCOUNT} "
-                f"y {_ENV_PRIVATE_KEY}"
+                f"Could not create credentials from {_ENV_SERVICE_ACCOUNT} "
+                f"and {_ENV_PRIVATE_KEY}"
             ) from None
         return project, credentials
 
     raise ValueError(
-        f"Define {_ENV_CREDENTIALS_FILE} o {_ENV_SERVICE_ACCOUNT}+{_ENV_PRIVATE_KEY} "
-        "para autenticar el backend GEE"
+        f"Set {_ENV_CREDENTIALS_FILE} or {_ENV_SERVICE_ACCOUNT}+{_ENV_PRIVATE_KEY} "
+        "to authenticate with the GEE backend"
     )
 
 
@@ -218,7 +218,7 @@ def _initialize():
 def _require_no_items(items: list | None) -> None:
     if items is not None:
         raise ValueError(
-            "El backend GEE no acepta una lista de items externa; usa la búsqueda de Earth Engine"
+            "The GEE backend does not accept external items. Use Earth Engine search instead."
         )
 
 
@@ -308,7 +308,7 @@ def _city_geobox(city: CityConfig):
         resolution=city.analysis.resolution,
     )
     if geobox is None:
-        raise ValueError(f"No se pudo construir la grilla para {city.slug}")
+        raise ValueError(f"Could not build the grid for {city.slug}")
     return geobox
 
 
@@ -338,7 +338,7 @@ def _geobox_from_like(like: xr.DataArray, city: CityConfig):
     xs = np.asarray(like.x.values, dtype="float64")
     ys = np.asarray(like.y.values, dtype="float64")
     if xs.size == 0 or ys.size == 0:
-        raise ValueError("La grilla de referencia está vacía")
+        raise ValueError("The reference grid is empty")
     resolution = float(city.analysis.resolution)
     dx = float(xs[1] - xs[0]) if xs.size > 1 else resolution
     dy = float(ys[1] - ys[0]) if ys.size > 1 else -resolution
@@ -385,7 +385,7 @@ def _group_days(scenes: list[_Scene], *, group_offset: bool = False) -> list[lis
 
 def _first_valid_mosaic(ee_mod, images: list):
     if not images:
-        raise ValueError("No hay imágenes para componer")
+        raise ValueError("No images available for compositing")
     out = images[0]
     for image in images[1:]:
         out = out.unmask(image, sameFootprint=False)
@@ -513,14 +513,14 @@ def _download_bands(ee_mod, image, geobox, *, bands: int, bytes_per_pixel: int) 
         tile = _read_tile(raw)
         if tile.shape[0] != bands:
             raise RuntimeError(
-                f"Earth Engine devolvió {tile.shape[0]} bandas y se esperaban {bands}"
+                f"Earth Engine returned {tile.shape[0]} bands, expected {bands}"
             )
         tile_height = grid["dimensions"]["height"]
         tile_width = grid["dimensions"]["width"]
         if tile.shape[1:] != (tile_height, tile_width):
             raise RuntimeError(
-                f"Earth Engine devolvió una tesela {tile.shape[1:]} "
-                f"en lugar de {(tile_height, tile_width)}"
+                f"Earth Engine returned a tile of shape {tile.shape[1:]} "
+                f"instead of {(tile_height, tile_width)}"
             )
         out[:, row:row + tile_height, col:col + tile_width] = tile
     return out[0] if bands == 1 else out
@@ -557,7 +557,7 @@ def load_lst(city: CityConfig, items: list | None = None) -> xr.DataArray:
     merged = _merge(ee_mod, [collection for collection, _, _ in tagged])
     n_scenes = _count(merged)
     if n_scenes == 0:
-        raise RuntimeError(f"Sin escenas Landsat para {city.slug} en {city.period.stac}")
+        raise RuntimeError(f"No Landsat scenes for {city.slug} in {city.period.stac}")
 
     scenes = _scenes_from_collections(
         ee_mod, tagged, _solar_offset(geobox), with_baseline=False
@@ -589,7 +589,7 @@ def load_ndvi(city: CityConfig, items: list | None = None) -> xr.DataArray:
     )
     n_scenes = _count(collection)
     if n_scenes == 0:
-        raise RuntimeError(f"Sin escenas Sentinel-2 para {city.slug} en {city.period.stac}")
+        raise RuntimeError(f"No Sentinel-2 scenes for {city.slug} in {city.period.stac}")
 
     scenes = _scenes_from_collections(
         ee_mod,
@@ -628,7 +628,7 @@ def load_landcover(city: CityConfig, like: xr.DataArray) -> xr.DataArray:
             image = collection.first().select("Map")
             break
     if image is None:
-        raise RuntimeError(f"Sin ESA WorldCover para {city.slug}")
+        raise RuntimeError(f"No ESA WorldCover data for {city.slug}")
     max_pixels = max(
         _reduction_max_pixels(geobox),
         _max_pixels_for_resolution(city.analysis.resolution),
