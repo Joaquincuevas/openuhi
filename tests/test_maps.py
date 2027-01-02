@@ -204,6 +204,18 @@ def test_map_tools_javascript():
     assert.deepEqual(t.surfaceAt(grid, [-33.4501, -70.6575]), { value: 31.2, estimated: true });
     assert.equal(t.surfaceAt(grid, [-33.46, -70.66]), null);
 
+    const square = { lat0: 0, lon0: 0, size_m: 250, cells: [0, 0, 387, 0] };
+    const point = (north, east) => [north / 111320, east / 111320];
+    assert.equal(t.surfaceAt(square, point(0, 0)).value, 38.7);
+    assert.equal(t.surfaceAt(square, point(124, -124)).value, 38.7);
+    assert.equal(t.surfaceAt(square, point(150, 0)), null);
+    assert.equal(t.surfaceAt(square, point(0, -150)), null);
+    // La segunda celda está a unos 250 m al este y ligeramente al norte.
+    const pair = { ...square, cells: [...square.cells, 5, 225, 312, 1] };
+    for (let x = 0; x <= 250; x++) {
+      assert.notEqual(t.surfaceAt(pair, point(5 * x / 250, x)), null);
+    }
+
     const cfg = { reference_c: 33.6, bbox: [-70.8, -33.6, -70.5, -33.3], search_url: "https://example.org/search" };
     assert.match(t.describe(cfg, 38.7).title, /^Surface: 38.7 °C$/);
     assert.match(t.describe(cfg, 38.7).detail, /^5.1 °C hotter than the cool reference/);

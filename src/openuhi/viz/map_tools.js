@@ -27,13 +27,19 @@ function surfaceAt(grid, at) {
   const mLon = mLat * Math.cos((at[0] * Math.PI) / 180);
   let best = null;
   let bestD = Infinity;
+  let axisDistance = Infinity;
   for (let i = 0; i < grid.cells.length; i += 4) {
     const dy = (grid.lat0 + grid.cells[i] / 1e5 - at[0]) * mLat;
     const dx = (grid.lon0 + grid.cells[i + 1] / 1e5 - at[1]) * mLon;
     const d = dx * dx + dy * dy;
-    if (d < bestD) [best, bestD] = [i, d];
+    if (d < bestD) {
+      best = i;
+      bestD = d;
+      axisDistance = Math.max(Math.abs(dx), Math.abs(dy));
+    }
   }
-  if (best === null || Math.sqrt(bestD) > grid.size_m * Math.SQRT1_2) return null; // half the diagonal of a cell
+  // Allow 3% for the slight rotation of the grid relative to north.
+  if (best === null || axisDistance > (grid.size_m / 2) * 1.03) return null;
   return { value: grid.cells[best + 2] / 10, estimated: grid.cells[best + 3] === 1 };
 }
 
