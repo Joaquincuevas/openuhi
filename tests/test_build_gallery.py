@@ -754,6 +754,16 @@ def test_local_older_backfill_only_upserts_timeseries_and_preserves_published(
     assert rows[1]["uhi_urban_mean_c"] == "7.50"
 
 
+@pytest.mark.parametrize(("period", "older"), [
+    ("2025-11-01/2026-03-31", False),  # misma temporada, ahora más larga
+    ("2025-12-15/2026-03-15", False),
+    ("2024-11-01/2025-03-31", True),
+])
+def test_is_older_period_compares_season_end(period, older):
+    published = {"period": "2025-12-15/2026-03-15"}
+    assert build_gallery._is_older_period({"period": period}, published) is older
+
+
 def test_merge_older_backfill_only_upserts_timeseries_and_preserves_published(tmp_path):
     root = tmp_path
     docs_dir = root / "docs"
