@@ -45,13 +45,33 @@ class UrbanLayers:
 def _features(bbox: tuple[float, float, float, float], tags: dict, geom_types: set[str]):
     import osmnx as ox
 
+    class ServerUnavailable(ox._errors.ResponseStatusCodeError):
+        pass
+
+    # Intercept overloaded servers before OSMnx sleeps and recursively retries.
+    def check_server(response, **kwargs):
+        if (
+            response.request.method == "POST"
+            and response.url.endswith("/interpreter")
+            and response.status_code in {429, 500, 502, 503, 504}
+        ):
+            raise ServerUnavailable(f"HTTP {response.status_code} from {response.url}")
+
+    options = ox.settings.requests_kwargs
+    hooks = options.get("hooks") or {}
+    existing = hooks.get("response") or []
+    callbacks = [existing] if callable(existing) else list(existing)
+    ox.settings.requests_kwargs = {
+        **options,
+        "hooks": {**hooks, "response": [*callbacks, check_server]},
+    }
     try:
         try:
             gdf = ox.features.features_from_bbox(bbox=bbox, tags=tags)
-        except (requests.ConnectionError, requests.Timeout):
+        except (requests.ConnectionError, requests.Timeout, ServerUnavailable):
             if ox.settings.overpass_url == FALLBACK_OVERPASS_URL:
                 raise
-            log.warning("%s does not answer; trying %s", ox.settings.overpass_url, FALLBACK_OVERPASS_URL)
+            log.warning("%s is unavailable; trying %s", ox.settings.overpass_url, FALLBACK_OVERPASS_URL)
             # Queda puesto para las capas siguientes, que tampoco llegarían al principal.
             ox.settings.overpass_url = FALLBACK_OVERPASS_URL
             # Sin turnos que esperar: osmnx lee "Currently running queries" en su estado y espera para siempre.
@@ -59,6 +79,8 @@ def _features(bbox: tuple[float, float, float, float], tags: dict, geom_types: s
             gdf = ox.features.features_from_bbox(bbox=bbox, tags=tags)
     except ox._errors.InsufficientResponseError:
         return gpd.GeoDataFrame(geometry=[], crs="EPSG:4326")
+    finally:
+        ox.settings.requests_kwargs = options
     gdf = gdf[gdf.geom_type.isin(geom_types)]
     return gdf[["geometry"]].reset_index(drop=True)
 
