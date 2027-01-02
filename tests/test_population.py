@@ -5,8 +5,10 @@ from __future__ import annotations
 import datetime as dt
 import importlib.util
 import json
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
+from threading import Event
 
 import folium
 import geopandas as gpd
@@ -260,7 +262,40 @@ def test_download_once_rejects_truncated_download(tmp_path, monkeypatch):
     with pytest.raises(OSError, match="incompleta"):
         P._download_once("https://example.invalid/chl.tif", dest)
     assert not dest.exists()
-    assert not dest.with_suffix(".tif.part").exists()
+    assert not list(dest.parent.iterdir())
+
+
+def test_concurrent_download_failure_keeps_other_download(tmp_path, monkeypatch):
+    payload = b"complete raster"
+    started = Event()
+    resume = Event()
+
+    class SlowResp(_FakeResp):
+        def iter_content(self, chunk_size=1 << 20):
+            yield from super().iter_content(chunk_size)
+            started.set()
+            assert resume.wait(timeout=10)
+
+    responses = iter([
+        SlowResp([payload], str(len(payload))),
+        _FakeResp([payload[:1]], str(len(payload))),
+    ])
+    monkeypatch.setattr(P.requests, "get", lambda *a, **k: next(responses))
+    dest = tmp_path / "cache" / "chl.tif"
+    url = "https://example.invalid/chl.tif"
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        good = executor.submit(P._download_once, url, dest)
+        try:
+            assert started.wait(timeout=10)
+            with pytest.raises(OSError, match="incompleta"):
+                P._download_once(url, dest)
+        finally:
+            resume.set()
+        assert good.result(timeout=10) == dest
+
+    assert dest.read_bytes() == payload
+    assert list(dest.parent.iterdir()) == [dest]
 
 
 def test_analyze_population_failure_warns_and_continues(city, rasters, monkeypatch, caplog):

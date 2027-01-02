@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -145,17 +146,17 @@ def _download_once(url: str, dest: Path, timeout: float = TIMEOUT_S) -> Path:
     if dest.exists() and dest.stat().st_size > 0:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_suffix(dest.suffix + ".part")
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".part", dir=dest.parent)
+    tmp = Path(tmp_name)
     try:
-        with requests.get(url, stream=True, timeout=timeout) as resp:
+        with os.fdopen(fd, "wb") as fh, requests.get(url, stream=True, timeout=timeout) as resp:
             resp.raise_for_status()
             expected = _parse_content_length(resp.headers.get("Content-Length"))
             received = 0
-            with tmp.open("wb") as fh:
-                for chunk in resp.iter_content(chunk_size=1 << 20):
-                    if chunk:
-                        fh.write(chunk)
-                        received += len(chunk)
+            for chunk in resp.iter_content(chunk_size=1 << 20):
+                if chunk:
+                    fh.write(chunk)
+                    received += len(chunk)
             if received == 0:
                 raise OSError(f"Descarga vacía desde {url}")
             if expected is not None and received != expected:
