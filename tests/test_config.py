@@ -35,6 +35,34 @@ def test_yaml_path(tmp_path):
     assert load_city(f).analysis.reference.method == "green"
 
 
+@pytest.mark.parametrize(("content", "message"), [
+    ("", "empty"),
+    ("# Only a comment\n", "empty"),
+    ("null\n", "empty"),
+    ("- name: X\n", "mapping"),
+    ("name only\n", "mapping"),
+    ("42\n", "mapping"),
+    ("name: X\nbbox: [1, 2}", "line 2"),
+    ("name: X\nslug: x\nbbox: [1, 2", "line 3"),
+    ("name: X\nslug: \x00", "line 2"),
+])
+def test_invalid_yaml_path(content, message, tmp_path, capsys):
+    path = tmp_path / "city.yaml"
+    path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(ValueError) as exc:
+        load_city(path)
+    error = str(exc.value)
+    assert path.name in error
+    assert message in error
+    assert len(error.splitlines()) == 1
+
+    assert cli.main(["info", str(path)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.splitlines() == [error]
+
+
 @pytest.mark.parametrize("missing,unknown", [
     ([], ["max_clouds"]),
     (["crs"], []),
