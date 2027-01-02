@@ -100,6 +100,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}   # la punta de la rama: main puede avanzar mientras se calculan los mapas
+          # Deploy key que puede saltarse el ruleset de main. Sin el secreto se usa github.token.
+          ssh-key: ${{ secrets.GALLERY_DEPLOY_KEY }}
       - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pyyaml && pip install --no-deps -e .
