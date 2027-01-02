@@ -329,6 +329,7 @@ def load_city(name_or_path: str | Path) -> CityConfig:
     p = Path(name_or_path)
     if p.suffix in {".yaml", ".yml"} and p.exists():
         text = p.read_text(encoding="utf-8")
+        filename = p.name
     else:
         res = resources.files(CITIES_PACKAGE) / f"{name_or_path}.yaml"
         if not res.is_file():
@@ -336,7 +337,27 @@ def load_city(name_or_path: str | Path) -> CityConfig:
                 f"City '{name_or_path}' not found. Available: {', '.join(list_cities())}"
             )
         text = res.read_text(encoding="utf-8")
-    return CityConfig.from_dict(yaml.safe_load(text))
+        filename = res.name
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        location = filename
+        if mark is not None:
+            location += f", line {mark.line + 1}"
+        elif isinstance(exc, yaml.reader.ReaderError):
+            line = text.count("\n", 0, exc.position) + 1
+            location += f", line {line}"
+        detail = getattr(exc, "problem", None) or str(exc)
+        detail = " ".join(detail.split())
+        raise ValueError(f"{location}: invalid YAML: {detail}") from exc
+    if data is None:
+        raise ValueError(f"{filename}: empty city YAML")
+    if not isinstance(data, dict):
+        raise ValueError(  # noqa: TRY004 - error del YAML para la CLI
+            f"{filename}: expected a YAML mapping of key: value fields"
+        )
+    return CityConfig.from_dict(data)
 
 
 def load_city_period(name: str) -> Period:
