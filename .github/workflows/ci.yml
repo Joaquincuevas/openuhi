@@ -10,8 +10,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
-        with: { python-version: "${{ matrix.python }}", cache: pip }
-      - run: pip install -e ".[dev]"
+        with: { python-version: "${{ matrix.python }}" }
+      - uses: astral-sh/setup-uv@v10.4.2
+        with: { enable-cache: true }
+      - run: uv pip install --system -e ".[dev]"
       - run: ruff check src tests
       - run: pytest -q
   docker:
