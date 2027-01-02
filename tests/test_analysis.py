@@ -1,3 +1,5 @@
+import json
+
 import geopandas as gpd
 import numpy as np
 import pytest
@@ -7,6 +9,7 @@ from shapely.geometry import LineString, box
 from openuhi.analysis.uhi import (
     add_urban_metrics,
     getis_ord_gi_star,
+    night_summary,
     reference_temperature,
     split_hotspots,
 )
@@ -226,3 +229,20 @@ def test_summary_green_frac_is_null_when_no_cells_to_average():
     assert s["green_frac_hotspots"] == 0.2
     assert s["green_frac_rest_urban"] is None
     assert json.loads(json.dumps(s, allow_nan=False))["green_frac_rest_urban"] is None
+
+
+@pytest.mark.parametrize("reference", [np.nan, np.inf, -np.inf])
+def test_night_summary_without_finite_reference_is_valid_json(reference):
+    lst = xr.DataArray([[np.nan, np.nan]])
+    uhi = lst.assign_attrs(reference_temperature=reference, reference_method="percentile")
+
+    night = night_summary(uhi, lst)
+
+    assert json.loads(json.dumps(night, allow_nan=False))["reference_temperature_c"] is None
+
+
+def test_night_summary_rounds_finite_reference():
+    lst = xr.DataArray([[20.0, 22.0]])
+    uhi = (lst - 19.876).assign_attrs(reference_temperature=19.876, reference_method="percentile")
+
+    assert night_summary(uhi, lst)["reference_temperature_c"] == 19.88

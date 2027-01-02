@@ -124,6 +124,7 @@ def night_summary(uhi_night: xr.DataArray, lst_night: xr.DataArray) -> dict:
     values = uhi_night.values[np.isfinite(uhi_night.values)]
     platform = lst_night.attrs.get("platform") or uhi_night.attrs.get("platform")
     n_scenes = lst_night.attrs.get("n_scenes")
+    reference = float(uhi_night.attrs["reference_temperature"])
     out = {
         "platform": platform,
         "platforms": [platform] if platform else [],
@@ -135,7 +136,7 @@ def night_summary(uhi_night: xr.DataArray, lst_night: xr.DataArray) -> dict:
         "native_resolution_m": lst_night.attrs.get(
             "native_resolution_m", uhi_night.attrs.get("native_resolution_m")
         ),
-        "reference_temperature_c": round(float(uhi_night.attrs["reference_temperature"]), 2),
+        "reference_temperature_c": round(reference, 2) if np.isfinite(reference) else None,
         "reference_method": uhi_night.attrs["reference_method"],
         "uhi_mean_c": round(float(values.mean()), 2) if values.size else None,
         "uhi_p95_c": round(float(np.percentile(values, 95)), 2) if values.size else None,
