@@ -108,7 +108,7 @@ def test_crs_requires_projected_metres(crs, valid):
     if valid:
         assert CityConfig.from_dict(d).crs == crs
     else:
-        with pytest.raises(ValueError, match="proyectado"):
+        with pytest.raises(ValueError, match="projected"):
             CityConfig.from_dict(d)
 
 
@@ -166,9 +166,9 @@ def test_night_config_from_yaml_can_select_terra():
 
 
 def test_night_config_rejects_mixing_terra_and_aqua():
-    with pytest.raises(ValueError, match="mezclar"):
+    with pytest.raises(ValueError, match="Cannot combine"):
         NightConfig(enabled=True, platforms=("aqua", "terra"))
-    with pytest.raises(ValueError, match="mezclar"):
+    with pytest.raises(ValueError, match="Cannot combine"):
         NightConfig(enabled=True, platforms=["terra", "aqua"])
 
 

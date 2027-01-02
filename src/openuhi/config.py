@@ -21,7 +21,7 @@ class Period:
 
     def __post_init__(self) -> None:
         if self.end < self.start:
-            raise ValueError(f"period.end ({self.end}) es anterior a period.start ({self.start})")
+            raise ValueError(f"period.end ({self.end}) is earlier than period.start ({self.start})")
 
     @property
     def stac(self) -> str:
@@ -82,25 +82,25 @@ def resolve_period(
     """Elige el período a analizar según el modo, rechazando fechas aún no terminadas."""
     today = today or dt.datetime.now(dt.UTC).date()
     if mode not in PERIOD_MODES:
-        raise ValueError(f"period_mode inválido: {mode!r}. Usa: {', '.join(PERIOD_MODES)}")
+        raise ValueError(f"Invalid period_mode: {mode!r}. Use: {', '.join(PERIOD_MODES)}")
     if mode == "year":
         if year is None:
-            raise ValueError("period_mode=year requiere un año")
+            raise ValueError("period_mode=year requires a year")
         if isinstance(year, bool) or not isinstance(year, int):
-            raise ValueError(f"Año inválido: {year!r}")
+            raise ValueError(f"Invalid year: {year!r}")
         selected = period_for_year(period, year)
     elif mode == "latest":
         if year is not None:
-            raise ValueError("--year solo se puede usar con period_mode=year")
+            raise ValueError("--year can only be used with period_mode=year")
         selected = latest_completed_period(period, today, delay_days=delay_days)
     else:
         if year is not None:
-            raise ValueError("--year solo se puede usar con period_mode=year")
+            raise ValueError("--year can only be used with period_mode=year")
         selected = period
     if selected.end + dt.timedelta(days=delay_days) > today:
         raise ValueError(
-            f"El período {selected.stac} aún no ha terminado o sus datos todavía no están disponibles "
-            f"(se esperan {delay_days} días después del {selected.end.isoformat()})"
+            f"The period {selected.stac} has not ended yet or its data is not yet available "
+            f"(expected {delay_days} days after {selected.end.isoformat()})"
         )
     return selected
 
@@ -125,9 +125,9 @@ def utm_epsg(lat: float, lon: float) -> str:
     Zona = floor((lon + 180) / 6) + 1; norte: EPSG:326<zona>, sur: EPSG:327<zona>.
     """
     if not -90 <= lat <= 90:
-        raise ValueError(f"latitud fuera de rango: {lat!r}")
+        raise ValueError(f"Latitude out of range: {lat!r}")
     if not -180 <= lon <= 180:
-        raise ValueError(f"longitud fuera de rango: {lon!r}")
+        raise ValueError(f"Longitude out of range: {lon!r}")
     zone = min(int((lon + 180) // 6) + 1, 60)
     return f"EPSG:{(32700 if lat < 0 else 32600) + zone}"
 
@@ -146,9 +146,9 @@ class ReferenceConfig:
 
     def __post_init__(self) -> None:
         if self.method not in {"green", "percentile"}:
-            raise ValueError(f"reference.method inválido: {self.method!r}")
+            raise ValueError(f"Invalid reference.method: {self.method!r}")
         if not 0 <= self.percentile <= 100:
-            raise ValueError(f"reference.percentile debe estar entre 0 y 100: {self.percentile!r}")
+            raise ValueError(f"reference.percentile must be between 0 and 100: {self.percentile!r}")
 
 
 NIGHT_PLATFORMS = ("aqua", "terra")
@@ -170,20 +170,20 @@ class NightConfig:
         raw = (self.platforms,) if isinstance(self.platforms, str) else tuple(self.platforms)
         if not raw:
             raise ValueError(
-                "analysis.night.platforms debe incluir una plataforma: aqua o terra"
+                "analysis.night.platforms must include a platform: aqua or terra"
             )
         bad = [p for p in raw if p not in NIGHT_PLATFORMS]
         if bad:
             raise ValueError(
-                "analysis.night.platforms inválido: "
+                "Invalid analysis.night.platforms: "
                 + ", ".join(map(repr, bad))
-                + f". Usa una de: {', '.join(NIGHT_PLATFORMS)}"
+                + f". Choose one of: {', '.join(NIGHT_PLATFORMS)}"
             )
         unique = tuple(dict.fromkeys(raw))
         if len(unique) > 1:
             raise ValueError(
-                "analysis.night.platforms debe seleccionar una sola plataforma "
-                "(aqua o terra); no se pueden mezclar Terra y Aqua en una misma mediana"
+                "analysis.night.platforms must select exactly one platform "
+                "(aqua or terra). Cannot combine Terra and Aqua in the same median"
             )
         object.__setattr__(self, "platforms", unique)
 
@@ -215,7 +215,7 @@ class StationSource:
 def _check_fields(schema: type, data: dict[str, Any], section: str = "") -> None:
     prefix = f"{section}: " if section else ""
     if not isinstance(data, dict):
-        raise ValueError(f"{prefix}se esperaba un objeto")  # noqa: TRY004 - error del YAML para la CLI
+        raise ValueError(f"{prefix}expected an object")  # noqa: TRY004 - error del YAML para la CLI
     config_fields = fields(schema)
     unknown = data.keys() - {f.name for f in config_fields}
     missing = [
@@ -224,9 +224,9 @@ def _check_fields(schema: type, data: dict[str, Any], section: str = "") -> None
     ]
     errors = []
     if unknown:
-        errors.append("Campos desconocidos: " + ", ".join(sorted(map(repr, unknown))))
+        errors.append("Unknown fields: " + ", ".join(sorted(map(repr, unknown))))
     if missing:
-        errors.append("Faltan campos obligatorios: " + ", ".join(missing))
+        errors.append("Missing required fields: " + ", ".join(missing))
     if errors:
         raise ValueError(prefix + ". ".join(errors))
 
@@ -247,31 +247,31 @@ class CityConfig:
 
     def __post_init__(self) -> None:
         if self.backend not in ("planetary", "gee"):
-            raise ValueError(f"backend inválido: {self.backend!r}. Usa: planetary, gee")
+            raise ValueError(f"Invalid backend: {self.backend!r}. Use: planetary, gee")
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", self.slug):
             raise ValueError(
-                f"slug inválido: {self.slug!r}. Usa solo letras minúsculas, "
-                "dígitos, '-' y '_' (un nombre de archivo simple)."
+                f"Invalid slug: {self.slug!r}. Use only lowercase letters, "
+                "digits, '-' and '_' (a simple filename)."
             )
         x0, y0, x1, y1 = self.bbox
         if not (-180 <= x0 < x1 <= 180 and -90 <= y0 < y1 <= 90):
-            raise ValueError(f"bbox inválido para {self.slug}: {self.bbox}")
+            raise ValueError(f"Invalid bbox for {self.slug}: {self.bbox}")
 
         from pyproj import CRS
         crs = CRS.from_user_input(self.crs)
         if not crs.is_projected:
             raise ValueError(
-                f"crs {self.crs} no es un sistema de coordenadas proyectado. "
-                "Se necesita un CRS proyectado en metros. "
-                "Ver regla de zona UTM en docs/add-city.md"
+                f"CRS {self.crs} is not a projected coordinate system. "
+                "A projected CRS in meters is required. "
+                "See the UTM zone rule in docs/add-city.md"
             )
         unit = crs.axis_info[0].unit_name.lower() if crs.axis_info else ""
         if unit != "metre":
             raise ValueError(
-                f"crs {self.crs} no usa metros como unidad. "
-                f"Unidad detectada: {unit}. "
-                "Se necesita un CRS proyectado en metros. "
-                "Ver regla de zona UTM en docs/add-city.md"
+                f"CRS {self.crs} does not use meters. "
+                f"Detected unit: {unit}. "
+                "A projected CRS in meters is required. "
+                "See the UTM zone rule in docs/add-city.md"
             )
 
     @property
@@ -296,16 +296,16 @@ class CityConfig:
         ref = ReferenceConfig(**raw_ref)
         raw_night = a.pop("night", None) or {}
         if not isinstance(raw_night, dict):
-            raise TypeError("analysis.night debe ser un objeto con enabled y platforms")
+            raise TypeError("analysis.night must be an object with enabled and platforms")
         raw_night = dict(raw_night)
         if "platform" in raw_night:
             if "platforms" in raw_night:
-                raise ValueError("analysis.night: usa 'platforms' o 'platform', no ambos")
+                raise ValueError("analysis.night: use either 'platforms' or 'platform', not both")
             raw_night["platforms"] = (raw_night.pop("platform"),)
         try:
             night = NightConfig(**raw_night)
         except TypeError as exc:
-            raise ValueError(f"analysis.night inválido: {exc}") from exc
+            raise ValueError(f"Invalid analysis.night: {exc}") from exc
         analysis = AnalysisConfig(reference=ref, night=night, **a)
         stations = []
         for i, source in enumerate(d.pop("stations", None) or []):
@@ -333,7 +333,7 @@ def load_city(name_or_path: str | Path) -> CityConfig:
         res = resources.files(CITIES_PACKAGE) / f"{name_or_path}.yaml"
         if not res.is_file():
             raise FileNotFoundError(
-                f"Ciudad '{name_or_path}' no encontrada. Disponibles: {', '.join(list_cities())}"
+                f"City '{name_or_path}' not found. Available: {', '.join(list_cities())}"
             )
         text = res.read_text(encoding="utf-8")
     return CityConfig.from_dict(yaml.safe_load(text))
@@ -348,7 +348,7 @@ def load_city_period(name: str) -> Period:
     res = resources.files(CITIES_PACKAGE) / f"{name}.yaml"
     if not res.is_file():
         raise FileNotFoundError(
-            f"Ciudad '{name}' no encontrada. Disponibles: {', '.join(list_cities())}"
+            f"City '{name}' not found. Available: {', '.join(list_cities())}"
         )
     data = yaml.safe_load(res.read_text(encoding="utf-8"))
     p = data["period"]
