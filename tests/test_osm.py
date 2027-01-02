@@ -16,6 +16,7 @@ from openuhi.data.osm import (
     GREEN_TAGS,
     ROAD_TAGS,
     UrbanLayers,
+    _features,
     load_urban_layers,
 )
 
@@ -152,3 +153,54 @@ def test_urban_layers_to_crs_does_not_mutate_inputs(source):
         assert list(result.index) == list(original.index)
         assert list(result["name"]) == list(original["name"])
         assert_geometries_equal(result.geometry.array, original.to_crs("EPSG:32719").geometry.array)
+
+
+@pytest.mark.parametrize("status", [429, 500, 502, 503, 504])
+@pytest.mark.parametrize("backup_status", [200, 503])
+def test_overpass_limits_attempts_per_server(monkeypatch, status, backup_status):
+    main = "https://overpass-api.de/api"
+    existing = Mock(return_value=None)
+    options = {"hooks": {"response": existing}, "verify": True}
+    monkeypatch.setattr(ox.settings, "requests_kwargs", options)
+    monkeypatch.setattr(ox.settings, "overpass_url", main)
+    monkeypatch.setattr(ox.settings, "overpass_rate_limit", False)
+    monkeypatch.setattr(ox.settings, "use_cache", False)
+    monkeypatch.setattr(ox._http, "_config_dns", lambda url: None)
+
+    def no_wait(delay):
+        assert delay == 0
+
+    monkeypatch.setattr(ox._overpass, "time", Mock(sleep=no_wait))
+    urls = []
+
+    def post(url, *, hooks, verify, **kwargs):
+        assert verify
+        urls.append(url)
+        assert len(urls) <= 2
+        response = requests.Response()
+        response.url = url
+        response.request = requests.Request("POST", url).prepare()
+        response.status_code = status if len(urls) == 1 else backup_status
+        response._content = b'{"elements":[]}' if response.ok else b"busy"
+        return requests.hooks.dispatch_hook("response", hooks, response)
+
+    monkeypatch.setattr(requests, "post", post)
+
+    bbox = (-70.7, -33.5, -70.69, -33.49)
+    if backup_status == 200:
+        assert _features(bbox, BUILDING_TAGS, {"Polygon"}).empty
+    else:
+        with pytest.raises(ox._errors.ResponseStatusCodeError, match=r"503.*private\.coffee"):
+            _features(bbox, BUILDING_TAGS, {"Polygon"})
+    assert urls == [main + "/interpreter", FALLBACK_OVERPASS_URL + "/interpreter"]
+    assert existing.call_count == 2
+    assert ox.settings.requests_kwargs is options
+
+
+def test_overpass_does_not_retry_an_invalid_query(monkeypatch):
+    error = ox._errors.ResponseStatusCodeError("400 Bad Request")
+    fetch = Mock(side_effect=error)
+    monkeypatch.setattr(ox.features, "features_from_bbox", fetch)
+    with pytest.raises(ox._errors.ResponseStatusCodeError, match="400"):
+        load_urban_layers(load_city("santiago"))
+    fetch.assert_called_once()
