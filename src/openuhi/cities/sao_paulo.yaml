@@ -3,8 +3,8 @@ slug: sao_paulo
 country: BR
 bbox: [-46.83, -23.72, -46.45, -23.45]   # lon_min, lat_min, lon_max, lat_max
 crs: EPSG:32723
-period: {start: 2024-12-15, end: 2025-03-15}
-max_cloud: 20
+period: {start: 2024-11-01, end: 2025-03-31}
+max_cloud: 60
 analysis:
   grid_size: 250
   reference: {method: green}
