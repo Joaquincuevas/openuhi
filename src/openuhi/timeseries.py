@@ -36,10 +36,10 @@ Row = dict[str, str]
 def _parse_period(value: Any) -> tuple[dt.date, dt.date]:
     """Valida un período ``YYYY-MM-DD/YYYY-MM-DD`` y devuelve sus fechas."""
     if not isinstance(value, str):
-        raise ValueError(f"Período inválido: {value!r}")  # noqa: TRY004
+        raise ValueError(f"Invalid period: {value!r}")  # noqa: TRY004
     parts = value.split("/")
     if len(parts) != 2:
-        raise ValueError(f"Período inválido: {value!r}")
+        raise ValueError(f"Invalid period: {value!r}")
     dates: list[dt.date] = []
     for part in parts:
         if (
@@ -48,17 +48,17 @@ def _parse_period(value: Any) -> tuple[dt.date, dt.date]:
             or part[7] != "-"
             or not (part[:4].isdigit() and part[5:7].isdigit() and part[8:].isdigit())
         ):
-            raise ValueError(f"Período inválido: {value!r}")
+            raise ValueError(f"Invalid period: {value!r}")
         try:
             parsed = dt.date.fromisoformat(part)
         except ValueError as exc:
-            raise ValueError(f"Período inválido: {value!r}") from exc
+            raise ValueError(f"Invalid period: {value!r}") from exc
         if parsed.isoformat() != part:
-            raise ValueError(f"Período inválido: {value!r}")
+            raise ValueError(f"Invalid period: {value!r}")
         dates.append(parsed)
     start, end = dates
     if end < start:
-        raise ValueError(f"Período inválido: {value!r} (fin anterior al inicio)")
+        raise ValueError(f"Invalid period: {value!r} (end before start)")
     return start, end
 
 
@@ -74,7 +74,7 @@ def _normalize_decimal(value: Any) -> str:
     try:
         number = float(value)
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"Número decimal inválido: {value!r}") from exc
+        raise ValueError(f"Invalid decimal number: {value!r}") from exc
     if not math.isfinite(number):
         return ""
     return f"{number:z.2f}"
@@ -86,11 +86,11 @@ def _normalize_integer(value: Any) -> str:
     try:
         number = float(value)
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"Número entero inválido: {value!r}") from exc
+        raise ValueError(f"Invalid integer number: {value!r}") from exc
     if not math.isfinite(number):
         return ""
     if not number.is_integer():
-        raise ValueError(f"Número entero inválido: {value!r}")
+        raise ValueError(f"Invalid integer number: {value!r}")
     return str(int(number))
 
 
@@ -103,7 +103,7 @@ def _normalize_string(value: Any) -> str:
 def _normalize_row(row: Mapping[str, Any]) -> Row:
     """Construye una fila normalizada y validada con las columnas fijas."""
     if not isinstance(row, Mapping):
-        raise ValueError("Fila inválida: se esperaba un diccionario")  # noqa: TRY004
+        raise ValueError("Invalid row: expected a dictionary")  # noqa: TRY004
     period = row.get("period")
     _parse_period(period)
     normalized: Row = {"period": str(period)}
@@ -132,7 +132,7 @@ def upsert_row(rows: list[Row], stats: Mapping[str, Any]) -> list[Row]:
         normalized = _normalize_row(row)
         period = normalized["period"]
         if period in by_period:
-            raise ValueError(f"Período duplicado: {period}")
+            raise ValueError(f"Duplicate period: {period}")
         by_period[period] = normalized
     by_period[new_row["period"]] = new_row
     return _sort_rows(list(by_period.values()))
@@ -151,24 +151,24 @@ def read_timeseries(path: str | os.PathLike[str]) -> list[Row]:
         with path.open("r", encoding="utf-8", newline="") as handle:
             raw_rows = list(csv.reader(handle))
     except (csv.Error, UnicodeDecodeError) as exc:
-        raise ValueError(f"CSV de series temporales mal formado: {path}") from exc
+        raise ValueError(f"Malformed time series CSV: {path}") from exc
     if not raw_rows:
-        raise ValueError(f"CSV de series temporales vacío: {path}")
+        raise ValueError(f"Empty time series CSV: {path}")
     header = raw_rows[0]
     if tuple(header) != COLUMNS:
-        raise ValueError(f"Cabecera de series temporales inválida en {path}: {header!r}")
+        raise ValueError(f"Invalid time series header in {path}: {header!r}")
 
     rows: list[Row] = []
     seen: set[str] = set()
     for line_no, raw in enumerate(raw_rows[1:], start=2):
         if len(raw) != len(COLUMNS):
             raise ValueError(
-                f"Fila {line_no} con {len(raw)} columnas (se esperaban {len(COLUMNS)}): {path}"
+                f"Row {line_no} has {len(raw)} columns (expected {len(COLUMNS)}): {path}"
             )
         normalized = _normalize_row(dict(zip(COLUMNS, raw)))
         period = normalized["period"]
         if period in seen:
-            raise ValueError(f"Período duplicado {period} en {path}")
+            raise ValueError(f"Duplicate period {period} in {path}")
         seen.add(period)
         rows.append(normalized)
     return _sort_rows(rows)
@@ -187,7 +187,7 @@ def write_timeseries(path: str | os.PathLike[str], rows: list[Row]) -> bool:
         normalized_row = _normalize_row(row)
         period = normalized_row["period"]
         if period in by_period:
-            raise ValueError(f"Período duplicado: {period}")
+            raise ValueError(f"Duplicate period: {period}")
         by_period[period] = normalized_row
     ordered = _sort_rows(list(by_period.values()))
 
