@@ -226,10 +226,13 @@ def _period_bounds(entry: dict | None) -> tuple[dt.date, dt.date] | None:
 
 
 def _is_older_period(stats: dict, previous: dict | None) -> bool:
-    """Indica si ``stats`` es un período anterior al ya publicado en ``previous``."""
+    """Indica si ``stats`` es una temporada anterior a la publicada en ``previous``.
+
+    Se compara el final: si el YAML adelanta el inicio de la temporada, sigue siendo la misma.
+    """
     new_bounds = _period_bounds(stats)
     old_bounds = _period_bounds(previous)
-    return new_bounds is not None and old_bounds is not None and new_bounds < old_bounds
+    return new_bounds is not None and old_bounds is not None and new_bounds[1] < old_bounds[1]
 
 
 def _run_with_osm_retries(

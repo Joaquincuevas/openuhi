@@ -70,7 +70,7 @@ Haz clic en un mapa para abrir la versión interactiva.
 </table>
 
 <details>
-<summary><b>Resultados de las 13 ciudades</b></summary>
+<summary><b>Resultados de las 15 ciudades</b></summary>
 
 | Ciudad | País | SUHI urbana media | Área de hotspots | Mapa | Config |
 |---|---|---:|---:|---|---|
@@ -79,13 +79,15 @@ Haz clic en un mapa para abrir la versión interactiva.
 | Buenos Aires | 🇦🇷 Argentina | 1,11 °C | 46,54 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/buenos_aires.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/buenos_aires.yaml) |
 | Ciudad de México | 🇲🇽 México | 6,39 °C | 132,25 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/cdmx.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/cdmx.yaml) |
 | Concepción | 🇨🇱 Chile | 7,92 °C | 9,73 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/concepcion.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/concepcion.yaml) |
+| Córdoba | 🇦🇷 Argentina | 1,28 °C | 27,30 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/cordoba.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/cordoba.yaml) |
 | Montevideo | 🇺🇾 Uruguay | 2,60 °C | 35,19 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/montevideo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/montevideo.yaml) |
 | Porto Alegre | 🇧🇷 Brasil | 6,96 °C | 29,43 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/porto-alegre.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/porto-alegre.yaml) |
+| Quito | 🇪🇨 Ecuador | 6,93 °C | 55,07 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/quito.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/quito.yaml) |
 | Recife | 🇧🇷 Brasil | 7,74 °C | 18,55 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/recife.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/recife.yaml) |
 | Rio de Janeiro | 🇧🇷 Brasil | 8,12 °C | 51,84 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/rio_de_janeiro.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rio_de_janeiro.yaml) |
 | Rosario | 🇦🇷 Argentina | 1,23 °C | 18,09 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/rosario.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/rosario.yaml) |
 | Santiago | 🇨🇱 Chile | 3,90 °C | 87,21 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/santiago.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/santiago.yaml) |
-| São Paulo | 🇧🇷 Brasil | 5,67 °C | 138,59 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/sao_paulo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/sao_paulo.yaml) |
+| São Paulo | 🇧🇷 Brasil | 6,14 °C | 131,10 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/sao_paulo.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/sao_paulo.yaml) |
 | Valparaíso | 🇨🇱 Chile | 3,04 °C | 10,32 km² | [abrir](https://joaquincuevas.github.io/openuhi/maps/valparaiso.html) | [YAML](https://github.com/Joaquincuevas/openuhi/blob/main/src/openuhi/cities/valparaiso.yaml) |
 | **Tu ciudad** | 🌎 | | | [agrégala](#agrega-tu-ciudad-en-5-minutos) | |
 
@@ -297,6 +299,10 @@ Issues por pilar: [ROADMAP.md](https://github.com/Joaquincuevas/openuhi/blob/mai
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Alabsgold"><img src="https://avatars.githubusercontent.com/u/155645248?v=4?s=80" width="80px;" alt="Alabsgold"/><br /><sub><b>Alabsgold</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Alabsgold" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Alabsgold" title="Tests">⚠️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/DushsK"><img src="https://avatars.githubusercontent.com/u/166026583?v=4?s=80" width="80px;" alt="DushsK"/><br /><sub><b>DushsK</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=DushsK" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=DushsK" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/haseemajaz"><img src="https://avatars.githubusercontent.com/u/41672065?v=4?s=80" width="80px;" alt="haseemajaz"/><br /><sub><b>haseemajaz</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=haseemajaz" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=haseemajaz" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/pxlxn"><img src="https://avatars.githubusercontent.com/u/155485943?v=4?s=80" width="80px;" alt="pxlxn"/><br /><sub><b>pxlxn</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=pxlxn" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=pxlxn" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Hardik-droid"><img src="https://avatars.githubusercontent.com/u/222851260?v=4?s=80" width="80px;" alt="Hardik-droid"/><br /><sub><b>Hardik-droid</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Hardik-droid" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Hardik-droid" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Imraanabdalla"><img src="https://avatars.githubusercontent.com/u/216783954?v=4?s=80" width="80px;" alt="Imraanabdalla"/><br /><sub><b>Imraanabdalla</b></sub></a><br /><a href="https://github.com/Joaquincuevas/openuhi/commits?author=Imraanabdalla" title="Code">💻</a> <a href="https://github.com/Joaquincuevas/openuhi/commits?author=Imraanabdalla" title="Tests">⚠️</a></td>
     </tr>
   </tbody>
 </table>
